@@ -19,7 +19,7 @@ pnpm-debug.log*
 .env.local
 
 # local sqlite database & budget files
-data/
+/data/
 *.db
 *.db-journal
 Presupuesto_Club_Huazihul_NTdev.pdf
