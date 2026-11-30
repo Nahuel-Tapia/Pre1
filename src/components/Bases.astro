@@ -1,0 +1,35 @@
+---
+import { formatCurrency } from "@/data/raffle"
+import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
+
+const ticketUnitPrice = await getTicketPrice()
+const rawDrawDate = await getDrawDate()
+const drawDate = formatDrawDateDisplay(rawDrawDate)
+
+const items = [
+  `Organizador: Club Huazihul (Huazihul San Juan Rugby Club). Valor de cada bono contribución: ${formatCurrency(ticketUnitPrice)} (pesos argentinos).`,
+  "Destino de los fondos: El 100% de lo recaudado se destina a la reconstrucción de las canchas, riego e instalaciones del club dañadas por las inundaciones.",
+  "Participación confirmada tras seleccionar número y acreditarse el pago por Mercado Pago, transferencia o secretaría del club.",
+  `Gran fecha oficial de sorteo: ${drawDate} a través de los canales oficiales (@clubhuazihul).`,
+  "Premios: 1º Premio: BYD Dolphin Mini GL 0km. 2º Premio: Moto BIKE MOTO 100% Eléctrica. No canjeables por dinero.",
+  "Pueden participar menores de 18 años (el vehículo se inscribirá a nombre de padres/tutores legales).",
+  "Gastos de inscripción inicial, patentamiento y transferencia a cargo exclusivo del ganador.",
+]
+---
+
+<section id="bases" class="container-app scroll-mt-20 py-16">
+  <div class="card p-8 sm:p-10 border-t-4 border-brand">
+    <span class="text-sm font-semibold uppercase tracking-[0.16em] text-brand">Transparencia Institucional</span>
+    <h2 class="mt-3 font-display text-3xl font-extrabold text-navy sm:text-4xl">Bases y condiciones del sorteo solidario</h2>
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+      {
+        items.map((item) => (
+          <li class="flex items-start gap-3 text-sm leading-relaxed text-navy/75">
+            <span class="mt-1.5 h-2 w-2 flex-none rounded-full bg-brand"></span>
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

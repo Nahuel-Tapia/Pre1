@@ -1,0 +1,41 @@
+---
+import { Ticket, HeartHandshake } from "lucide-astro"
+---
+
+<header class="sticky top-0 z-50 border-b border-white/10 bg-navy/95 text-white backdrop-blur-md">
+  <div class="container-app flex h-16 items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-3 group">
+      <img
+        src="/huazihul/logo-huazihul.png"
+        alt="Escudo Club Huazihul"
+        class="h-11 w-11 rounded-full border-2 border-brand bg-white object-cover shadow-sm transition-transform group-hover:scale-105"
+      />
+      <div class="leading-tight">
+        <span class="block font-display text-sm sm:text-base font-extrabold tracking-tight text-white">
+          CLUB <span class="text-brand-light">HUAZIHUL</span>
+        </span>
+        <span class="block text-[10px] font-semibold uppercase tracking-widest text-white/60">
+          Cacique desde 1927 · Sorteo Solidario
+        </span>
+      </div>
+    </a>
+
+    <nav class="hidden items-center gap-6 lg:flex" aria-label="Principal">
+      <a href="/#cronicas" class="inline-flex items-center gap-1.5 text-sm font-bold text-red-300 transition hover:text-white">
+        <HeartHandshake class="h-4 w-4 text-brand-light" />
+        Nuestra Causa
+      </a>
+      <a href="/#premio" class="text-sm font-semibold text-white/75 transition hover:text-white">Premios</a>
+      <a href="/#showroom" class="text-sm font-semibold text-white/75 transition hover:text-white">Showroom 360°</a>
+      <a href="/#como-participar" class="text-sm font-semibold text-white/75 transition hover:text-white">Cómo participar</a>
+      <a href="/mis-boletos" class="text-sm font-semibold text-white/75 transition hover:text-white">Mis números</a>
+      <a href="/#faq" class="text-sm font-semibold text-white/75 transition hover:text-white">FAQ</a>
+      <a href="/#bases" class="text-sm font-semibold text-white/75 transition hover:text-white">Bases</a>
+    </nav>
+
+    <a href="/participar" class="btn-primary px-4 py-2 text-sm">
+      <Ticket class="h-4 w-4" />
+      Colaborar / Participar
+    </a>
+  </div>
+</header>

@@ -1,0 +1,72 @@
+---
+import { HelpCircle, ChevronDown } from "lucide-astro"
+
+const faqs = [
+  {
+    question: "¿Por qué el Club Huazihul realiza este sorteo solidario?",
+    answer:
+      "Las recientes inundaciones afectaron severamente las canchas principales de rugby y hockey, el sistema de bombeo de riego, los cercos perimetrales y el suelo deportivo de nuestra institución. El 100% de lo recaudado se destina al Fondo de Reconstrucción del club para que nuestras divisiones infantiles, juveniles y planteles superiores recuperen su casa.",
+  },
+  {
+    question: "¿Cuáles son los premios del sorteo?",
+    answer:
+      "El sorteo entrega dos premios oficiales: el 1º Premio es un automóvil BYD Dolphin Mini GL 0km 100% eléctrico, y el 2º Premio es una Moto BIKE MOTO 100% eléctrica. Cada bono contribución que adquieras participa automáticamente por ambos premios.",
+  },
+  {
+    id: "faq-premio-info",
+    question: "¿Qué incluye el premio del vehículo BYD Dolphin Mini 0km?",
+    answer: `
+      <div class="space-y-3">
+        <p><strong>EL CLUB ORGANIZADOR</strong> entrega la unidad 0km lista para su patentamiento según las condiciones oficiales del sorteo.</p>
+        <div class="rounded-xl bg-amber-500/10 border-l-4 border-amber-500 p-3.5 text-amber-950 font-medium text-xs sm:text-sm">
+          <strong>Gastos a cargo del ganador:</strong> El ganador deberá afrontar los gastos correspondientes a la inscripción, patentamiento y/o registración del vehículo, estimados al momento de elaboración de estas Bases en aproximadamente <strong>PESOS CUATROCIENTOS OCHENTA MIL ($480.000)</strong>.
+        </div>
+        <p class="text-xs text-navy/60 leading-relaxed">
+          El importe indicado es estimativo y podrá variar de acuerdo con los aranceles registrales vigentes al momento de realizar la inscripción.
+        </p>
+      </div>
+    `,
+  },
+  {
+    question: "¿Cómo recibo mis números después de colaborar?",
+    answer:
+      "Una vez completado el pago por Mercado Pago o aprobada tu transferencia/pago en secretaría, el sistema congela tus números a tu nombre y te envía un comprobante digital con código QR a tu correo electrónico. También podés consultarlos en cualquier momento en la sección 'Mis números' ingresando tu DNI.",
+  },
+  {
+    question: "¿Cuáles son los medios de pago aceptados?",
+    answer:
+      "Podés abonar online con Mercado Pago (dinero en cuenta, tarjetas de débito y crédito), mediante transferencia bancaria o en efectivo acercándote a la secretaría del Club Huazihul.",
+  },
+]
+---
+
+<section id="faq" class="container-app scroll-mt-20 py-16">
+  <div class="mx-auto max-w-3xl text-center">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand">
+      <HelpCircle class="h-4 w-4" />
+      Dudas frecuentes
+    </span>
+    <h2 class="mt-3 font-display text-3xl font-extrabold text-navy sm:text-4xl">
+      Preguntas Frecuentes
+    </h2>
+    <p class="mt-2 text-base text-navy/70">
+      Todo lo que necesitás saber sobre la causa solidaria del Cacique, la entrega de los premios y cómo adquirir tus bonos.
+    </p>
+  </div>
+
+  <div class="mx-auto mt-10 max-w-3xl space-y-4">
+    {
+      faqs.map((faq) => (
+        <details id={faq.id || undefined} class="group card overflow-hidden p-0 transition-all duration-200 border border-navy/10 open:border-brand/40 open:shadow-md">
+          <summary class="flex cursor-pointer items-center justify-between gap-4 p-5 font-display text-base font-bold text-navy select-none list-none group-open:text-brand">
+            <span>{faq.question}</span>
+            <ChevronDown class="h-5 w-5 flex-none text-navy/40 transition-transform duration-200 group-open:rotate-180 group-open:text-brand" />
+          </summary>
+          <div class="px-5 pb-5 text-sm leading-relaxed text-navy/70 border-t border-navy/5 pt-3">
+            <Fragment set:html={faq.answer} />
+          </div>
+        </details>
+      ))
+    }
+  </div>
+</section>

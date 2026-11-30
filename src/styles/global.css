@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-cloud text-ink font-sans antialiased;
+  }
+}
+
+@layer components {
+  .container-app {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 shadow-glow-sm;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-navy/15 bg-white px-6 py-3 text-base font-semibold text-navy transition hover:border-navy/40 hover:bg-cloud focus:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2;
+  }
+
+  .card {
+    @apply rounded-2xl border border-navy/10 bg-white shadow-card;
+  }
+
+  .glass-card {
+    @apply rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md;
+  }
+
+  .glass-card-dark {
+    @apply rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-lg;
+  }
+
+  .btn-electric {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-semibold text-white transition-all duration-300;
+    background: linear-gradient(135deg, #DC1A0F 0%, #FF3B30 100%);
+    box-shadow: 0 0 24px rgba(220, 26, 15, 0.42);
+  }
+
+  .btn-electric:hover {
+    box-shadow: 0 0 34px rgba(220, 26, 15, 0.65);
+    transform: translateY(-1px);
+  }
+}
+
+@layer utilities {
+  .text-gradient-electric {
+    background: linear-gradient(135deg, #FF3B30, #FCA5A5);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-showroom-gradient {
+    background: radial-gradient(ellipse at 50% 40%, #1E1E24 0%, #09090B 70%);
+  }
+
+  .bg-grid-pattern {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}

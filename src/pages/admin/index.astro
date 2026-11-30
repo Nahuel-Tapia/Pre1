@@ -1,0 +1,2083 @@
+---
+import Layout from "@/layouts/Layout.astro"
+import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckCircle, Mail, Eye, X, Send, RotateCcw, Calendar } from "lucide-astro"
+---
+
+<Layout title="Panel de Administración | Club Huazihul">
+  <section class="bg-navy py-8 text-white">
+    <div class="container-app flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-widest text-brand-light">Dashboard Privado</span>
+        <h1 class="mt-1 font-display text-2xl font-800 sm:text-3xl">Administración de Sorteo</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Botón Terminal de Cobro en Efectivo (POS) -->
+        <button id="btn-cash-sale" class="hidden btn-primary text-xs py-2 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-800 flex items-center gap-1.5 shadow-md transition transform active:scale-95">
+          <DollarSign class="h-4 w-4" />
+          <span>+ Cobro Efectivo (POS)</span>
+        </button>
+
+        <button id="btn-edit-count" class="hidden btn-secondary text-xs py-2 px-3 bg-brand/20 border-brand/30 text-white hover:bg-brand">
+          <Ticket class="h-4 w-4 text-brand-light" />
+          Total Boletos
+        </button>
+        <button id="btn-edit-date" class="hidden btn-secondary text-xs py-2 px-3 bg-brand/20 border-brand/30 text-white hover:bg-brand">
+          <Calendar class="h-4 w-4 text-brand-light" />
+          Fecha Sorteo
+        </button>
+        <button id="btn-edit-price" class="hidden btn-secondary text-xs py-2 px-3 bg-brand/20 border-brand/30 text-white hover:bg-brand">
+          <DollarSign class="h-4 w-4 text-brand-light" />
+          Precio Boleto
+        </button>
+        <button id="btn-export-csv" class="hidden btn-primary text-xs py-2 px-3 bg-brand text-white">
+          <Download class="h-4 w-4" />
+          Exportar CSV
+        </button>
+        <button id="btn-logout" class="hidden btn-secondary text-xs py-2 px-3 bg-white/10 border-white/20 text-white hover:bg-white/20">
+          <LogOut class="h-4 w-4" />
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Login Form -->
+  <div id="login-section" class="container-app py-16">
+    <div class="mx-auto max-w-md card p-8">
+      <div class="flex items-center gap-3 border-b border-navy/10 pb-4">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+          <Lock class="h-5 w-5" />
+        </span>
+        <div>
+          <h2 class="font-display text-lg font-700 text-navy">Acceso Administrador</h2>
+          <p class="text-xs text-navy/60">Ingresá tus credenciales oficiales</p>
+        </div>
+      </div>
+
+      <form id="admin-login-form" class="mt-6 space-y-4">
+        <label class="block">
+          <span class="text-xs font-700 text-navy/70 uppercase">Email</span>
+          <input
+            required
+            type="email"
+            id="admin-email"
+            class="mt-1 h-11 w-full rounded-xl border border-navy/15 px-3 text-sm text-navy focus:border-brand focus:outline-none"
+            placeholder="admin@clubhuazihul.com"
+          />
+        </label>
+        <label class="block">
+          <span class="text-xs font-700 text-navy/70 uppercase">Contraseña</span>
+          <input
+            required
+            type="password"
+            id="admin-password"
+            class="mt-1 h-11 w-full rounded-xl border border-navy/15 px-3 text-sm text-navy focus:border-brand focus:outline-none"
+            placeholder="••••••••"
+          />
+        </label>
+        <button type="submit" id="btn-login" class="btn-primary mt-2 w-full">
+          Ingresar al Panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div id="dashboard-section" class="container-app hidden py-12 space-y-8">
+    <!-- Tarjetas de Métricas Financieras y Arqueo de Caja -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <!-- 1. Recaudación Total -->
+      <div class="card p-5 border-l-4 border-l-brand">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-700 uppercase tracking-wider text-navy/50">Recaudación Total</span>
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/10 text-brand">
+            <DollarSign class="h-5 w-5" />
+          </span>
+        </div>
+        <p class="mt-3 font-display text-2xl font-800 text-navy" id="m-revenue">$0</p>
+        <p class="mt-1 text-xs text-navy/60"><span id="m-approved-orders">0</span> órdenes aprobadas totales</p>
+      </div>
+
+      <!-- 2. Recaudación Efectivo (Secretaría Club Huazihul) -->
+      <div class="card p-5 border-l-4 border-l-emerald-500 bg-gradient-to-br from-white via-emerald-50/20 to-white">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-800 uppercase tracking-wider text-emerald-800">Caja Local (Efectivo)</span>
+            <span class="block text-[10px] text-emerald-600 font-600">Cobros físicos en mostrador</span>
+          </div>
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+            <DollarSign class="h-5 w-5" />
+          </span>
+        </div>
+        <p class="mt-3 font-display text-2xl font-800 text-emerald-700" id="m-cash-revenue">$0</p>
+        <p class="mt-1 text-xs text-emerald-800/70"><span id="m-cash-orders" class="font-bold">0</span> ventas en mostrador</p>
+      </div>
+
+      <!-- 3. Recaudación Digital (Mercado Pago) -->
+      <div class="card p-5 border-l-4 border-l-sky-500 bg-gradient-to-br from-white via-sky-50/20 to-white">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-800 uppercase tracking-wider text-sky-800">Online (Mercado Pago)</span>
+            <span class="block text-[10px] text-sky-600 font-600">Pasarela y cobros web</span>
+          </div>
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+            <ShieldCheck class="h-5 w-5" />
+          </span>
+        </div>
+        <p class="mt-3 font-display text-2xl font-800 text-sky-800" id="m-digital-revenue">$0</p>
+        <p class="mt-1 text-xs text-sky-800/70"><span id="m-digital-orders" class="font-bold">0</span> compras online</p>
+      </div>
+    </div>
+
+    <!-- Tarjetas de Inventario de Boletos -->
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-700 uppercase tracking-wider text-navy/50">Boletos Vendidos</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/10 text-green-600">
+            <Ticket class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-display text-xl font-800 text-navy" id="m-paid">0</p>
+        <p class="text-xs text-navy/50">Confirmados en DB</p>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-700 uppercase tracking-wider text-navy/50">Boletos Reservados</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+            <Ticket class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-display text-xl font-800 text-navy" id="m-reserved">0</p>
+        <p class="text-xs text-navy/50">Ventana temporal web (10m)</p>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-700 uppercase tracking-wider text-navy/50">Boletos Disponibles</span>
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
+            <Ticket class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-display text-xl font-800 text-navy" id="m-available">200</p>
+        <p class="text-xs text-navy/50">De <span id="m-total-tickets">200</span> totales</p>
+      </div>
+    </div>
+
+    <!-- Buscador Instantáneo de Dueño de Número / Boleto (Modo Consulta) -->
+    <div class="card p-5 border-2 border-brand/25 bg-gradient-to-r from-navy/[0.02] via-brand/[0.04] to-navy/[0.02]">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-center gap-3">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy text-gold shadow-sm">
+            <Ticket class="h-5 w-5" />
+          </span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-display text-base font-800 text-navy">Consulta Rápida: ¿Quién es el dueño de un número?</h2>
+              <span class="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-800 uppercase tracking-wider text-brand">Modo Consulta</span>
+            </div>
+            <p class="text-xs text-navy/60">Ingresá cualquier número (ej: <strong>045</strong> o <strong>45</strong>) para ver al instante su titular, DNI, teléfono y estado</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full md:w-80">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-display text-sm font-800 text-brand">#</span>
+            <input
+              type="text"
+              id="quick-ticket-lookup-input"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="Ej: 045, 218, 7..."
+              class="h-11 w-full rounded-xl border-2 border-navy/15 bg-white pl-8 pr-8 font-display text-sm font-700 text-navy focus:border-brand focus:outline-none"
+            />
+            <button
+              type="button"
+              id="quick-ticket-lookup-clear"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-navy/40 hover:bg-cloud hover:text-navy"
+              title="Limpiar consulta"
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado de la Consulta Rápida por Número -->
+      <div id="quick-ticket-lookup-result" class="hidden mt-4 pt-4 border-t border-navy/10"></div>
+    </div>
+
+    <!-- Tabla de Historial Completo de Órdenes y Buscador -->
+    <div class="card p-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-5">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-display text-lg font-700 text-navy">Historial Completo de Órdenes y Participantes</h2>
+            <span id="orders-showing-badge" class="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-700 text-brand">0 registros</span>
+          </div>
+          <p class="text-xs text-navy/60 mt-0.5">Tocá cualquier orden para ver la ficha completa, enviar comprobantes o revisar el canal de cobro</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative w-full sm:w-72">
+            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/40" />
+            <input
+              type="text"
+              id="search-orders"
+              placeholder="Buscar DNI, Nombre, Email, #Boleto o ID..."
+              class="h-9 w-full rounded-xl border border-navy/15 pl-9 pr-3 text-xs text-navy focus:border-brand focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            id="btn-refresh-orders"
+            class="btn-secondary text-xs py-2 px-3 h-9 flex items-center justify-center gap-1.5"
+            title="Actualizar historial"
+          >
+            <RotateCcw class="h-3.5 w-3.5" />
+            Actualizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros de Estado y Método de Pago -->
+      <div class="flex flex-wrap items-center gap-2 border-b border-navy/10 pb-4 mb-4">
+        <!-- Filtros por Estado -->
+        <button
+          type="button"
+          data-filter-status="all"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
+        >
+          Todas (<span id="count-filter-all">0</span>)
+        </button>
+        <button
+          type="button"
+          data-filter-status="approved"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+        >
+          ✅ Aprobadas (<span id="count-filter-approved">0</span>)
+        </button>
+        <button
+          type="button"
+          data-filter-status="pending"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+        >
+          ⏳ Pendientes (<span id="count-filter-pending">0</span>)
+        </button>
+        <button
+          type="button"
+          data-filter-status="expired"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+        >
+          ⌛ Expiradas / Rechazadas (<span id="count-filter-expired">0</span>)
+        </button>
+        <button
+          type="button"
+          data-filter-status="refunded"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-rose-50 hover:text-rose-700"
+        >
+          ↩️ Devueltas (<span id="count-filter-refunded">0</span>)
+        </button>
+
+        <!-- Divisor vertical -->
+        <div class="h-4 w-px bg-navy/15 mx-1 hidden sm:block"></div>
+
+        <!-- Filtros por Método de Cobro -->
+        <button
+          type="button"
+          data-filter-method="all"
+          class="order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
+        >
+          Todos los Medios
+        </button>
+        <button
+          type="button"
+          data-filter-method="efectivo"
+          class="order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-emerald-50 hover:text-emerald-700"
+        >
+          💵 Efectivo en Local
+        </button>
+        <button
+          type="button"
+          data-filter-method="mercadopago"
+          class="order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-sky-50 hover:text-sky-700"
+        >
+          💳 Mercado Pago
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-navy/10 text-xs font-700 uppercase text-navy/50">
+            <tr>
+              <th class="pb-3 pr-3">ID / Fecha</th>
+              <th class="pb-3 pr-3">Comprador</th>
+              <th class="pb-3 pr-3">DNI / Teléfono</th>
+              <th class="pb-3 pr-3">Boletos Asignados</th>
+              <th class="pb-3 pr-3">Monto / Medio</th>
+              <th class="pb-3 pr-3">Estado</th>
+              <th class="pb-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="orders-table-body" class="divide-y divide-navy/5 font-500">
+            <tr>
+              <td colspan="7" class="py-4 text-center text-navy/50">Cargando órdenes...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Detalle Completo de Orden -->
+  <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl space-y-6">
+      <div class="flex items-center justify-between border-b border-navy/10 pb-4">
+        <div>
+          <span class="text-xs font-700 uppercase text-brand">Ficha del Participante</span>
+          <h3 id="modal-order-id" class="font-display text-xl font-800 text-navy">Orden #ORD-000000</h3>
+        </div>
+        <button type="button" id="modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <!-- Datos del Comprador -->
+      <div class="grid grid-cols-2 gap-4 text-xs">
+        <div class="rounded-xl bg-cloud/60 p-3">
+          <span class="text-navy/50 font-600 block">Nombre del Comprador</span>
+          <strong id="modal-buyer-name" class="text-sm font-700 text-navy">--</strong>
+        </div>
+        <div class="rounded-xl bg-cloud/60 p-3">
+          <span class="text-navy/50 font-600 block">DNI / Documento</span>
+          <strong id="modal-buyer-dni" class="text-sm font-700 text-navy">--</strong>
+        </div>
+        <div class="rounded-xl bg-cloud/60 p-3">
+          <span class="text-navy/50 font-600 block">Correo Electrónico</span>
+          <strong id="modal-buyer-email" class="text-sm font-700 text-navy truncate block">--</strong>
+        </div>
+        <div class="rounded-xl bg-cloud/60 p-3">
+          <span class="text-navy/50 font-600 block">Teléfono / WhatsApp</span>
+          <strong id="modal-buyer-phone" class="text-sm font-700 text-navy">--</strong>
+        </div>
+      </div>
+
+      <!-- Estado y Pago -->
+      <div class="flex items-center justify-between border-t border-b border-navy/10 py-3 text-xs">
+        <div>
+          <span class="text-navy/50 font-600">Medio de Pago:</span>
+          <strong id="modal-payment-method" class="ml-1 uppercase text-navy font-700">--</strong>
+        </div>
+        <div>
+          <span class="text-navy/50 font-600">Monto Total:</span>
+          <strong id="modal-total-amount" class="ml-1 text-sm font-800 text-brand">--</strong>
+        </div>
+        <div id="modal-status-badge">
+          <!-- Badge dinámico -->
+        </div>
+      </div>
+
+      <!-- Grilla de Números de la Suerte Asignados -->
+      <div>
+        <h4 class="font-display text-xs font-700 uppercase tracking-wider text-navy/60 mb-2">Boletos de la Suerte Asignados</h4>
+        <div id="modal-tickets-grid" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 rounded-xl bg-cloud/50 border border-navy/10">
+          <span class="text-xs text-navy/40">Cargando boletos...</span>
+        </div>
+      </div>
+
+      <!-- Panel de Devolución / Liberación de Números -->
+      <div id="modal-refund-panel" class="hidden rounded-xl border border-rose-200 bg-rose-50/70 p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h4 class="font-display text-xs font-800 uppercase tracking-wider text-rose-800">Devolución de Dinero · Liberar Números</h4>
+            <p class="text-[11px] text-rose-700/90 mt-0.5">
+              Seleccioná los números que querés volver a poner en vigencia. Si liberás todos, la orden pasará a estado <strong>DEVUELTA</strong> y se descontará de la recaudación.
+            </p>
+          </div>
+          <button type="button" id="modal-refund-toggle-all" class="text-[11px] font-700 text-rose-700 underline whitespace-nowrap">
+            Desmarcar todos
+          </button>
+        </div>
+
+        <div id="modal-refund-tickets-list" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto py-1">
+          <!-- Checkboxes dinámicos -->
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-rose-200/70">
+          <button type="button" id="modal-refund-cancel-btn" class="rounded-lg px-3 py-1.5 text-xs font-700 text-navy/70 hover:bg-white transition">
+            Cancelar
+          </button>
+          <button type="button" id="modal-refund-confirm-btn" class="rounded-lg bg-rose-600 hover:bg-rose-700 px-3.5 py-1.5 text-xs font-800 text-white shadow-sm transition">
+            Confirmar y Poner en Vigencia
+          </button>
+        </div>
+      </div>
+
+      <!-- Acciones de Gestión -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button
+          type="button"
+          id="modal-resend-email-btn"
+          class="btn-secondary text-xs py-2.5 px-4 bg-brand/10 border-brand/20 text-brand hover:bg-brand hover:text-white transition font-700"
+        >
+          <Send class="h-4 w-4 inline mr-1" />
+          Re-enviar Comprobante por Email
+        </button>
+
+        <div id="modal-action-approve-container">
+          <!-- Botón aprobar si está pending -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Cobro en Efectivo (Terminal POS de Mostrador) -->
+  <div id="cash-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl space-y-5 my-8">
+      
+      <!-- Paso 1: Formulario de Cobro -->
+      <div id="cash-step-form" class="space-y-5">
+        <div class="flex items-center justify-between border-b border-navy/10 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <DollarSign class="h-6 w-6" />
+            </span>
+            <div>
+              <h3 class="font-display text-lg font-800 text-navy">Terminal de Cobro en Efectivo (POS)</h3>
+              <p class="text-xs text-navy/60">Venta directa en mostrador · Club Huazihul</p>
+            </div>
+          </div>
+          <button type="button" id="cash-modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+
+        <form id="form-cash-sale" class="space-y-4">
+          <!-- Datos del Comprador -->
+          <div>
+            <h4 class="text-xs font-800 uppercase tracking-wider text-navy/60 mb-2">1. Datos del Comprador</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-700 text-navy/70 uppercase mb-1">Nombre y Apellido *</label>
+                <input
+                  type="text"
+                  id="cash-buyer-name"
+                  required
+                  placeholder="Ej: Juan Pérez"
+                  class="h-10 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-700 text-navy/70 uppercase mb-1">DNI / Documento *</label>
+                <input
+                  type="text"
+                  id="cash-buyer-dni"
+                  required
+                  placeholder="Ej: 38123456"
+                  class="h-10 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-700 text-navy/70 uppercase mb-1">Teléfono / WhatsApp *</label>
+                <input
+                  type="tel"
+                  id="cash-buyer-phone"
+                  required
+                  placeholder="Ej: 1123456789"
+                  class="h-10 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+                />
+                <span class="text-[10px] text-navy/50">Para entregar comprobante oficial por WhatsApp</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-700 text-navy/70 uppercase mb-1">Email <span class="font-normal text-navy/40">(Opcional)</span></label>
+                <input
+                  type="email"
+                  id="cash-buyer-email"
+                  placeholder="juan@email.com (opcional)"
+                  class="h-10 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Selección de Boletos -->
+          <div class="border-t border-navy/10 pt-3">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-800 uppercase tracking-wider text-navy/60">2. Asignación de Boletos</h4>
+              <div class="flex items-center gap-1 bg-cloud p-0.5 rounded-lg text-[11px] font-700">
+                <button type="button" id="tab-mode-random" class="px-2.5 py-1 rounded-md bg-navy text-white transition">Aleatorio (Rápido)</button>
+                <button type="button" id="tab-mode-manual" class="px-2.5 py-1 rounded-md text-navy/60 hover:text-navy transition">Elegir Específicos</button>
+              </div>
+            </div>
+
+            <!-- Modo Aleatorio -->
+            <div id="cash-mode-random-container" class="space-y-2">
+              <label class="block text-[11px] font-700 text-navy/70 uppercase">Cantidad de Boletos</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="number"
+                  id="cash-ticket-count"
+                  min="1"
+                  max="5000"
+                  value="1"
+                  required
+                  class="h-10 w-24 rounded-xl border border-navy/15 px-3 text-center text-sm font-800 text-navy focus:border-brand focus:outline-none"
+                />
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-quick-count px-2.5 py-1.5 rounded-lg bg-cloud text-xs font-700 text-navy hover:bg-navy hover:text-white transition" data-add="1">+1</button>
+                  <button type="button" class="btn-quick-count px-2.5 py-1.5 rounded-lg bg-cloud text-xs font-700 text-navy hover:bg-navy hover:text-white transition" data-add="2">+2</button>
+                  <button type="button" class="btn-quick-count px-2.5 py-1.5 rounded-lg bg-cloud text-xs font-700 text-navy hover:bg-navy hover:text-white transition" data-add="5">+5</button>
+                  <button type="button" class="btn-quick-count px-2.5 py-1.5 rounded-lg bg-cloud text-xs font-700 text-navy hover:bg-navy hover:text-white transition" data-add="10">+10</button>
+                </div>
+              </div>
+              <p class="text-[11px] text-navy/50">El sistema tomará automáticamente los números disponibles al confirmar el cobro.</p>
+            </div>
+
+            <!-- Modo Manual -->
+            <div id="cash-mode-manual-container" class="hidden space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-700 text-navy/70 uppercase">Seleccionados: <strong id="cash-manual-selected-count" class="text-brand">0</strong></span>
+                <input
+                  type="text"
+                  id="cash-manual-search"
+                  placeholder="Filtrar número..."
+                  class="h-7 w-32 rounded-lg border border-navy/15 px-2 text-[11px] text-navy focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div id="cash-manual-grid" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 rounded-xl bg-cloud/60 border border-navy/10 text-xs font-bold">
+                <span class="text-xs text-navy/40">Cargando boletos disponibles...</span>
+              </div>
+              <div id="cash-manual-chosen-chips" class="flex flex-wrap gap-1 pt-1 min-h-[28px]">
+                <!-- Chips de los seleccionados -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Resumen Cotizador de Caja -->
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-700 uppercase tracking-wider text-emerald-800 block">Total a Cobrar en Efectivo</span>
+              <span class="text-xs text-emerald-700/80">
+                <span id="cash-summary-count">1</span> boleto(s) × $<span id="cash-summary-unit">0</span>
+              </span>
+            </div>
+            <div class="text-right">
+              <span class="font-display text-2xl font-800 text-emerald-700" id="cash-summary-total">$0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="button" id="cash-modal-cancel-btn" class="btn-secondary text-xs py-2.5 px-4">
+              Cancelar
+            </button>
+            <button type="submit" id="btn-submit-cash-sale" class="btn-primary text-xs py-2.5 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shadow-md">
+              <DollarSign class="h-4 w-4" />
+              Confirmar Cobro en Efectivo
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Paso 2: Éxito y Entrega de Comprobante -->
+      <div id="cash-step-success" class="hidden space-y-5 text-center py-2">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <CheckCircle class="h-8 w-8" />
+        </div>
+        <div>
+          <span class="text-xs font-800 uppercase tracking-widest text-emerald-600">Cobro Registrado</span>
+          <h3 class="font-display text-xl font-800 text-navy mt-1">¡Venta Presencial Confirmada!</h3>
+          <p class="text-xs text-navy/60 mt-1">La orden fue aprobada y los números fueron adjudicados en la base de datos.</p>
+        </div>
+
+        <div class="rounded-2xl bg-cloud/70 border border-navy/10 p-4 text-left space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-navy/50 font-600">Número de Orden:</span>
+            <strong id="cash-success-order-id" class="font-display text-sm font-800 text-brand">ORD-EF-000000</strong>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-navy/50 font-600">Comprador:</span>
+            <strong id="cash-success-buyer-name" class="text-navy font-700">--</strong>
+          </div>
+          <div class="flex items-center justify-between text-xs border-b border-navy/10 pb-2">
+            <span class="text-navy/50 font-600">Monto Cobrado:</span>
+            <strong id="cash-success-amount" class="text-sm font-800 text-emerald-700">--</strong>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-700 uppercase tracking-wider text-navy/60 block mb-1.5">Boletos de la Suerte Asignados:</span>
+            <div id="cash-success-tickets-grid" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+              <!-- Chips verdes de boletos -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Acciones Post-Venta -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <a
+            id="cash-success-whatsapp-btn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] px-5 py-2.5 text-xs font-800 text-white shadow-md transition"
+          >
+            <Send class="h-4 w-4" />
+            Enviar Comprobante por WhatsApp
+          </a>
+          <button
+            type="button"
+            id="cash-btn-new-sale"
+            class="w-full sm:w-auto btn-primary text-xs py-2.5 px-4 bg-navy hover:bg-navy-light text-white font-bold"
+          >
+            + Registrar Otro Cobro
+          </button>
+          <button
+            type="button"
+            id="cash-btn-close-final"
+            class="w-full sm:w-auto btn-secondary text-xs py-2.5 px-4"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal para Modificar Precio del Boleto -->
+  <div id="price-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-navy/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <DollarSign class="h-5 w-5" />
+          </span>
+          <div>
+            <h3 class="font-display text-base font-800 text-navy">Editar Precio por Boleto</h3>
+            <p class="text-xs text-navy/60">Configuración global del sorteo</p>
+          </div>
+        </div>
+        <button type="button" id="price-modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <form id="form-update-price" class="space-y-4">
+        <div>
+          <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Nuevo Valor Individual ($)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-700 text-navy/50">$</span>
+            <input 
+              type="number" 
+              id="input-ticket-price" 
+              min="1" 
+              step="1" 
+              required
+              class="h-11 w-full rounded-xl border border-navy/15 pl-8 pr-3 text-base font-700 text-navy focus:border-brand focus:outline-none"
+              placeholder="20"
+            />
+          </div>
+          <p class="mt-2 text-xs text-navy/50 leading-relaxed">
+            Se aplicará inmediatamente en el cotizador de boletos de la web, en la caja POS y en Mercado Pago.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="price-modal-cancel-btn" class="btn-secondary text-xs py-2.5 px-4">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-price" class="btn-primary text-xs py-2.5 px-4">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal para Modificar Fecha del Sorteo -->
+  <div id="date-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-navy/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <Calendar class="h-5 w-5" />
+          </span>
+          <div>
+            <h3 class="font-display text-base font-800 text-navy">Editar Fecha del Sorteo</h3>
+            <p class="text-xs text-navy/60">Sincronización del contador de la web</p>
+          </div>
+        </div>
+        <button type="button" id="date-modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <form id="form-update-date" class="space-y-4">
+        <div>
+          <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Fecha y Hora del Sorteo</label>
+          <input 
+            type="datetime-local" 
+            id="input-draw-date" 
+            required
+            class="h-11 w-full rounded-xl border border-navy/15 px-3 text-sm font-600 text-navy focus:border-brand focus:outline-none"
+          />
+          <p class="mt-2 text-xs text-navy/50 leading-relaxed">
+            El reloj de la portada principal (contador en vivo) y el mensaje destacado se actualizarán automáticamente.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="date-modal-cancel-btn" class="btn-secondary text-xs py-2.5 px-4">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-date" class="btn-primary text-xs py-2.5 px-4">
+            Guardar Fecha
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal para Modificar Cantidad Total de Boletos -->
+  <div id="count-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4">
+    <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-navy/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <Ticket class="h-5 w-5" />
+          </span>
+          <div>
+            <h3 class="font-display text-base font-800 text-navy">Editar Total de Boletos a la Venta</h3>
+            <p class="text-xs text-navy/60">Ampliación o ajuste de inventario</p>
+          </div>
+        </div>
+        <button type="button" id="count-modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <form id="form-update-count" class="space-y-4">
+        <div>
+          <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Cantidad Total de Números</label>
+          <input 
+            type="number" 
+            id="input-ticket-count" 
+            min="1" 
+            max="9999"
+            step="1"
+            required
+            class="h-11 w-full rounded-xl border border-navy/15 px-3 text-base font-700 text-navy focus:border-brand focus:outline-none"
+            placeholder="200"
+          />
+          <p class="mt-2 text-xs text-navy/50 leading-relaxed">
+            Al aumentar, la grilla generará automáticamente los nuevos boletos disponibles en tiempo real.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="count-modal-cancel-btn" class="btn-secondary text-xs py-2.5 px-4">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-count" class="btn-primary text-xs py-2.5 px-4">
+            Guardar Cantidad
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { formatARS } from "@/lib/cart"
+
+  function initAdmin() {
+    const loginSec = document.getElementById("login-section")
+    const dashSec = document.getElementById("dashboard-section")
+    const form = document.getElementById("admin-login-form") as HTMLFormElement | null
+    const logoutBtn = document.getElementById("btn-logout")
+    const exportBtn = document.getElementById("btn-export-csv")
+    const searchInput = document.getElementById("search-orders") as HTMLInputElement | null
+    const refreshBtn = document.getElementById("btn-refresh-orders")
+    
+    // Configs
+    const editPriceBtn = document.getElementById("btn-edit-price")
+    const priceModal = document.getElementById("price-modal")
+    const priceModalCloseBtn = document.getElementById("price-modal-close-btn")
+    const priceModalCancelBtn = document.getElementById("price-modal-cancel-btn")
+
+    const editDateBtn = document.getElementById("btn-edit-date")
+    const dateModal = document.getElementById("date-modal")
+    const dateModalCloseBtn = document.getElementById("date-modal-close-btn")
+    const dateModalCancelBtn = document.getElementById("date-modal-cancel-btn")
+
+    const editCountBtn = document.getElementById("btn-edit-count")
+    const countModal = document.getElementById("count-modal")
+    const countModalCloseBtn = document.getElementById("count-modal-close-btn")
+    const countModalCancelBtn = document.getElementById("count-modal-cancel-btn")
+
+    // Terminal POS Efectivo
+    const btnCashSale = document.getElementById("btn-cash-sale")
+    const cashModal = document.getElementById("cash-modal")
+    const cashModalCloseBtn = document.getElementById("cash-modal-close-btn")
+    const cashModalCancelBtn = document.getElementById("cash-modal-cancel-btn")
+    const formCashSale = document.getElementById("form-cash-sale") as HTMLFormElement | null
+    const btnSubmitCashSale = document.getElementById("btn-submit-cash-sale") as HTMLButtonElement | null
+    const cashStepForm = document.getElementById("cash-step-form")
+    const cashStepSuccess = document.getElementById("cash-step-success")
+    const cashBtnNewSale = document.getElementById("cash-btn-new-sale")
+    const cashBtnCloseFinal = document.getElementById("cash-btn-close-final")
+    
+    const tabModeRandom = document.getElementById("tab-mode-random")
+    const tabModeManual = document.getElementById("tab-mode-manual")
+    const cashModeRandomContainer = document.getElementById("cash-mode-random-container")
+    const cashModeManualContainer = document.getElementById("cash-mode-manual-container")
+    const cashTicketCountInput = document.getElementById("cash-ticket-count") as HTMLInputElement | null
+    const cashManualSearchInput = document.getElementById("cash-manual-search") as HTMLInputElement | null
+    const cashManualGrid = document.getElementById("cash-manual-grid")
+    const cashManualChosenChips = document.getElementById("cash-manual-chosen-chips")
+    const cashManualSelectedCount = document.getElementById("cash-manual-selected-count")
+
+    let cashUnitTicketPrice = 20
+    let cashAvailableNumbers: string[] = []
+    let cashSelectedManualNumbers: Set<string> = new Set()
+    let cashCurrentMode: "random" | "manual" = "random"
+
+    // Elementos del Modal de Detalle
+    const orderModal = document.getElementById("order-modal")
+    const modalCloseBtn = document.getElementById("modal-close-btn")
+    const resendEmailBtn = document.getElementById("modal-resend-email-btn")
+    let currentSelectedOrderId: string | null = null
+
+    let allOrders: any[] = []
+    let currentStatusFilter: "all" | "approved" | "pending" | "expired" | "refunded" = "all"
+    let currentMethodFilter: "all" | "efectivo" | "mercadopago" = "all"
+
+    function formatOrderDate(ts: number): string {
+      if (!ts) return "--"
+      try {
+        const d = new Date(Number(ts))
+        return d.toLocaleDateString("es-AR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      } catch {
+        return "--"
+      }
+    }
+
+    function getAdminToken(): string | null {
+      return sessionStorage.getItem("valdivia_admin_token") || localStorage.getItem("valdivia_admin_token")
+    }
+
+    function handleSessionExpired() {
+      sessionStorage.removeItem("valdivia_admin_token")
+      localStorage.removeItem("valdivia_admin_token")
+      loginSec?.classList.remove("hidden")
+      dashSec?.classList.add("hidden")
+      logoutBtn?.classList.add("hidden")
+      exportBtn?.classList.add("hidden")
+      btnCashSale?.classList.add("hidden")
+      editPriceBtn?.classList.add("hidden")
+      editDateBtn?.classList.add("hidden")
+      editCountBtn?.classList.add("hidden")
+      orderModal?.classList.add("hidden")
+      orderModal?.classList.remove("flex")
+      priceModal?.classList.add("hidden")
+      priceModal?.classList.remove("flex")
+      dateModal?.classList.add("hidden")
+      dateModal?.classList.remove("flex")
+      countModal?.classList.add("hidden")
+      countModal?.classList.remove("flex")
+      cashModal?.classList.add("hidden")
+      cashModal?.classList.remove("flex")
+    }
+
+    handleSessionExpired()
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const email = (document.getElementById("admin-email") as HTMLInputElement).value
+      const password = (document.getElementById("admin-password") as HTMLInputElement).value
+
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        })
+        const data = await res.json()
+        if (data.success && data.token) {
+          sessionStorage.setItem("valdivia_admin_token", data.token)
+          showDashboard()
+        } else {
+          alert(data.error || "Credenciales incorrectas")
+        }
+      } catch (err) {
+        alert("Error de conexión al autenticar")
+      }
+    })
+
+    logoutBtn?.addEventListener("click", () => {
+      handleSessionExpired()
+    })
+
+    refreshBtn?.addEventListener("click", () => {
+      showDashboard()
+    })
+
+    exportBtn?.addEventListener("click", async () => {
+      const currentToken = getAdminToken()
+      try {
+        const res = await fetch("/api/admin/export", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        })
+        if (res.status === 401 || res.status === 403) {
+          alert("🔒 Sesión expirada. Por favor volvé a ingresar.")
+          handleSessionExpired()
+          return
+        }
+        const blob = await res.blob()
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = `lista_oficial_participantes_${Date.now()}.csv`
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        window.URL.revokeObjectURL(url)
+      } catch {
+        alert("Error de conexión al exportar CSV.")
+      }
+    })
+
+    function applyFiltersAndRender() {
+      const q = (searchInput?.value || "").trim().toLowerCase()
+      const cleanNumberQuery = q.replace(/^#/, "")
+      const isTicketNumSearch = /^\d{1,4}$/.test(cleanNumberQuery)
+      const numericTarget = isTicketNumSearch ? parseInt(cleanNumberQuery, 10) : NaN
+
+      // Actualizar contadores de pestañas de estado
+      const countAllEl = document.getElementById("count-filter-all")
+      const countAppEl = document.getElementById("count-filter-approved")
+      const countPendEl = document.getElementById("count-filter-pending")
+      const countExpEl = document.getElementById("count-filter-expired")
+      const countRefEl = document.getElementById("count-filter-refunded")
+
+      if (countAllEl) countAllEl.textContent = String(allOrders.length)
+      if (countAppEl) countAppEl.textContent = String(allOrders.filter((o) => o.status === "approved").length)
+      if (countPendEl) countPendEl.textContent = String(allOrders.filter((o) => o.status === "pending").length)
+      if (countExpEl) countExpEl.textContent = String(allOrders.filter((o) => o.status === "expired" || o.status === "rejected").length)
+      if (countRefEl) countRefEl.textContent = String(allOrders.filter((o) => o.status === "refunded").length)
+
+      const filtered = allOrders.filter((o) => {
+        // 1. Filtro de estado
+        if (currentStatusFilter === "approved" && o.status !== "approved") return false
+        if (currentStatusFilter === "pending" && o.status !== "pending") return false
+        if (currentStatusFilter === "expired" && o.status !== "expired" && o.status !== "rejected") return false
+        if (currentStatusFilter === "refunded" && o.status !== "refunded") return false
+
+        // 2. Filtro de método de pago
+        if (currentMethodFilter === "efectivo" && o.paymentMethod !== "efectivo") return false
+        if (currentMethodFilter === "mercadopago" && o.paymentMethod === "efectivo") return false
+
+        // 3. Filtro de búsqueda por texto (ID, Nombre, Email, DNI, Teléfono o Número de Boleto)
+        if (!q) return true
+
+        const idMatch = String(o.id || "").toLowerCase().includes(q)
+        const nameMatch = String(o.buyerName || "").toLowerCase().includes(q)
+        const emailMatch = String(o.buyerEmail || "").toLowerCase().includes(q)
+        const dniMatch = String(o.buyerDni || "").toLowerCase().includes(q)
+        const phoneMatch = String(o.buyerPhone || "").toLowerCase().includes(q)
+        const ticketMatch =
+          Array.isArray(o.tickets) &&
+          o.tickets.some((t: string) => {
+            const tStr = String(t).toLowerCase()
+            if (isTicketNumSearch && !isNaN(numericTarget)) {
+              return parseInt(tStr, 10) === numericTarget || tStr.includes(cleanNumberQuery)
+            }
+            return tStr.includes(cleanNumberQuery)
+          })
+
+        return idMatch || nameMatch || emailMatch || dniMatch || phoneMatch || ticketMatch
+      })
+
+      const showingBadge = document.getElementById("orders-showing-badge")
+      if (showingBadge) {
+        showingBadge.textContent = `${filtered.length} de ${allOrders.length} órdenes`
+      }
+
+      renderOrdersTable(filtered)
+    }
+
+    // ==========================================
+    // CONSULTA RÁPIDA DE DUEÑO POR NÚMERO (#)
+    // ==========================================
+    const quickLookupInput = document.getElementById("quick-ticket-lookup-input") as HTMLInputElement | null
+    const quickLookupClear = document.getElementById("quick-ticket-lookup-clear")
+    const quickLookupResult = document.getElementById("quick-ticket-lookup-result")
+
+    function renderQuickTicketLookup() {
+      if (!quickLookupInput || !quickLookupResult) return
+      const rawVal = quickLookupInput.value.replace(/\D/g, "").slice(0, 4)
+      if (quickLookupInput.value !== rawVal) {
+        quickLookupInput.value = rawVal
+      }
+
+      if (!rawVal) {
+        quickLookupResult.classList.add("hidden")
+        quickLookupResult.innerHTML = ""
+        quickLookupClear?.classList.add("hidden")
+        return
+      }
+
+      quickLookupClear?.classList.remove("hidden")
+      const totalTickets = Number(document.getElementById("m-total-tickets")?.textContent || 300)
+      const padLen = totalTickets > 999 ? 4 : 3
+      const numVal = parseInt(rawVal, 10)
+      const formattedNum = String(numVal).padStart(padLen, "0")
+
+      if (isNaN(numVal) || numVal < 1 || numVal > totalTickets) {
+        quickLookupResult.classList.remove("hidden")
+        quickLookupResult.innerHTML = `
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-center justify-between text-xs text-amber-800">
+            <span>⚠️ El número <strong>#${rawVal}</strong> está fuera del rango actual del sorteo (del <strong>#${String(1).padStart(padLen, "0")}</strong> al <strong>#${String(totalTickets).padStart(padLen, "0")}</strong>).</span>
+          </div>
+        `
+        return
+      }
+
+      // Buscar orden que posea actualmente este boleto (por coincidencia exacta de valor numérico o string)
+      const ownerOrder = allOrders.find(
+        (o) =>
+          Array.isArray(o.tickets) &&
+          o.tickets.some((t: string) => parseInt(String(t), 10) === numVal || String(t) === formattedNum)
+      )
+
+      // Buscar también si hubo órdenes previas expiradas/devueltas que habían elegido ese número
+      const historyOrders = allOrders.filter((o) => {
+        if (ownerOrder && o.id === ownerOrder.id) return false
+        if (!o.selectedNumbers) return false
+        return String(o.selectedNumbers)
+          .split(",")
+          .some((s: string) => parseInt(s.trim(), 10) === numVal)
+      })
+
+      quickLookupResult.classList.remove("hidden")
+
+      if (ownerOrder) {
+        const isPaid = ownerOrder.status === "approved"
+        const isCash = ownerOrder.paymentMethod === "efectivo"
+        const methodText = isCash ? "💵 Efectivo en Local" : "💳 Mercado Pago"
+
+        quickLookupResult.innerHTML = `
+          <div class="rounded-2xl ${
+            isPaid ? "bg-emerald-50/90 border-2 border-emerald-500/40" : "bg-amber-50/90 border-2 border-amber-500/40"
+          } p-4 sm:p-5 transition-all">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-start sm:items-center gap-3.5">
+                <div class="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-navy text-gold shadow-md border border-navy/20">
+                  <span class="text-[10px] font-700 uppercase tracking-wider text-white/60 leading-none">Boleto</span>
+                  <span class="font-display text-lg font-800 leading-tight mt-0.5">#${formattedNum}</span>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-full px-2.5 py-0.5 text-[11px] font-800 ${
+                      isPaid ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
+                    }">
+                      ${isPaid ? "✅ VENDIDO / CONFIRMADO" : "⏳ RESERVADO (PAGO PENDIENTE)"}
+                    </span>
+                    <span class="text-xs font-700 text-brand">Orden #${ownerOrder.id}</span>
+                    <span class="text-xs text-navy/50">• ${formatOrderDate(ownerOrder.createdAt)}</span>
+                  </div>
+                  <h3 class="mt-1.5 font-display text-lg font-800 text-navy">${ownerOrder.buyerName}</h3>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-navy/80">
+                    <span><strong>DNI:</strong> ${ownerOrder.buyerDni || "--"}</span>
+                    <span><strong>Tel / WhatsApp:</strong> ${ownerOrder.buyerPhone || "--"}</span>
+                    <span><strong>Email:</strong> ${ownerOrder.buyerEmail || "--"}</span>
+                    <span><strong>Medio:</strong> ${methodText}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <button
+                  type="button"
+                  id="quick-lookup-open-modal-btn"
+                  data-order="${ownerOrder.id}"
+                  class="btn-primary text-xs py-2.5 px-4 whitespace-nowrap"
+                >
+                  Ver Ficha Completa
+                </button>
+              </div>
+            </div>
+          </div>
+        `
+
+        document.getElementById("quick-lookup-open-modal-btn")?.addEventListener("click", () => {
+          openOrderDetailModal(ownerOrder.id)
+        })
+      } else {
+        const historyHint =
+          historyOrders.length > 0
+            ? `<p class="mt-1.5 text-xs text-navy/55">ℹ️ Historial previo: Fue seleccionado anteriormente en la orden <strong>#${historyOrders[0].id}</strong> (${historyOrders[0].buyerName} — estado: <strong>${historyOrders[0].status.toUpperCase()}</strong>), pero fue liberado.</p>`
+            : ""
+
+        quickLookupResult.innerHTML = `
+          <div class="rounded-2xl bg-white border-2 border-dashed border-navy/15 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <div class="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300">
+                <span class="font-display text-base font-800">#${formattedNum}</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[11px] font-800">🟢 DISPONIBLE / LIBRE</span>
+                </div>
+                <p class="mt-1 text-sm font-700 text-navy">El número #${formattedNum} no tiene dueño actualmente.</p>
+                <p class="text-xs text-navy/60">Está libre y disponible en la grilla para ser comprado online o por cobro en efectivo.</p>
+                ${historyHint}
+              </div>
+            </div>
+          </div>
+        `
+      }
+    }
+
+    quickLookupInput?.addEventListener("input", renderQuickTicketLookup)
+    quickLookupClear?.addEventListener("click", () => {
+      if (quickLookupInput) {
+        quickLookupInput.value = ""
+        renderQuickTicketLookup()
+        quickLookupInput.focus()
+      }
+    })
+
+    searchInput?.addEventListener("input", () => {
+      applyFiltersAndRender()
+    })
+
+    // Filtros por Estado
+    document.querySelectorAll<HTMLButtonElement>(".order-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filterVal = btn.dataset.filterStatus as "all" | "approved" | "pending" | "expired" | "refunded"
+        if (!filterVal) return
+        currentStatusFilter = filterVal
+
+        document.querySelectorAll<HTMLButtonElement>(".order-filter-btn").forEach((b) => {
+          if (b.dataset.filterStatus === currentStatusFilter) {
+            b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
+          } else {
+            b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+          }
+        })
+
+        applyFiltersAndRender()
+      })
+    })
+
+    // Filtros por Método de Pago
+    document.querySelectorAll<HTMLButtonElement>(".order-method-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const methodVal = btn.dataset.filterMethod as "all" | "efectivo" | "mercadopago"
+        if (!methodVal) return
+        currentMethodFilter = methodVal
+
+        document.querySelectorAll<HTMLButtonElement>(".order-method-btn").forEach((b) => {
+          if (b.dataset.filterMethod === currentMethodFilter) {
+            b.className = "order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
+          } else {
+            b.className = "order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+          }
+        })
+
+        applyFiltersAndRender()
+      })
+    })
+
+    modalCloseBtn?.addEventListener("click", () => {
+      orderModal?.classList.add("hidden")
+      orderModal?.classList.remove("flex")
+    })
+
+    resendEmailBtn?.addEventListener("click", async () => {
+      if (!currentSelectedOrderId) return
+      const currentToken = getAdminToken()
+      resendEmailBtn.setAttribute("disabled", "true")
+      resendEmailBtn.textContent = "Enviando correo..."
+
+      try {
+        const res = await fetch("/api/admin/resend-email", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({ orderId: currentSelectedOrderId }),
+        })
+        const data = await res.json()
+        if (data.success) {
+          alert(`✅ ${data.message}`)
+        } else {
+          alert(`❌ ${data.error || "No se pudo enviar el correo"}`)
+        }
+      } catch {
+        alert("Error de conexión al re-enviar correo.")
+      } finally {
+        resendEmailBtn.removeAttribute("disabled")
+        resendEmailBtn.innerHTML = `<svg class="h-4 w-4 inline mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg> Re-enviar Comprobante por Email`
+      }
+    })
+
+    // Config Modals
+    editPriceBtn?.addEventListener("click", async () => {
+      await loadSettings()
+      priceModal?.classList.remove("hidden")
+      priceModal?.classList.add("flex")
+    })
+
+    const closePriceModal = () => {
+      priceModal?.classList.add("hidden")
+      priceModal?.classList.remove("flex")
+    }
+
+    priceModalCloseBtn?.addEventListener("click", closePriceModal)
+    priceModalCancelBtn?.addEventListener("click", closePriceModal)
+
+    editDateBtn?.addEventListener("click", async () => {
+      await loadSettings()
+      dateModal?.classList.remove("hidden")
+      dateModal?.classList.add("flex")
+    })
+
+    const closeDateModal = () => {
+      dateModal?.classList.add("hidden")
+      dateModal?.classList.remove("flex")
+    }
+
+    dateModalCloseBtn?.addEventListener("click", closeDateModal)
+    dateModalCancelBtn?.addEventListener("click", closeDateModal)
+
+    editCountBtn?.addEventListener("click", async () => {
+      await loadSettings()
+      countModal?.classList.remove("hidden")
+      countModal?.classList.add("flex")
+    })
+
+    const closeCountModal = () => {
+      countModal?.classList.add("hidden")
+      countModal?.classList.remove("flex")
+    }
+
+    countModalCloseBtn?.addEventListener("click", closeCountModal)
+    countModalCancelBtn?.addEventListener("click", closeCountModal)
+
+    // ==========================================
+    // LÓGICA TERMINAL DE COBRO EN EFECTIVO (POS)
+    // ==========================================
+    function updateCashSummary() {
+      const unit = cashUnitTicketPrice
+      const summaryUnit = document.getElementById("cash-summary-unit")
+      const summaryCount = document.getElementById("cash-summary-count")
+      const summaryTotal = document.getElementById("cash-summary-total")
+      if (summaryUnit) summaryUnit.textContent = String(unit)
+
+      let count = 1
+      if (cashCurrentMode === "random") {
+        count = Math.max(1, Number(cashTicketCountInput?.value || 1))
+      } else {
+        count = cashSelectedManualNumbers.size
+      }
+
+      if (summaryCount) summaryCount.textContent = String(count)
+      if (summaryTotal) summaryTotal.textContent = formatARS(count * unit)
+    }
+
+    function renderManualGrid() {
+      if (!cashManualGrid) return
+      const q = (cashManualSearchInput?.value || "").trim().toLowerCase()
+      const filtered = cashAvailableNumbers.filter((n) => !q || n.includes(q))
+
+      if (filtered.length === 0) {
+        cashManualGrid.innerHTML = `<span class="text-xs text-navy/40 py-2">No se encontraron números disponibles${q ? ` con "${q}"` : ""}.</span>`
+        return
+      }
+
+      cashManualGrid.innerHTML = filtered
+        .map((num) => {
+          const isSelected = cashSelectedManualNumbers.has(num)
+          return `
+            <button
+              type="button"
+              data-num="${num}"
+              class="cash-num-chip px-2 py-1 rounded-lg text-xs font-800 transition ${
+                isSelected
+                  ? "bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-400"
+                  : "bg-white text-navy border border-navy/15 hover:border-emerald-500 hover:text-emerald-700"
+              }"
+            >
+              #${num}
+            </button>
+          `
+        })
+        .join("")
+
+      cashManualGrid.querySelectorAll<HTMLButtonElement>(".cash-num-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const num = btn.dataset.num
+          if (!num) return
+          if (cashSelectedManualNumbers.has(num)) {
+            cashSelectedManualNumbers.delete(num)
+          } else {
+            cashSelectedManualNumbers.add(num)
+          }
+          renderManualGrid()
+          renderChosenChips()
+          updateCashSummary()
+        })
+      })
+    }
+
+    function renderChosenChips() {
+      if (!cashManualChosenChips) return
+      if (cashManualSelectedCount) cashManualSelectedCount.textContent = String(cashSelectedManualNumbers.size)
+
+      if (cashSelectedManualNumbers.size === 0) {
+        cashManualChosenChips.innerHTML = `<span class="text-[11px] text-navy/40 italic">Ningún número seleccionado. Tocá los números de la grilla arriba.</span>`
+        return
+      }
+
+      const list = Array.from(cashSelectedManualNumbers).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      cashManualChosenChips.innerHTML = list
+        .map(
+          (num) => `
+        <span class="inline-flex items-center gap-1 rounded-md bg-navy text-gold px-2 py-0.5 text-xs font-800">
+          #${num}
+          <button type="button" data-remove="${num}" class="cash-remove-chosen hover:text-red-400 font-bold ml-0.5">×</button>
+        </span>
+      `
+        )
+        .join("")
+
+      cashManualChosenChips.querySelectorAll<HTMLButtonElement>(".cash-remove-chosen").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const num = btn.dataset.remove
+          if (num) {
+            cashSelectedManualNumbers.delete(num)
+            renderManualGrid()
+            renderChosenChips()
+            updateCashSummary()
+          }
+        })
+      })
+    }
+
+    async function openCashModal() {
+      const currentToken = getAdminToken()
+      if (!currentToken) {
+        handleSessionExpired()
+        return
+      }
+
+      // Resetear vista
+      cashStepForm?.classList.remove("hidden")
+      cashStepSuccess?.classList.add("hidden")
+      formCashSale?.reset()
+      if (cashTicketCountInput) cashTicketCountInput.value = "1"
+      cashSelectedManualNumbers.clear()
+      cashCurrentMode = "random"
+
+      // Tabs a estado inicial
+      tabModeRandom?.classList.add("bg-navy", "text-white")
+      tabModeRandom?.classList.remove("text-navy/60")
+      tabModeManual?.classList.remove("bg-navy", "text-white")
+      tabModeManual?.classList.add("text-navy/60")
+      cashModeRandomContainer?.classList.remove("hidden")
+      cashModeManualContainer?.classList.add("hidden")
+
+      cashModal?.classList.remove("hidden")
+      cashModal?.classList.add("flex")
+
+      // Cargar inventario y precio desde el servidor
+      try {
+        const res = await fetch("/api/admin/cash-order", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        })
+        const data = await res.json()
+        if (data.success) {
+          cashUnitTicketPrice = Number(data.unitPrice || 20)
+          cashAvailableNumbers = data.availableNumbers || []
+          updateCashSummary()
+          renderManualGrid()
+          renderChosenChips()
+        }
+      } catch (err) {
+        console.error("Error al cargar datos para terminal POS:", err)
+      }
+    }
+
+    function closeCashModal() {
+      cashModal?.classList.add("hidden")
+      cashModal?.classList.remove("flex")
+    }
+
+    btnCashSale?.addEventListener("click", openCashModal)
+    cashModalCloseBtn?.addEventListener("click", closeCashModal)
+    cashModalCancelBtn?.addEventListener("click", closeCashModal)
+    cashBtnCloseFinal?.addEventListener("click", closeCashModal)
+    cashBtnNewSale?.addEventListener("click", openCashModal)
+
+    tabModeRandom?.addEventListener("click", () => {
+      cashCurrentMode = "random"
+      tabModeRandom.classList.add("bg-navy", "text-white")
+      tabModeRandom.classList.remove("text-navy/60")
+      tabModeManual?.classList.remove("bg-navy", "text-white")
+      tabModeManual?.classList.add("text-navy/60")
+      cashModeRandomContainer?.classList.remove("hidden")
+      cashModeManualContainer?.classList.add("hidden")
+      updateCashSummary()
+    })
+
+    tabModeManual?.addEventListener("click", () => {
+      cashCurrentMode = "manual"
+      tabModeManual.classList.add("bg-navy", "text-white")
+      tabModeManual.classList.remove("text-navy/60")
+      tabModeRandom?.classList.remove("bg-navy", "text-white")
+      tabModeRandom?.classList.add("text-navy/60")
+      cashModeRandomContainer?.classList.add("hidden")
+      cashModeManualContainer?.classList.remove("hidden")
+      renderManualGrid()
+      renderChosenChips()
+      updateCashSummary()
+    })
+
+    cashTicketCountInput?.addEventListener("input", updateCashSummary)
+
+    document.querySelectorAll<HTMLButtonElement>(".btn-quick-count").forEach((b) => {
+      b.addEventListener("click", () => {
+        const add = Number(b.dataset.add || 0)
+        if (cashTicketCountInput) {
+          const current = Math.max(1, Number(cashTicketCountInput.value || 1))
+          cashTicketCountInput.value = String(current + add)
+          updateCashSummary()
+        }
+      })
+    })
+
+    cashManualSearchInput?.addEventListener("input", renderManualGrid)
+
+    // Envío del Formulario de Cobro en Efectivo
+    formCashSale?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const currentToken = getAdminToken()
+      if (!currentToken) {
+        handleSessionExpired()
+        return
+      }
+
+      const buyerName = (document.getElementById("cash-buyer-name") as HTMLInputElement)?.value.trim()
+      const buyerDni = (document.getElementById("cash-buyer-dni") as HTMLInputElement)?.value.trim()
+      const buyerPhone = (document.getElementById("cash-buyer-phone") as HTMLInputElement)?.value.trim()
+      const buyerEmail = (document.getElementById("cash-buyer-email") as HTMLInputElement)?.value.trim()
+
+      if (!buyerName || !buyerDni || !buyerPhone) {
+        alert("Por favor completá los campos obligatorios: Nombre, DNI y Teléfono.")
+        return
+      }
+
+      let ticketCount = 1
+      let selectedNumbers: string[] = []
+
+      if (cashCurrentMode === "random") {
+        ticketCount = Math.max(1, Number(cashTicketCountInput?.value || 1))
+      } else {
+        selectedNumbers = Array.from(cashSelectedManualNumbers)
+        if (selectedNumbers.length === 0) {
+          alert("En modo manual debés seleccionar al menos un número de la lista.")
+          return
+        }
+        ticketCount = selectedNumbers.length
+      }
+
+      const totalExpected = ticketCount * cashUnitTicketPrice
+      if (!confirm(`¿Confirmás el cobro de ${formatARS(totalExpected)} en EFECTIVO a ${buyerName} por ${ticketCount} número(s)?`)) {
+        return
+      }
+
+      if (btnSubmitCashSale) {
+        btnSubmitCashSale.disabled = true
+        btnSubmitCashSale.textContent = "Registrando cobro en caja..."
+      }
+
+      try {
+        const res = await fetch("/api/admin/cash-order", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({
+            buyerName,
+            buyerDni,
+            buyerPhone,
+            buyerEmail: buyerEmail || undefined,
+            ticketCount,
+            selectedNumbers: selectedNumbers.length > 0 ? selectedNumbers : undefined,
+          }),
+        })
+
+        const data = await res.json()
+
+        if (data.success) {
+          // Mostrar pantalla de éxito
+          cashStepForm?.classList.add("hidden")
+          cashStepSuccess?.classList.remove("hidden")
+
+          document.getElementById("cash-success-order-id")!.textContent = `#${data.orderId}`
+          document.getElementById("cash-success-buyer-name")!.textContent = buyerName
+          document.getElementById("cash-success-amount")!.textContent = formatARS(data.totalAmount)
+
+          const grid = document.getElementById("cash-success-tickets-grid")
+          if (grid) {
+            grid.innerHTML = (data.numbers || [])
+              .map(
+                (n: string) => `
+              <span class="rounded-lg bg-emerald-700 text-white px-2.5 py-1 text-xs font-800 shadow-sm border border-emerald-600">
+                #${n}
+              </span>
+            `
+              )
+              .join("")
+          }
+
+          const waBtn = document.getElementById("cash-success-whatsapp-btn") as HTMLAnchorElement | null
+          if (waBtn && data.whatsappUrl) {
+            waBtn.href = data.whatsappUrl
+          }
+
+          // Refrescar métricas del dashboard en segundo plano
+          showDashboard()
+        } else {
+          alert(`❌ ${data.error || "No se pudo registrar la venta en efectivo."}`)
+        }
+      } catch (err) {
+        alert("Error de conexión al registrar la venta en efectivo.")
+      } finally {
+        if (btnSubmitCashSale) {
+          btnSubmitCashSale.disabled = false
+          btnSubmitCashSale.innerHTML = `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg> Confirmar Cobro en Efectivo`
+        }
+      }
+    })
+
+    async function showDashboard() {
+      const currentToken = getAdminToken()
+      if (!currentToken) {
+        handleSessionExpired()
+        return
+      }
+
+      loginSec?.classList.add("hidden")
+      dashSec?.classList.remove("hidden")
+      btnCashSale?.classList.remove("hidden")
+      editPriceBtn?.classList.remove("hidden")
+      editDateBtn?.classList.remove("hidden")
+      editCountBtn?.classList.remove("hidden")
+      logoutBtn?.classList.remove("hidden")
+      exportBtn?.classList.remove("hidden")
+
+      loadSettings()
+
+      try {
+        const res = await fetch("/api/admin/metrics", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        })
+        if (res.status === 401 || res.status === 403) {
+          alert("🔒 Tu sesión ha expirado. Por favor ingresá nuevamente.")
+          handleSessionExpired()
+          return
+        }
+        const data = await res.json()
+        if (data.success) {
+          const m = data.metrics
+          document.getElementById("m-revenue")!.textContent = formatARS(m.totalRevenue)
+          document.getElementById("m-approved-orders")!.textContent = String(m.approvedOrders)
+
+          const mCashRev = document.getElementById("m-cash-revenue")
+          if (mCashRev) mCashRev.textContent = formatARS(m.cashRevenue || 0)
+          const mCashOrd = document.getElementById("m-cash-orders")
+          if (mCashOrd) mCashOrd.textContent = String(m.cashOrders || 0)
+
+          const mDigRev = document.getElementById("m-digital-revenue")
+          if (mDigRev) mDigRev.textContent = formatARS(m.digitalRevenue || 0)
+          const mDigOrd = document.getElementById("m-digital-orders")
+          if (mDigOrd) mDigOrd.textContent = String(m.digitalOrders || 0)
+
+          document.getElementById("m-paid")!.textContent = String(m.paidTickets)
+          document.getElementById("m-reserved")!.textContent = String(m.reservedTickets)
+          document.getElementById("m-available")!.textContent = String(m.availableTickets)
+          const mTotal = document.getElementById("m-total-tickets")
+          if (mTotal) mTotal.textContent = String(m.totalTickets)
+
+          allOrders = data.recentOrders || []
+          applyFiltersAndRender()
+          renderQuickTicketLookup()
+        }
+      } catch (err) {
+        console.error("Error al cargar métricas de admin:", err)
+      }
+    }
+
+    async function loadSettings() {
+      const currentToken = getAdminToken()
+      try {
+        const res = await fetch("/api/admin/settings", {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        })
+        const data = await res.json()
+        if (data.success) {
+          if (data.ticketPrice) {
+            cashUnitTicketPrice = Number(data.ticketPrice)
+            const inputPrice = document.getElementById("input-ticket-price") as HTMLInputElement | null
+            if (inputPrice) inputPrice.value = String(data.ticketPrice)
+          }
+          if (data.drawDate) {
+            const inputDate = document.getElementById("input-draw-date") as HTMLInputElement | null
+            if (inputDate) {
+              const d = new Date(data.drawDate)
+              if (!isNaN(d.getTime())) {
+                const pad = (n: number) => String(n).padStart(2, "0")
+                inputDate.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+              }
+            }
+          }
+          if (data.totalTickets) {
+            const inputCount = document.getElementById("input-ticket-count") as HTMLInputElement | null
+            if (inputCount) inputCount.value = String(data.totalTickets)
+          }
+        }
+      } catch (err) {
+        console.error("Error cargando configuraciones de admin:", err)
+      }
+    }
+
+    const priceForm = document.getElementById("form-update-price") as HTMLFormElement | null
+    priceForm?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const currentToken = getAdminToken()
+      const priceInput = document.getElementById("input-ticket-price") as HTMLInputElement | null
+      const newPrice = Number(priceInput?.value)
+
+      if (isNaN(newPrice) || newPrice <= 0) {
+        alert("Por favor ingresá un precio válido mayor a 0.")
+        return
+      }
+
+      try {
+        const res = await fetch("/api/admin/settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({ ticketPrice: newPrice }),
+        })
+        const data = await res.json()
+        if (data.success) {
+          alert(`✨ ${data.message}`)
+          closePriceModal()
+          showDashboard()
+        } else {
+          alert(`❌ ${data.error || "No se pudo actualizar el precio."}`)
+        }
+      } catch {
+        alert("Error de conexión al actualizar el precio.")
+      }
+    })
+
+    const dateForm = document.getElementById("form-update-date") as HTMLFormElement | null
+    dateForm?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const currentToken = getAdminToken()
+      const dateInput = document.getElementById("input-draw-date") as HTMLInputElement | null
+      const rawVal = dateInput?.value
+
+      if (!rawVal) {
+        alert("Por favor elegí una fecha y hora válidas.")
+        return
+      }
+
+      const isoDate = new Date(rawVal).toISOString()
+
+      try {
+        const res = await fetch("/api/admin/settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({ drawDate: isoDate }),
+        })
+        const data = await res.json()
+        if (data.success) {
+          alert(`✨ ${data.message}`)
+          closeDateModal()
+          showDashboard()
+        } else {
+          alert(`❌ ${data.error || "No se pudo actualizar la fecha del sorteo."}`)
+        }
+      } catch {
+        alert("Error de conexión al actualizar la fecha del sorteo.")
+      }
+    })
+
+    const countForm = document.getElementById("form-update-count") as HTMLFormElement | null
+    countForm?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const currentToken = getAdminToken()
+      const countInput = document.getElementById("input-ticket-count") as HTMLInputElement | null
+      const newCount = Number(countInput?.value)
+
+      if (isNaN(newCount) || newCount <= 0) {
+        alert("Por favor ingresá una cantidad de boletos válida mayor a 0.")
+        return
+      }
+
+      try {
+        const res = await fetch("/api/admin/settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify({ totalTickets: newCount }),
+        })
+        const data = await res.json()
+        if (data.success) {
+          alert(`✨ ${data.message}`)
+          closeCountModal()
+          showDashboard()
+        } else {
+          alert(`❌ ${data.error || "No se pudo actualizar la cantidad de boletos."}`)
+        }
+      } catch {
+        alert("Error de conexión al actualizar la cantidad de boletos.")
+      }
+    })
+
+    function renderStatusBadge(status: string, padClass = "px-2.5 py-1"): string {
+      const styleMap: Record<string, { cls: string; label: string }> = {
+        approved: { cls: "bg-green-100 text-green-700", label: "APROBADA" },
+        pending: { cls: "bg-amber-100 text-amber-700", label: "PENDIENTE" },
+        expired: { cls: "bg-slate-100 text-slate-600 border border-slate-200", label: "EXPIRADA (10m)" },
+        refunded: { cls: "bg-rose-100 text-rose-700 border border-rose-200", label: "DEVUELTA" },
+      }
+      const cfg = styleMap[status] || { cls: "bg-red-100 text-red-700", label: status.toUpperCase() }
+      return `<span class="rounded-full ${padClass} text-xs font-800 ${cfg.cls}">${cfg.label}</span>`
+    }
+
+    function renderOrdersTable(orders: any[]) {
+      const tbody = document.getElementById("orders-table-body")
+      if (!tbody) return
+
+      if (orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-navy/50">No se encontraron órdenes con los filtros seleccionados.</td></tr>`
+        return
+      }
+
+      tbody.innerHTML = orders
+        .map((o: any) => {
+          const origNums = o.selectedNumbers
+            ? String(o.selectedNumbers)
+                .split(",")
+                .map((s: string) => s.trim())
+                .filter(Boolean)
+            : []
+          const ticketsBadges =
+            Array.isArray(o.tickets) && o.tickets.length > 0
+              ? o.tickets
+                  .map(
+                    (num: string) =>
+                      `<span class="inline-block rounded-md bg-navy text-gold px-1.5 py-0.5 font-display text-[11px] font-800 mr-1 mb-1">#${num}</span>`
+                  )
+                  .join("")
+              : origNums.length > 0
+              ? `<span class="text-xs text-navy/50 italic">Liberados (eligió: ${origNums.map((n: string) => "#" + n).join(", ")})</span>`
+              : `<span class="text-xs text-navy/40 italic">${o.ticketCount} boleto${o.ticketCount === 1 ? "" : "s"} (sin asignar / liberados)</span>`
+
+          const isCash = o.paymentMethod === "efectivo"
+          const methodBadge = isCash
+            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">💵 Efectivo Local</span>`
+            : `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">💳 Mercado Pago</span>`
+
+          return `
+        <tr class="hover:bg-cloud/70 cursor-pointer group transition">
+          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
+            <span class="block font-700 text-brand">${o.id}</span>
+            <span class="block text-[11px] text-navy/50">${formatOrderDate(o.createdAt)}</span>
+          </td>
+          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
+            <span class="block font-600 text-navy">${o.buyerName}</span>
+            <span class="block text-xs text-navy/60 truncate max-w-[160px]">${o.buyerEmail}</span>
+          </td>
+          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
+            <span class="block font-700 text-navy text-xs">DNI: ${o.buyerDni || "--"}</span>
+            <span class="block text-xs text-navy/60">Tel: ${o.buyerPhone || "--"}</span>
+          </td>
+          <td class="py-3 pr-3 btn-view-detail max-w-[220px]" data-order="${o.id}">
+            <div class="flex flex-wrap items-center">
+              ${ticketsBadges}
+            </div>
+          </td>
+          <td class="py-3 pr-3 btn-view-detail whitespace-nowrap" data-order="${o.id}">
+            <span class="font-800 text-navy block">${formatARS(o.totalAmount)}</span>
+            <span class="mt-0.5 block">${methodBadge}</span>
+          </td>
+          <td class="py-3 pr-3 btn-view-detail whitespace-nowrap" data-order="${o.id}">
+            ${renderStatusBadge(o.status)}
+          </td>
+          <td class="py-3 text-right whitespace-nowrap">
+            <button data-order="${o.id}" class="btn-view-detail rounded-lg bg-navy/10 px-2.5 py-1.5 text-xs font-700 text-navy hover:bg-navy hover:text-white transition">
+              Ver Ficha
+            </button>
+          </td>
+        </tr>
+      `
+        })
+        .join("")
+
+      tbody.querySelectorAll(".btn-view-detail").forEach((el) => {
+        el.addEventListener("click", () => {
+          const orderId = (el as HTMLElement).dataset.order
+          if (orderId) openOrderDetailModal(orderId)
+        })
+      })
+    }
+
+    async function openOrderDetailModal(orderId: string) {
+      const currentToken = getAdminToken()
+      currentSelectedOrderId = orderId
+      orderModal?.classList.remove("hidden")
+      orderModal?.classList.add("flex")
+
+      document.getElementById("modal-order-id")!.textContent = `Orden #${orderId}`
+      document.getElementById("modal-tickets-grid")!.innerHTML = `<span class="text-xs text-navy/40">Cargando boletos...</span>`
+      const approveContainer = document.getElementById("modal-action-approve-container")
+      if (approveContainer) approveContainer.innerHTML = ""
+      const refundPanel = document.getElementById("modal-refund-panel")
+      refundPanel?.classList.add("hidden")
+
+      try {
+        const res = await fetch(`/api/admin/order-details?orderId=${orderId}`, {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        })
+        const data = await res.json()
+
+        if (!data.success) {
+          alert(data.error || "No se pudo consultar el detalle de la orden.")
+          return
+        }
+
+        const o = data.order
+        document.getElementById("modal-buyer-name")!.textContent = o.buyerName
+        document.getElementById("modal-buyer-dni")!.textContent = o.buyerDni
+        document.getElementById("modal-buyer-email")!.textContent = o.buyerEmail
+        document.getElementById("modal-buyer-phone")!.textContent = o.buyerPhone
+        document.getElementById("modal-payment-method")!.textContent = `${o.paymentMethod.toUpperCase()} (${formatOrderDate(o.createdAt)})`
+        document.getElementById("modal-total-amount")!.textContent = formatARS(o.totalAmount)
+
+        const badgeContainer = document.getElementById("modal-status-badge")!
+        badgeContainer.innerHTML = renderStatusBadge(o.status, "px-3 py-1")
+
+        if (resendEmailBtn) {
+          if (o.status === "refunded") {
+            resendEmailBtn.classList.add("hidden")
+          } else {
+            resendEmailBtn.classList.remove("hidden")
+          }
+        }
+
+        // Botón de Aprobación Manual si está pendiente/expirada, o Devolución si está aprobada
+        if (approveContainer && o.status === "approved") {
+          approveContainer.innerHTML = `
+            <button
+              type="button"
+              id="modal-open-refund-btn"
+              class="btn-secondary text-xs py-2.5 px-4 bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white transition font-700"
+            >
+              ↩️ Devolución / Liberar Números
+            </button>
+          `
+          const openRefundBtn = document.getElementById("modal-open-refund-btn")
+          const refundListEl = document.getElementById("modal-refund-tickets-list")
+          const refundToggleAllBtn = document.getElementById("modal-refund-toggle-all")
+          const refundCancelBtn = document.getElementById("modal-refund-cancel-btn")
+          const refundConfirmBtn = document.getElementById("modal-refund-confirm-btn") as HTMLButtonElement | null
+
+          openRefundBtn?.addEventListener("click", () => {
+            if (!refundPanel || !refundListEl) return
+            const orderTickets: any[] = data.tickets || []
+            if (orderTickets.length === 0) {
+              refundListEl.innerHTML = `<span class="text-xs text-rose-700">Esta orden no tiene boletos asignados; se marcará como DEVUELTA.</span>`
+              refundToggleAllBtn?.classList.add("hidden")
+            } else {
+              refundToggleAllBtn?.classList.remove("hidden")
+              if (refundToggleAllBtn) refundToggleAllBtn.textContent = "Desmarcar todos"
+              refundListEl.innerHTML = orderTickets
+                .map(
+                  (t: any) => `
+                  <label class="inline-flex items-center gap-1.5 rounded-lg bg-white border border-rose-200 px-2.5 py-1 text-xs font-800 text-navy cursor-pointer select-none hover:border-rose-400">
+                    <input type="checkbox" class="refund-ticket-cb accent-rose-600 h-3.5 w-3.5" value="${t.number}" checked />
+                    <span>#${t.number}</span>
+                  </label>
+                `
+                )
+                .join("")
+            }
+            refundPanel.classList.remove("hidden")
+          })
+
+          refundToggleAllBtn?.addEventListener("click", () => {
+            const checkboxes = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb"))
+            const allChecked = checkboxes.every((cb) => cb.checked)
+            checkboxes.forEach((cb) => {
+              cb.checked = !allChecked
+            })
+            if (refundToggleAllBtn) {
+              refundToggleAllBtn.textContent = allChecked ? "Marcar todos" : "Desmarcar todos"
+            }
+          })
+
+          refundCancelBtn?.addEventListener("click", () => {
+            refundPanel?.classList.add("hidden")
+          })
+
+          refundConfirmBtn?.addEventListener("click", async () => {
+            const orderTickets: any[] = data.tickets || []
+            const selected = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb:checked")).map((cb) => cb.value)
+
+            if (orderTickets.length > 0 && selected.length === 0) {
+              alert("Seleccioná al menos un número para liberar.")
+              return
+            }
+
+            const isFull = selected.length === orderTickets.length
+            const confirmMsg =
+              orderTickets.length === 0
+                ? `¿Confirmás marcar la orden #${o.id} de ${o.buyerName} como DEVUELTA?`
+                : isFull
+                ? `¿Confirmás la devolución completa de la orden #${o.id} (${o.buyerName})?\n\nLos ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) volverán a estar DISPONIBLES en la web y la orden pasará a estado DEVUELTA.`
+                : `¿Confirmás liberar ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) de la orden #${o.id}?\n\nEsos números volverán a estar DISPONIBLES y el monto de la orden se ajustará proporcionalmente.`
+
+            if (!confirm(confirmMsg)) return
+
+            if (refundConfirmBtn) {
+              refundConfirmBtn.disabled = true
+              refundConfirmBtn.textContent = "Procesando..."
+            }
+
+            try {
+              const refRes = await fetch("/api/admin/refund-order", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${currentToken}`,
+                },
+                body: JSON.stringify({
+                  orderId: o.id,
+                  ticketNumbers: orderTickets.length > 0 ? selected : undefined,
+                }),
+              })
+              const refData = await refRes.json()
+              if (refData.success) {
+                alert(`✅ ${refData.message}`)
+                openOrderDetailModal(o.id)
+                showDashboard()
+              } else {
+                alert(`❌ ${refData.error || "No se pudo procesar la devolución."}`)
+              }
+            } catch {
+              alert("Error de conexión al procesar la devolución.")
+            } finally {
+              if (refundConfirmBtn) {
+                refundConfirmBtn.disabled = false
+                refundConfirmBtn.textContent = "Confirmar y Poner en Vigencia"
+              }
+            }
+          })
+        } else if (approveContainer && o.status !== "approved" && o.status !== "refunded") {
+          approveContainer.innerHTML = `
+            <button
+              type="button"
+              id="modal-manual-approve-btn"
+              class="btn-primary text-xs py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white transition font-700"
+            >
+              ✅ Aprobar Orden Manualmente
+            </button>
+          `
+          const manualApproveBtn = document.getElementById("modal-manual-approve-btn")
+          manualApproveBtn?.addEventListener("click", async () => {
+            if (!confirm(`¿Confirmás aprobar manualmente la orden #${o.id} de ${o.buyerName}? Se marcarán sus boletos como pagados y se enviará el comprobante por email.`)) {
+              return
+            }
+            manualApproveBtn.setAttribute("disabled", "true")
+            manualApproveBtn.textContent = "Aprobando..."
+            try {
+              const appRes = await fetch("/api/admin/approve-order", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${currentToken}`,
+                },
+                body: JSON.stringify({ orderId: o.id }),
+              })
+              const appData = await appRes.json()
+              if (appData.success) {
+                alert(`✅ ${appData.message}`)
+                openOrderDetailModal(o.id)
+                showDashboard()
+              } else {
+                alert(`❌ ${appData.error || "No se pudo aprobar la orden."}`)
+                manualApproveBtn.removeAttribute("disabled")
+                manualApproveBtn.textContent = "✅ Aprobar Orden Manualmente"
+              }
+            } catch {
+              alert("Error de conexión al aprobar la orden.")
+              manualApproveBtn.removeAttribute("disabled")
+              manualApproveBtn.textContent = "✅ Aprobar Orden Manualmente"
+            }
+          })
+        }
+
+        // Grid de boletos
+        const ticketsGrid = document.getElementById("modal-tickets-grid")!
+        if (data.tickets.length === 0) {
+          const origHint = o.selectedNumbers
+            ? ` — Eligió originalmente: <strong>${String(o.selectedNumbers)
+                .split(",")
+                .map((n: string) => "#" + n.trim())
+                .join(", ")}</strong>`
+            : ""
+          ticketsGrid.innerHTML = `<span class="text-xs text-navy/40">Sin boletos asignados actualmente (liberados por devolución, expiración o rechazo)${origHint}</span>`
+        } else {
+          ticketsGrid.innerHTML = data.tickets
+            .map(
+              (t: any) => `
+            <span class="rounded-lg bg-navy text-gold px-2.5 py-1 font-display text-xs font-800 shadow-sm border border-navy/20">
+              #${t.number}
+            </span>
+          `
+            )
+            .join("")
+        }
+
+      } catch (err) {
+        console.error("Error abriendo modal:", err)
+      }
+    }
+  }
+
+  initAdmin()
+  document.addEventListener("astro:page-load", initAdmin)
+</script>

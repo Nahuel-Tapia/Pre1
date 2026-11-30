@@ -1,0 +1,44 @@
+---
+import { db, initDB } from "@/lib/db"
+import { getTicketCount } from "@/lib/services/settings"
+import { Hammer } from "lucide-astro"
+
+let paidTickets = 0
+const totalTickets = await getTicketCount()
+
+try {
+  await initDB()
+  const res = await db.execute("SELECT COUNT(*) as paidCount FROM tickets WHERE status = 'paid'")
+  paidTickets = Number(res.rows[0]?.paidCount || 0)
+} catch (error) {
+  console.error("Error consultando conteo de boletos vendidos para ProgressBar:", error)
+}
+
+const percentage = totalTickets > 0 ? Math.min(100, Math.round((paidTickets / totalTickets) * 100)) : 0
+---
+
+<section class="container-app -mt-6 relative z-20 pb-8 pt-10">
+  <div class="card border-brand/20 p-6 sm:p-8 shadow-card">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand mb-1">
+          <Hammer class="h-3.5 w-3.5" />
+          <span>Meta de Reconstrucción · Canchas e Instalaciones</span>
+        </div>
+        <h2 class="font-display text-xl font-extrabold text-navy">Avance de Bonos Contribución Vendidos</h2>
+        <p class="text-sm text-navy/65">Cada número vendido nos acerca a recuperar las canchas del Cacique tras las inundaciones.</p>
+      </div>
+      <div class="text-right">
+        <span class="font-display text-2xl sm:text-3xl font-extrabold text-brand">{paidTickets} de {totalTickets}</span>
+        <span class="block text-xs font-bold text-navy/60 uppercase tracking-wider">{percentage}% Recaudado</span>
+      </div>
+    </div>
+    <div class="mt-4 h-4 w-full overflow-hidden rounded-full bg-cloud border border-navy/10 p-0.5">
+      <div
+        class="h-full rounded-full bg-gradient-to-r from-navy via-brand-dark to-brand transition-all duration-500 shadow-sm"
+        style={`width: ${Math.max(percentage, 4)}%`}
+      >
+      </div>
+    </div>
+  </div>
+</section>
