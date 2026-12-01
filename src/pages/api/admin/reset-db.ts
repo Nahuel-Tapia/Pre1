@@ -35,12 +35,12 @@ export const POST: APIRoute = async ({ request }) => {
     // 2. Eliminar órdenes
     await db.execute("DELETE FROM orders;")
 
-    console.log("✨ Base de datos reseteada con éxito (200 boletos disponibles).")
+    console.log("✨ Base de datos reseteada con éxito (boletos nuevamente disponibles).")
 
     return new Response(
       JSON.stringify({
         success: true,
-        message: "Base de datos reseteada exitosamente. Los 200 boletos están nuevamente disponibles.",
+        message: "Base de datos reseteada exitosamente. Todos los boletos están nuevamente disponibles.",
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     )

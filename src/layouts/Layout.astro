@@ -13,6 +13,9 @@ const {
   title = "Club Huazihul | Gran Sorteo Solidario BYD Dolphin Mini 0km",
   description = "Participá del Gran Sorteo Solidario de un BYD Dolphin Mini 0km a beneficio del Club Huazihul (Huazihul San Juan Rugby Club) para la reconstrucción de nuestras canchas e instalaciones afectadas por las inundaciones.",
 } = Astro.props
+
+const canonicalUrl = Astro.url.href
+const ogImageUrl = new URL(raffle.ogImage || raffle.heroImage, Astro.url.origin).href
 ---
 
 <!doctype html>
@@ -22,32 +25,32 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#F7F6F2" />
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
 
-    <!-- Open Graph / Meta Etiquetas para Compartir en WhatsApp y Redes -->
+    <!-- Open Graph / Meta Etiquetas Absolutas para WhatsApp y Redes -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={raffle.heroImage} />
+    <meta property="og:image" content={ogImageUrl} />
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={raffle.heroImage} />
+    <meta property="twitter:image" content={ogImageUrl} />
 
     <link rel="icon" type="image/png" href="/logo-huazihul.png" />
 
-    <!-- Pre-conectividad de Dominios Externos y Pre-carga de Imagen Principal -->
+    <!-- Pre-conectividad de Fuentes y Pre-carga de Imagen Principal WebP -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="preload" as="image" href={raffle.heroImage} fetchpriority="high" />
+    <link rel="preload" as="image" href={raffle.heroImage} type="image/webp" fetchpriority="high" />
 
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
-    <!-- SDK de Mercado Pago (Carga diferida asíncrona para no bloquear el renderizado inicial) -->
-    <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>
     <title>{title}</title>
   </head>
   <body class="min-h-screen flex flex-col bg-cloud text-ink">

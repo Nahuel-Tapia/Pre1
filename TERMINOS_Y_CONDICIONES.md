@@ -1,65 +1,68 @@
-# TÉRMINOS Y CONDICIONES – SORTEO BYD DOLPHIN MINI GL 0 KM
+# TÉRMINOS Y CONDICIONES – GRAN SORTEO SOLIDARIO CLUB HUAZIHUL
 
 **Organizador:** Club Huazihul (Huazihul San Juan Rugby Club).
 
 ---
 
-### 1. Participación
+### 1. Participación, cantidad de números y valor
 
-Podrán participar todas las personas que adquieran un número para el sorteo a través de la aplicación oficial habilitada para tal fin.
+El sorteo se compone de un total de **2.000 números** (numerados del **0001** al **2000**).
 
-El valor de cada número es de **$150.000 (pesos argentinos)**.
+El valor de cada bono contribución se establece según el siguiente esquema escalonado:
+
+* **Hasta el 31/03/2027:** **$150.000** (pesos argentinos) por número.
+* **Posterior al 31/03/2027 (desde el 01/04/2027):** **$200.000** (pesos argentinos) por número.
 
 La participación quedará confirmada una vez que:
 
-* El participante seleccione su número disponible en la aplicación.
-* Se acredite correctamente el pago mediante Mercado Pago, utilizando el enlace de pago proporcionado por la misma plataforma.
+* El participante seleccione su número disponible en la plataforma oficial o secretaría del club.
+* Se acredite correctamente el pago mediante Mercado Pago, transferencia bancaria o pago presencial habilitado.
 
 ---
 
-### 2. Vigencia del sorteo
+### 2. Restricción de participación (Comisión Directiva)
 
-El sorteo se realizará en un plazo estimado de un (1) mes desde su lanzamiento.
+Por estricta transparencia institucional, **no participan del sorteo los integrantes de la Comisión Directiva del Club Huazihul**.
 
-No obstante:
-
-* Si la totalidad de los números disponibles se vende antes del plazo previsto, el sorteo podrá realizarse de manera anticipada.
-* En caso de no completarse la venta de los números en el plazo inicial, el organizador podrá extender la fecha del sorteo hasta un máximo de dos (2) meses desde el lanzamiento.
-
-La fecha definitiva será comunicada por los canales oficiales de Club Huazihul (Huazihul San Juan Rugby Club).
+Los empleados y demás socios del club podrán participar en igualdad de condiciones con el resto de los adquirentes.
 
 ---
 
-### 3. Premio
+### 3. Fechas del sorteo
 
-El premio consiste en un vehículo **BYD Dolphin Mini GL 0 km**, entregado en las condiciones establecidas por el organizador.
+* **1ª Fecha oficial:** **14 de julio de 2027 (14/07/2027)**, sujeta a que se encuentre vendido al menos el **70% de los números** habilitados (1.400 bonos).
+* **2ª Fecha definitiva:** En caso de no completarse el 70% de ventas para la primera fecha, el sorteo se realizará el **11 de diciembre de 2027 (11/12/2027)**.
 
-El premio no es canjeable por dinero ni por otro bien.
-
----
-
-### 4. Menores de edad
-
-Podrán participar personas menores de 18 años.
-
-En caso de resultar ganador un menor de edad, el vehículo será inscripto a nombre de sus padres, tutor legal o adulto responsable que legalmente pueda recibir el premio.
+La realización y transmisión serán comunicadas por los canales oficiales de Club Huazihul (`@clubhuazihul`).
 
 ---
 
-### 5. Gastos a cargo del ganador
+### 4. Premios oficiales
 
-Todos los gastos derivados de la inscripción inicial, patentamiento, transferencia y cualquier otro gasto registral o administrativo necesario para la puesta en circulación del vehículo serán exclusivamente a cargo del ganador.
+Cada número adquirido participa automáticamente por los **tres (3) premios oficiales**:
+
+* **1º Premio:** Un automóvil **BYD Dolphin Mini GL 0 km** (100% eléctrico).
+* **2º Premio:** Una **Moto Eléctrica BIKE MOTO**.
+* **3º Premio:** Una **Moto Eléctrica BIKE MOTO**.
+
+Los premios no son canjeables por dinero ni por otro bien.
 
 ---
 
-### 6. Empleados
+### 5. Menores de edad
 
-Podrán participar los empleados de Club Huazihul (Huazihul San Juan Rugby Club) en igualdad de condiciones con el resto de los participantes.
+Podrán participar personas menores de 18 años. En caso de resultar ganador un menor de edad, el vehículo o premio correspondiente será inscripto a nombre de sus padres, tutor legal o adulto responsable que legalmente pueda recibirlo.
 
 ---
 
-### 7. Aceptación
+### 6. Gastos a cargo del ganador
 
-La participación en el sorteo implica el conocimiento y la aceptación total de los presentes términos y condiciones.
+Todos los gastos derivados de la inscripción inicial, patentamiento, transferencia y cualquier otro gasto registral o administrativo necesario para la puesta en circulación de los vehículos serán exclusivamente a cargo del ganador.
 
-Club Huazihul (Huazihul San Juan Rugby Club) se reserva el derecho de resolver cualquier situación no prevista en estas bases, adoptando las decisiones que considere necesarias para garantizar la transparencia y el correcto desarrollo del sorteo.
+---
+
+### 7. Destino de los fondos y aceptación
+
+El 100% de lo recaudado se destina al Fondo de Reconstrucción de las canchas, riego e instalaciones del Club Huazihul afectadas por las inundaciones.
+
+La participación en el sorteo implica el conocimiento y la aceptación total de los presentes términos y condiciones. Club Huazihul se reserva el derecho de resolver cualquier situación no prevista garantizando la transparencia y el correcto desarrollo del sorteo.

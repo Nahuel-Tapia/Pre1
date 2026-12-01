@@ -1,20 +1,16 @@
 ---
-import { formatCurrency } from "@/data/raffle"
-import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
+import { raffle, formatCurrency } from "@/data/raffle"
 import { ArrowRight, HeartHandshake } from "lucide-astro"
 
-const ticketUnitPrice = await getTicketPrice()
-const rawDrawDate = await getDrawDate()
-const drawDate = formatDrawDateDisplay(rawDrawDate)
-
 const items = [
-  `Organizador: Club Huazihul (Huazihul San Juan Rugby Club). Valor de cada bono contribución: ${formatCurrency(ticketUnitPrice)} (pesos argentinos).`,
+  `Organizador: Club Huazihul (Huazihul San Juan Rugby Club). Cantidad total de números habilitados: ${raffle.totalNumbers.toLocaleString("es-AR")} (del 0001 al ${raffle.totalNumbers}).`,
+  `Valor de cada bono contribución: ${formatCurrency(raffle.earlyBirdPrice)} hasta el ${raffle.earlyBirdDeadlineDisplay}; posterior a esa fecha, ${formatCurrency(raffle.regularPrice)} (pesos argentinos).`,
+  `Premios oficiales: 1º Premio: BYD Dolphin Mini GL 0km · 2º Premio: Moto Eléctrica BIKE MOTO · 3º Premio: Moto Eléctrica BIKE MOTO. No canjeables por dinero.`,
+  `Fecha del sorteo: 1ª fecha el ${raffle.drawDateDisplay} siempre que se encuentre vendido al menos el ${raffle.minSalesPercentForFirstDraw}% de los números (1.400 bonos). De no alcanzarse ese porcentaje, la 2ª fecha definitiva será el ${raffle.fallbackDrawDateDisplay}.`,
+  "Restricción de transparencia: No participan del sorteo los integrantes de la Comisión Directiva del Club Huazihul.",
   "Destino de los fondos: El 100% de lo recaudado se destina a la reconstrucción de las canchas, riego e instalaciones del club dañadas por las inundaciones.",
   "Participación confirmada tras seleccionar número y acreditarse el pago por Mercado Pago, transferencia o secretaría del club.",
-  `Gran fecha oficial de sorteo: ${drawDate} a través de los canales oficiales (@clubhuazihul).`,
-  "Premios: 1º Premio: BYD Dolphin Mini GL 0km. 2º Premio: Moto BIKE MOTO 100% Eléctrica. No canjeables por dinero.",
-  "Pueden participar menores de 18 años (el vehículo se inscribirá a nombre de padres/tutores legales).",
-  "Gastos de inscripción inicial, patentamiento y transferencia a cargo exclusivo del ganador.",
+  "Pueden participar menores de 18 años (el vehículo se inscribirá a nombre de padres/tutores legales). Gastos de patentamiento y transferencia a cargo exclusivo del ganador.",
 ]
 ---
 

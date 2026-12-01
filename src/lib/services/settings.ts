@@ -1,5 +1,5 @@
 import { db, initDB } from "@/lib/db"
-import { raffle } from "@/data/raffle"
+import { raffle, getScheduledTicketPrice } from "@/data/raffle"
 
 export async function getSetting(key: string, defaultValue: string): Promise<string> {
   await initDB()
@@ -39,10 +39,10 @@ export async function setSetting(key: string, value: string): Promise<boolean> {
 }
 
 export async function getTicketPrice(): Promise<number> {
-  const defaultPrice = String(raffle.ticketBasePrice || 20)
-  const priceStr = await getSetting("ticket_price", defaultPrice)
+  const scheduled = getScheduledTicketPrice()
+  const priceStr = await getSetting("ticket_price", String(scheduled))
   const parsed = Number(priceStr)
-  return isNaN(parsed) || parsed <= 0 ? raffle.ticketBasePrice || 20 : parsed
+  return isNaN(parsed) || parsed <= 0 ? scheduled : parsed
 }
 
 export async function setTicketPrice(price: number): Promise<boolean> {
@@ -61,8 +61,9 @@ export function formatDrawDateDisplay(dateStr: string): string {
     const weekday = d.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long" })
     const day = d.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric" })
     const month = d.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", month: "long" })
+    const year = d.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric" })
     const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-    return `${cap(weekday)} ${day} de ${cap(month)}`
+    return `${cap(weekday)} ${day} de ${cap(month)} de ${year}`
   } catch {
     return dateStr
   }
@@ -74,10 +75,10 @@ export async function setDrawDate(dateStr: string): Promise<boolean> {
 }
 
 export async function getTicketCount(): Promise<number> {
-  const defaultCount = String(raffle.totalNumbers || 200)
+  const defaultCount = String(raffle.totalNumbers || 2000)
   const countStr = await getSetting("total_tickets", defaultCount)
   const parsed = Number(countStr)
-  return isNaN(parsed) || parsed <= 0 ? raffle.totalNumbers || 200 : parsed
+  return isNaN(parsed) || parsed <= 0 ? raffle.totalNumbers || 2000 : parsed
 }
 
 export async function setTicketCount(newCount: number): Promise<{ success: boolean; error?: string }> {
@@ -88,26 +89,27 @@ export async function setTicketCount(newCount: number): Promise<{ success: boole
   await initDB()
   const now = Date.now()
 
-  // Consultar la cantidad actual en la tabla tickets
   const res = await db.execute("SELECT COUNT(*) as total FROM tickets")
   const currentTotal = Number(res.rows[0]?.total || 0)
 
   if (newCount > currentTotal) {
-    // Generar los nuevos tickets faltantes
-    const statements = []
     const padLen = newCount > 999 ? 4 : 3
-    for (let i = currentTotal + 1; i <= newCount; i++) {
-      const numStr = String(i).padStart(padLen, "0")
-      statements.push({
-        sql: "INSERT OR IGNORE INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
-        args: [numStr, now],
-      })
-    }
-    if (statements.length > 0) {
-      await db.batch(statements, "write")
+    const chunkSize = 400
+    for (let start = currentTotal + 1; start <= newCount; start += chunkSize) {
+      const end = Math.min(newCount, start + chunkSize - 1)
+      const statements = []
+      for (let i = start; i <= end; i++) {
+        const numStr = String(i).padStart(padLen, "0")
+        statements.push({
+          sql: "INSERT OR IGNORE INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
+          args: [numStr, now],
+        })
+      }
+      if (statements.length > 0) {
+        await db.batch(statements, "write")
+      }
     }
   } else if (newCount < currentTotal) {
-    // Verificar si hay boletos ocupados o pagados superiores al nuevo límite
     const checkOccupied = await db.execute({
       sql: "SELECT number FROM tickets WHERE CAST(number AS INTEGER) > ? AND status != 'available'",
       args: [newCount],
@@ -121,7 +123,6 @@ export async function setTicketCount(newCount: number): Promise<{ success: boole
       }
     }
 
-    // Eliminar tickets disponibles sobrantes
     await db.execute({
       sql: "DELETE FROM tickets WHERE CAST(number AS INTEGER) > ? AND status = 'available'",
       args: [newCount],

@@ -1,10 +1,11 @@
 ---
 import Layout from "@/layouts/Layout.astro"
 import { raffle } from "@/data/raffle"
-import { CheckCircle2, Mail, Home, Ticket } from "lucide-astro"
+import { CheckCircle2, Mail, Home, Ticket, Printer, Share2 } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { approveOrderAndTickets, rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
 import { getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
+import { db, initDB } from "@/lib/db"
 
 export const prerender = false
 
@@ -14,55 +15,111 @@ const drawDate = formatDrawDateDisplay(rawDrawDate)
 // Auto-aprobación estricta en DB SOLO SI el pago fue aprobado por Mercado Pago
 const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
 const status = Astro.url.searchParams.get("status") || Astro.url.searchParams.get("collection_status")
-const orderId = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
+const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
 
+let resolvedOrderId = orderIdParam || ""
 const token = getAccessToken()
 
 if (paymentId && token) {
   try {
     const payment = await getMercadoPagoPaymentStatus(paymentId)
-    const targetOrder = payment.orderId || orderId
+    const targetOrder = payment.orderId || orderIdParam
+    if (targetOrder) resolvedOrderId = targetOrder
     if (targetOrder && (payment.status === "approved" || status === "approved")) {
       const res = await approveOrderAndTickets(targetOrder, paymentId, { ignoreExpiration: true })
       if (!res.success) {
         return Astro.redirect(`/pago-rechazado?orderId=${targetOrder}&reason=${res.expired ? "expired" : "failed"}`)
       }
-    } else if (targetOrder && (payment.status === "rejected" || payment.status === "cancelled" || status === "rejected" || status === "failure")) {
+    } else if (
+      targetOrder &&
+      (payment.status === "rejected" || payment.status === "cancelled" || status === "rejected" || status === "failure")
+    ) {
       await rejectOrderAndReleaseTickets(targetOrder, paymentId)
       return Astro.redirect(`/pago-rechazado?orderId=${targetOrder}`)
     }
   } catch (error) {
     console.error("Error consultando API de Mercado Pago en confirmación:", error)
   }
-} else if (orderId && status === "approved") {
+} else if (orderIdParam && status === "approved") {
   try {
-    const res = await approveOrderAndTickets(orderId, paymentId || undefined, { ignoreExpiration: true })
+    const res = await approveOrderAndTickets(orderIdParam, paymentId || undefined, { ignoreExpiration: true })
     if (!res.success) {
-      return Astro.redirect(`/pago-rechazado?orderId=${orderId}&reason=${res.expired ? "expired" : "failed"}`)
+      return Astro.redirect(`/pago-rechazado?orderId=${orderIdParam}&reason=${res.expired ? "expired" : "failed"}`)
     }
   } catch (error) {
     console.error("Error aprobando orden al retornar de MP:", error)
   }
-} else if (orderId && (status === "rejected" || status === "failure")) {
+} else if (orderIdParam && (status === "rejected" || status === "failure")) {
   try {
-    await rejectOrderAndReleaseTickets(orderId, paymentId || undefined)
-    return Astro.redirect(`/pago-rechazado?orderId=${orderId}`)
+    await rejectOrderAndReleaseTickets(orderIdParam, paymentId || undefined)
+    return Astro.redirect(`/pago-rechazado?orderId=${orderIdParam}`)
   } catch (error) {
     console.error("Error rechazando orden al retornar de MP:", error)
   }
 }
+
+// Cargar datos reales de la orden desde DB (funciona incluso sin localStorage / otro navegador)
+let serverOrder: {
+  id: string
+  buyerName: string
+  buyerEmail: string
+  tickets: string[]
+} | null = null
+
+if (resolvedOrderId) {
+  try {
+    await initDB()
+    const orderRes = await db.execute({
+      sql: "SELECT id, buyer_name, buyer_email, selected_numbers FROM orders WHERE id = ? LIMIT 1",
+      args: [resolvedOrderId],
+    })
+    if (orderRes.rows.length > 0) {
+      const row = orderRes.rows[0]
+      const ticketsRes = await db.execute({
+        sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
+        args: [resolvedOrderId],
+      })
+      let tickets = ticketsRes.rows.map((r) => String(r.number))
+      if (tickets.length === 0 && row.selected_numbers) {
+        try {
+          const parsed = JSON.parse(String(row.selected_numbers))
+          if (Array.isArray(parsed)) tickets = parsed.map(String)
+        } catch {
+          // ignore
+        }
+      }
+      serverOrder = {
+        id: String(row.id),
+        buyerName: String(row.buyer_name || "-"),
+        buyerEmail: String(row.buyer_email || "-"),
+        tickets,
+      }
+    }
+  } catch (error) {
+    console.error("Error cargando detalle de orden en confirmación:", error)
+  }
+}
+
+const shareUrl = Astro.url.origin
+const shareText = encodeURIComponent(
+  `Ya colaboré con el Sorteo Solidario del Club Huazihul para la reconstrucción tras las inundaciones. ¡Se sortea un BYD Dolphin Mini 0km y dos Motos Eléctricas! Sumate acá: ${shareUrl}`
+)
 ---
 
 <Layout title="Compra confirmada | Club Huazihul">
   <!-- Sin compra -->
-  <div id="no-order" class="container-app hidden py-16 text-center">
+  <div id="no-order" class:list={["container-app py-16 text-center", serverOrder ? "hidden" : "hidden"]}>
     <div class="mx-auto max-w-md card p-8">
       <p class="font-display text-lg font-bold text-navy">No encontramos una compra reciente.</p>
       <a href="/participar" class="btn-primary mt-6 w-full sm:w-auto">Participar del sorteo</a>
     </div>
   </div>
 
-  <section id="confirmation-content" class="container-app py-10 sm:py-16">
+  <section
+    id="confirmation-content"
+    data-server-order={serverOrder ? serverOrder.id : ""}
+    class="container-app py-10 sm:py-16"
+  >
     <div class="mx-auto max-w-2xl space-y-6">
       <!-- Banner Aprobado -->
       <div class="card border-electric/25 bg-emerald-50/60 p-6 sm:p-8 text-center">
@@ -82,7 +139,9 @@ if (paymentId && token) {
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-navy/[0.08] pb-5">
           <div>
             <span class="text-xs font-semibold uppercase tracking-widest text-brand">Comprobante Digital</span>
-            <h2 id="order-id-title" class="font-display text-xl sm:text-2xl font-extrabold text-navy">Cargando orden...</h2>
+            <h2 id="order-id-title" class="font-display text-xl sm:text-2xl font-extrabold text-navy">
+              {serverOrder ? `Orden #${serverOrder.id}` : "Cargando orden..."}
+            </h2>
           </div>
           <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
             APROBADO
@@ -96,18 +155,28 @@ if (paymentId && token) {
             Tus números registrados:
           </h3>
           <div id="tickets-grid" class="mt-3 flex flex-wrap gap-2">
-            <span class="text-xs text-muted">Obteniendo números asignados...</span>
+            {
+              serverOrder && serverOrder.tickets.length > 0 ? (
+                serverOrder.tickets.map((num) => (
+                  <span class="rounded-xl bg-navy text-white px-3.5 py-1.5 font-display text-sm font-bold tabular-nums shadow-soft">
+                    #{num}
+                  </span>
+                ))
+              ) : (
+                <span class="text-xs text-muted">Obteniendo números asignados...</span>
+              )
+            }
           </div>
         </div>
 
         <div class="mt-6 grid gap-4 rounded-xl bg-cloud p-4 text-sm sm:grid-cols-2">
           <div>
             <span class="block text-xs text-muted">Comprador</span>
-            <span id="buyer-name" class="font-semibold text-navy">-</span>
+            <span id="buyer-name" class="font-semibold text-navy">{serverOrder?.buyerName || "-"}</span>
           </div>
           <div>
             <span class="block text-xs text-muted">Correo electrónico</span>
-            <span id="buyer-email" class="font-semibold text-navy break-all">-</span>
+            <span id="buyer-email" class="font-semibold text-navy break-all">{serverOrder?.buyerEmail || "-"}</span>
           </div>
           <div>
             <span class="block text-xs text-muted">Fecha del Sorteo</span>
@@ -122,11 +191,28 @@ if (paymentId && token) {
         <div class="mt-5 flex items-start gap-3 rounded-xl border border-navy/[0.08] bg-white p-4 text-xs text-muted">
           <Mail class="h-5 w-5 shrink-0 text-brand mt-0.5" />
           <p class="leading-relaxed">
-            Enviamos el comprobante digital a tu correo electrónico. Guardá este resumen para consultar tus números cuando desees.
+            Enviamos el comprobante digital a tu correo electrónico. También podés descargarlo o consultar tus números en cualquier momento desde "Mis números".
           </p>
         </div>
 
-        <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        <!-- Acciones del Comprobante (Imprimir / Compartir) -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 print:hidden">
+          <button type="button" id="btn-print-receipt" class="btn-secondary w-full text-sm">
+            <Printer class="h-4 w-4 text-navy" />
+            Guardar / Imprimir comprobante
+          </button>
+          <a
+            href={`https://wa.me/?text=${shareText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-electric/25 bg-emerald-50/80 px-5 py-3 text-sm font-semibold text-electric transition hover:bg-emerald-100/70"
+          >
+            <Share2 class="h-4 w-4" />
+            Compartir sorteo en WhatsApp
+          </a>
+        </div>
+
+        <div class="mt-4 pt-5 border-t border-navy/[0.08] flex flex-col justify-center gap-3 sm:flex-row print:hidden">
           <a href="/mis-boletos" class="btn-primary w-full sm:w-auto">Ver mis números</a>
           <a href="/" class="btn-secondary w-full sm:w-auto">
             <Home class="h-4 w-4" />
@@ -142,41 +228,50 @@ if (paymentId && token) {
   import { readCart, clearCart } from "@/lib/cart"
 
   function init() {
+    const contentEl = document.getElementById("confirmation-content")
+    const serverOrderId = contentEl?.getAttribute("data-server-order") || ""
     const cart = readCart()
     const urlParams = new URLSearchParams(window.location.search)
     const urlOrderId = urlParams.get("external_reference") || urlParams.get("orderId")
 
-    const orderId = urlOrderId || cart?.orderId
+    const orderId = serverOrderId || urlOrderId || cart?.orderId
 
     if (!orderId) {
-      document.getElementById("confirmation-content")?.classList.add("hidden")
+      contentEl?.classList.add("hidden")
       document.getElementById("no-order")?.classList.remove("hidden")
       return
     }
 
-    const titleEl = document.getElementById("order-id-title")
-    const buyerNameEl = document.getElementById("buyer-name")
-    const buyerEmailEl = document.getElementById("buyer-email")
-    const gridEl = document.getElementById("tickets-grid")
+    // Solo rellenar desde localStorage si el servidor no lo hidrató ya
+    if (!serverOrderId) {
+      const titleEl = document.getElementById("order-id-title")
+      const buyerNameEl = document.getElementById("buyer-name")
+      const buyerEmailEl = document.getElementById("buyer-email")
+      const gridEl = document.getElementById("tickets-grid")
 
-    if (titleEl) titleEl.textContent = `Orden #${orderId}`
+      if (titleEl) titleEl.textContent = `Orden #${orderId}`
 
-    if (cart?.buyer) {
-      if (buyerNameEl) buyerNameEl.textContent = cart.buyer.name
-      if (buyerEmailEl) buyerEmailEl.textContent = cart.buyer.email
+      if (cart?.buyer) {
+        if (buyerNameEl) buyerNameEl.textContent = cart.buyer.name
+        if (buyerEmailEl) buyerEmailEl.textContent = cart.buyer.email
+      }
+
+      if (cart?.ticketsList && Array.isArray(cart.ticketsList) && gridEl) {
+        gridEl.innerHTML = cart.ticketsList
+          .map(
+            (num: string) => `
+          <span class="rounded-xl bg-navy text-white px-3.5 py-1.5 font-display text-sm font-bold tabular-nums shadow-soft">
+            #${num}
+          </span>
+        `
+          )
+          .join("")
+      }
     }
 
-    if (cart?.ticketsList && Array.isArray(cart.ticketsList) && gridEl) {
-      gridEl.innerHTML = cart.ticketsList
-        .map(
-          (num: string) => `
-        <span class="rounded-xl bg-navy text-white px-3.5 py-1.5 font-display text-sm font-bold tabular-nums shadow-soft">
-          #${num}
-        </span>
-      `
-        )
-        .join("")
-    }
+    document.getElementById("btn-print-receipt")?.addEventListener("click", () => {
+      window.print()
+    })
 
     clearCart()
   }

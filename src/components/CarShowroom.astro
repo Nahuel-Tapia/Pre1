@@ -1,116 +1,276 @@
 ---
 import { raffle } from '../data/raffle';
 import { carHotspots } from '../data/car-hotspots';
-import { ArrowLeft, ChevronRight, RotateCcw, MoveHorizontal } from 'lucide-astro';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  MoveHorizontal,
+  Play,
+  Pause,
+  ZoomIn,
+  ZoomOut,
+  Car,
+  Armchair,
+} from 'lucide-astro';
 
 const colors = raffle?.carColors || [];
 const hotspots = carHotspots || [];
+const initialColor = colors[0];
 ---
 
 <section id="showroom" class="relative w-full py-12 sm:py-16 lg:py-20 overflow-hidden bg-white border-y border-navy/[0.07]">
   <div class="container-app relative z-10">
 
     <!-- Section Header -->
-    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+    <div class="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
       <span class="section-eyebrow">
         <MoveHorizontal class="h-3.5 w-3.5" />
-        Visor Interactivo 360°
+        Showroom Interactivo 360°
       </span>
       <h2 class="mt-3 section-title">
-        Conocé el <span class="text-brand">BYD Dolphin Mini</span> en detalle
+        Explorá el <span class="text-brand">BYD Dolphin Mini</span>
       </h2>
-      <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
-        Deslizá hacia los lados para girar el vehículo en 360° y probá sus colores oficiales.
+      <p class="mt-2 text-sm sm:text-base text-muted leading-relaxed">
+        Deslizá con impulso para girarlo en 360°, cambiá de color o pasá a la vista interior de cabina.
       </p>
     </div>
 
-    <!-- MAIN 360 VIEWER CARD -->
+    <!-- Exterior / Interior Mode Switcher -->
+    <div class="flex justify-center mb-4 sm:mb-5">
+      <div
+        role="tablist"
+        aria-label="Modo de visualización del vehículo"
+        class="inline-flex items-center rounded-full border border-navy/10 bg-cloud p-1 shadow-soft"
+      >
+        <button
+          id="mode-exterior-btn"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-navy px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-soft transition-all"
+        >
+          <Car class="h-4 w-4" />
+          Exterior 360°
+        </button>
+        <button
+          id="mode-interior-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold text-muted hover:text-navy transition-all"
+        >
+          <Armchair class="h-4 w-4" />
+          Interior Cabina
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN 360 / INTERIOR VIEWER CARD -->
     <div class="w-full mb-8 sm:mb-10">
       <div
         id="showroom-360-card"
-        class="relative w-full h-[340px] sm:h-[500px] lg:h-[600px] rounded-2xl sm:rounded-3xl overflow-hidden border border-navy/10 shadow-card select-none cursor-grab active:cursor-grabbing touch-pan-y transition-all duration-300"
-        style="background: linear-gradient(180deg, #ECEEF0 0%, #E2E4E8 40%, #D8DBE0 70%, #CED1D6 100%);"
+        tabindex="0"
+        aria-label="Visor 360 grados del BYD Dolphin Mini. Usá las flechas izquierda y derecha para girar."
+        class="relative w-full h-[360px] sm:h-[520px] lg:h-[600px] rounded-2xl sm:rounded-3xl overflow-hidden border border-navy/10 shadow-card select-none cursor-grab active:cursor-grabbing transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        style="background: linear-gradient(180deg, #ECEEF0 0%, #E3E5E9 45%, #D9DCE1 75%, #CFD2D8 100%);"
       >
-        <!-- Top Controls Bar (non-colliding on small mobile screens) -->
+        <!-- Adaptive Color Ambient Studio Glow -->
+        <div
+          id="studio-ambient-glow"
+          class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] sm:w-[680px] h-[180px] sm:h-[320px] rounded-full blur-3xl transition-colors duration-500"
+          style={`background: radial-gradient(ellipse, ${initialColor?.glowRgba || 'rgba(200,214,38,0.16)'} 0%, transparent 72%);`}
+        ></div>
+
+        <!-- Top Controls Bar -->
         <div class="absolute inset-x-3 top-3 sm:inset-x-5 sm:top-5 z-30 flex items-center justify-between gap-2 pointer-events-none">
-          <span class="inline-flex items-center gap-1.5 bg-navy/90 text-white text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold shadow-soft backdrop-blur-sm">
-            <MoveHorizontal class="w-3.5 h-3.5 text-brand-light flex-none" />
-            <span class="sm:hidden">Deslizá 360°</span>
-            <span class="hidden sm:inline">Arrastrá para girar 360°</span>
-          </span>
+          <!-- Left Status Pill (Angle + Drag hint) -->
+          <div class="flex items-center gap-2 pointer-events-auto">
+            <span
+              id="drag-hint-pill"
+              class="inline-flex items-center gap-1.5 bg-navy/90 text-white text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold shadow-soft backdrop-blur-sm"
+            >
+              <MoveHorizontal class="w-3.5 h-3.5 text-brand-light flex-none" />
+              <span class="sm:hidden">Deslizá 360°</span>
+              <span class="hidden sm:inline">Arrastrá con impulso</span>
+              <span id="angle-readout" class="ml-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white/90">
+                0°
+              </span>
+            </span>
 
-          <button
-            id="reset-view-btn"
-            type="button"
-            class="pointer-events-auto inline-flex min-h-[36px] items-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
-            title="Reiniciar vista"
-          >
-            <RotateCcw class="w-3.5 h-3.5 text-brand" />
-            <span>Centrar</span>
-          </button>
-        </div>
-
-        <!-- Canvas 360 Renderer -->
-        <div class="w-full h-full flex items-center justify-center relative">
-          <canvas id="canvas-360" class="w-full h-full"></canvas>
-
-          <!-- Edge vignette to smoothly fade out border transitions -->
-          <div class="absolute inset-0 pointer-events-none" style="box-shadow: inset 0 0 60px 20px #E2E4E8, inset 0 -30px 50px 8px #CED1D6;"></div>
-
-          <!-- Loading Overlay -->
-          <div id="loading-spinner" class="absolute inset-0 flex flex-col items-center justify-center gap-3 z-40 transition-opacity duration-300" style="background: linear-gradient(180deg, #ECEEF0 0%, #E2E4E8 40%, #D8DBE0 70%, #CED1D6 100%);">
-            <div class="w-9 h-9 border-2 border-brand/20 border-t-brand rounded-full animate-spin"></div>
-            <span class="text-xs font-semibold text-muted uppercase tracking-widest">Cargando visor 360°...</span>
+            <!-- Compact subtle loading chip (only visible when decoding new color) -->
+            <span
+              id="decoding-chip"
+              class="hidden items-center gap-1.5 bg-white/90 border border-navy/10 text-navy text-[11px] px-2.5 py-1.5 rounded-full font-semibold shadow-soft backdrop-blur-sm"
+            >
+              <span class="h-3 w-3 rounded-full border-2 border-brand/25 border-t-brand animate-spin"></span>
+              <span>360°</span>
+            </span>
           </div>
 
-          <!-- Fallback Static Images -->
-          {colors.map((color) => (
-            <img
-              src={color.image}
-              alt={color.name}
-              id={`fallback-img-${color.id}`}
-              class="fallback-img absolute inset-0 w-full h-full object-contain p-8 hidden select-none filter drop-shadow-[0_16px_22px_rgba(20,26,36,0.18)]"
-            />
-          ))}
-        </div>
-
-        <!-- Superimposed Brand Logo (Matches 360 floor gray & covers watermark) -->
-        <div id="brand-watermark-logo" class="absolute z-30 pointer-events-none bg-[#D4D7DC] rounded-xl p-1 shadow-[0_0_20px_12px_#D4D7DC] flex items-center justify-center -translate-x-1/2 -translate-y-1/2 transition-all duration-300">
-          <img
-            src="/huazihul/logo-huazihul.png"
-            alt="Club Huazihul"
-            class="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover select-none"
-          />
-        </div>
-
-        <!-- Refined Color Selector Bar (Bottom Center) -->
-        <div class="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 bg-navy/95 text-white border border-white/10 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full flex items-center gap-3 sm:gap-3.5 z-30 shadow-card backdrop-blur-md">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-white/75 hidden sm:inline-block">Color:</span>
-          {colors.map((color, idx) => (
+          <!-- Right Controls (Auto-Spin, Zoom, Reset) -->
+          <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
             <button
+              id="autospin-btn"
               type="button"
-              class={`color-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all duration-200 relative group outline-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand-light' : 'border-white/25 opacity-90 hover:opacity-100 hover:scale-105'}`}
-              style={`background-color: ${color.hex};`}
-              data-color-id={color.id}
-              aria-label={`Seleccionar color ${color.name}`}
+              aria-pressed="false"
+              title="Activar o pausar giro automático"
+              class="inline-flex h-9 items-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs px-2.5 sm:px-3 rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
             >
-              <span class="hidden sm:block absolute -top-9 left-1/2 -translate-x-1/2 bg-navy-dark text-white text-[11px] px-2.5 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none font-medium border border-white/10 shadow-lg">
-                {color.name}
-              </span>
+              <Play id="icon-spin-play" class="w-3.5 h-3.5 text-brand" />
+              <Pause id="icon-spin-pause" class="hidden w-3.5 h-3.5 text-brand" />
+              <span class="hidden sm:inline" id="autospin-label">Girar</span>
             </button>
-          ))}
+
+            <button
+              id="zoom-view-btn"
+              type="button"
+              aria-pressed="false"
+              title="Acercar o alejar vista"
+              class="inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+            >
+              <ZoomIn id="icon-zoom-in" class="w-3.5 h-3.5 text-navy" />
+              <ZoomOut id="icon-zoom-out" class="hidden w-3.5 h-3.5 text-brand" />
+              <span class="hidden md:inline" id="zoom-label">Zoom</span>
+            </button>
+
+            <button
+              id="reset-view-btn"
+              type="button"
+              title="Centrar vista"
+              class="inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+            >
+              <RotateCcw class="w-3.5 h-3.5 text-brand" />
+              <span class="hidden md:inline">Centrar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Left / Right Accessible Buttons (Exterior mode only) -->
+        <button
+          id="step-left-btn"
+          type="button"
+          aria-label="Girar vehículo hacia la izquierda"
+          class="exterior-only absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-navy/10 bg-white/85 text-navy shadow-soft backdrop-blur-sm transition-all hover:bg-white hover:scale-105 active:scale-95"
+        >
+          <ChevronLeft class="h-5 w-5" />
+        </button>
+
+        <button
+          id="step-right-btn"
+          type="button"
+          aria-label="Girar vehículo hacia la derecha"
+          class="exterior-only absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-navy/10 bg-white/85 text-navy shadow-soft backdrop-blur-sm transition-all hover:bg-white hover:scale-105 active:scale-95"
+        >
+          <ChevronRight class="h-5 w-5" />
+        </button>
+
+        <!-- Zoomable Stage Content -->
+        <div id="stage-zoom-layer" class="w-full h-full relative transition-transform duration-500 ease-out origin-center">
+          <!-- EXTERIOR 360 LAYER -->
+          <div id="exterior-stage" class="w-full h-full flex items-center justify-center relative">
+            <!-- Instant Crisp Preview Image Layer (shown immediately before/while frames decode) -->
+            <img
+              id="instant-preview-img"
+              src={initialColor?.image}
+              alt={initialColor?.name || "BYD Dolphin Mini"}
+              class="absolute inset-0 w-full h-full object-contain p-8 sm:p-12 select-none pointer-events-none transition-opacity duration-300 drop-shadow-[0_18px_28px_rgba(20,26,36,0.2)]"
+              loading="lazy"
+            />
+
+            <!-- Canvas 360 Renderer -->
+            <canvas id="canvas-360" class="w-full h-full relative z-10 opacity-0 transition-opacity duration-300"></canvas>
+
+            <!-- Subtle Orbital Floor Arc Cue -->
+            <svg
+              class="pointer-events-none absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 w-[68%] max-w-[520px] h-8 opacity-45 z-20"
+              viewBox="0 0 400 32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M24 12 C 110 30, 290 30, 376 12"
+                stroke="#1E2532"
+                stroke-opacity="0.28"
+                stroke-width="1.5"
+                stroke-dasharray="4 5"
+                stroke-linecap="round"
+              />
+            </svg>
+
+            <!-- Edge vignette to smoothly blend canvas floor -->
+            <div class="absolute inset-0 pointer-events-none z-20" style="box-shadow: inset 0 0 55px 18px #E3E5E9, inset 0 -28px 46px 6px #CFD2D8;"></div>
+
+            <!-- Superimposed Brand Logo (covers star watermark on 360 video) -->
+            <div
+              id="brand-watermark-logo"
+              class="hidden absolute z-20 pointer-events-none bg-[#D4D7DC] rounded-xl p-1 shadow-[0_0_20px_12px_#D4D7DC] items-center justify-center -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
+            >
+              <img
+                src="/huazihul/logo-huazihul.png"
+                alt="Club Huazihul"
+                class="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover select-none"
+              />
+            </div>
+          </div>
+
+          <!-- INTERIOR COCKPIT LAYER -->
+          <div
+            id="interior-stage"
+            class="hidden absolute inset-0 z-20 bg-navy flex items-center justify-center overflow-hidden"
+          >
+            <img
+              src={raffle.interiorImage}
+              alt="Interior y cabina digital BYD Dolphin Mini con pantalla rotativa 10.1 pulgadas"
+              class="w-full h-full object-cover object-center select-none"
+              loading="lazy"
+            />
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-navy/85 via-navy/30 to-transparent"></div>
+            <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-wrap items-end justify-between gap-3 text-white pointer-events-none">
+              <div>
+                <span class="inline-block rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-200 mb-1.5">
+                  Cabina 100% Digital
+                </span>
+                <p class="font-display text-base sm:text-xl font-bold leading-tight">
+                  Pantalla táctil rotativa 10.1" · Apple CarPlay & Android Auto
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Color Selector + Active Color Name HUD (Exterior mode only) -->
+        <div class="exterior-only absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 bg-navy/95 text-white border border-white/10 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full flex items-center gap-2.5 sm:gap-3.5 z-30 shadow-card backdrop-blur-md max-w-[92%]">
+          <div class="flex items-center gap-2.5 sm:gap-3">
+            {colors.map((color, idx) => (
+              <button
+                type="button"
+                class={`color-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all duration-200 relative group outline-none flex-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand-light' : 'border-white/25 opacity-90 hover:opacity-100 hover:scale-105'}`}
+                style={`background-color: ${color.hex};`}
+                data-color-id={color.id}
+                aria-label={`Seleccionar color ${color.name}`}
+              />
+            ))}
+          </div>
+          <span class="h-4 w-px bg-white/15"></span>
+          <span id="active-color-name" class="text-[11px] sm:text-xs font-semibold text-white/95 whitespace-nowrap truncate">
+            {initialColor?.name}
+          </span>
         </div>
       </div>
     </div>
 
-    <!-- PUNTOS DE INTERÉS -->
+    <!-- PUNTOS DE INTERÉS SINCRONIZADOS CON EL VISOR -->
     <div class="w-full">
-      <div class="mb-5">
-        <h3 class="text-xl sm:text-2xl font-display font-bold text-navy">Características del Vehículo</h3>
-        <p class="text-sm text-muted">Tocá una categoría para desplegar su ficha técnica.</p>
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-5">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-display font-bold text-navy">Características del Vehículo</h3>
+          <p class="text-sm text-muted">Tocá cualquier punto para girar el vehículo a ese ángulo y ver la ficha técnica.</p>
+        </div>
       </div>
 
-      <!-- Hotspot Cards Grid (2-col on mobile, 3-col tablet, 5-col desktop) -->
+      <!-- Hotspot Cards Grid -->
       <div id="hotspot-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {hotspots.map((hotspot) => (
           <button
@@ -118,14 +278,19 @@ const hotspots = carHotspots || [];
             class="hotspot-card bg-cloud/70 hover:bg-white border border-navy/[0.08] hover:border-brand/40 transition-all duration-200 p-4 sm:p-5 rounded-2xl text-left group flex flex-col justify-between items-start gap-3 outline-none shadow-soft hover:shadow-card hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand"
             data-hotspot-id={hotspot.id}
           >
-            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white flex items-center justify-center border border-navy/[0.08] shadow-soft group-hover:border-brand/30 transition-colors">
-              <span class="text-lg sm:text-xl">{hotspot.icon}</span>
+            <div class="flex w-full items-center justify-between gap-2">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white flex items-center justify-center border border-navy/[0.08] shadow-soft group-hover:border-brand/30 transition-colors">
+                <span class="text-lg sm:text-xl">{hotspot.icon}</span>
+              </div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-muted/80 hidden sm:inline">
+                {hotspot.viewMode === 'interior' ? 'Cabina' : '360°'}
+              </span>
             </div>
             <div>
               <span class="font-display font-bold text-sm sm:text-base text-navy group-hover:text-brand transition-colors block mb-0.5">
                 {hotspot.label}
               </span>
-              <span class="text-[11px] sm:text-xs text-muted font-medium">Ver ficha →</span>
+              <span class="text-[11px] sm:text-xs text-muted font-medium">{hotspot.angleLabel} →</span>
             </div>
           </button>
         ))}
@@ -133,7 +298,7 @@ const hotspots = carHotspots || [];
 
       <!-- Active Hotspot Detail Panel -->
       <div id="hotspot-detail" class="hidden mt-5 sm:mt-6 transition-all duration-300">
-        <div class="bg-navy border border-navy-light p-5 sm:p-7 rounded-2xl shadow-card flex flex-col text-white">
+        <div class="bg-navy border border-navy-light p-5 sm:p-7 rounded-2xl shadow-card flex flex-col text-white animate-fade-up">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div class="detail-header flex items-center gap-3.5">
               <div class="detail-icon w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center border border-white/15 text-xl">
@@ -141,7 +306,9 @@ const hotspots = carHotspots || [];
               </div>
               <div>
                 <h3 class="text-lg sm:text-xl font-display font-bold text-white leading-tight">Detail Title</h3>
-                <span class="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider">Ficha Técnica</span>
+                <span id="detail-angle-badge" class="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider">
+                  Ficha Técnica
+                </span>
               </div>
             </div>
 
@@ -175,27 +342,53 @@ const hotspots = carHotspots || [];
     </div>
   </div>
 
-  <!-- JSON Data Island -->
+  <!-- JSON Data Islands -->
   <script type="application/json" id="hotspots-data" set:html={JSON.stringify(hotspots)}></script>
   <script type="application/json" id="colors-data" set:html={JSON.stringify(colors)}></script>
 </section>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
+  function initShowroom360() {
     const canvas = document.getElementById('canvas-360') as HTMLCanvasElement | null;
     const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
     const container = document.getElementById('showroom-360-card');
-    const spinner = document.getElementById('loading-spinner');
-    const resetBtn = document.getElementById('reset-view-btn');
+    if (!container || container.dataset.initialized === 'true') return;
+    container.dataset.initialized = 'true';
+
+    const instantPreview = document.getElementById('instant-preview-img') as HTMLImageElement | null;
+    const decodingChip = document.getElementById('decoding-chip');
+    const studioGlow = document.getElementById('studio-ambient-glow');
     const watermarkLogo = document.getElementById('brand-watermark-logo');
+    const angleReadout = document.getElementById('angle-readout');
+    const activeColorNameEl = document.getElementById('active-color-name');
+    const stageZoomLayer = document.getElementById('stage-zoom-layer');
+
+    const exteriorStage = document.getElementById('exterior-stage');
+    const interiorStage = document.getElementById('interior-stage');
+    const modeExteriorBtn = document.getElementById('mode-exterior-btn');
+    const modeInteriorBtn = document.getElementById('mode-interior-btn');
+    const exteriorOnlyEls = document.querySelectorAll<HTMLElement>('.exterior-only');
+    const dragHintPill = document.getElementById('drag-hint-pill');
+
+    const resetBtn = document.getElementById('reset-view-btn');
+    const autoSpinBtn = document.getElementById('autospin-btn');
+    const iconSpinPlay = document.getElementById('icon-spin-play');
+    const iconSpinPause = document.getElementById('icon-spin-pause');
+    const autoSpinLabel = document.getElementById('autospin-label');
+    const zoomBtn = document.getElementById('zoom-view-btn');
+    const iconZoomIn = document.getElementById('icon-zoom-in');
+    const iconZoomOut = document.getElementById('icon-zoom-out');
+    const zoomLabel = document.getElementById('zoom-label');
+    const stepLeftBtn = document.getElementById('step-left-btn');
+    const stepRightBtn = document.getElementById('step-right-btn');
 
     const colorBtns = document.querySelectorAll('.color-btn');
     const hotspotCards = document.querySelectorAll('.hotspot-card');
 
     const detailContainer = document.getElementById('hotspot-detail');
     const backBtn = document.getElementById('back-btn');
-
     const detailHeader = document.querySelector('.detail-header h3');
+    const detailAngleBadge = document.getElementById('detail-angle-badge');
     const detailDesc = document.querySelector('.description');
     const specsGrid = document.querySelector('.specs-grid');
 
@@ -205,24 +398,121 @@ const hotspots = carHotspots || [];
     const hotspotsDataEl = document.getElementById('hotspots-data');
     const hotspotsData: any[] = hotspotsDataEl ? JSON.parse(hotspotsDataEl.textContent || '[]') : [];
 
+    // ─── PHYSICS & CONFIG ───
     const TOTAL_FRAMES = 36;
-    const LERP_FACTOR = 0.2;
-    const DRAG_SENSITIVITY = 5;
+    const LERP_FACTOR = 0.18;
+    const FRICTION = 0.91;
+    const AUTO_SPIN_SPEED = 0.085;
+    const DRAG_SENSITIVITY = 6.5;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const framesMap: Record<string, ImageBitmap[]> = {};
     const loadingPromises: Record<string, Promise<void>> = {};
 
-    let activeColorId = 'green';
+    let activeColorId = colorsData[0]?.id || 'green';
+    let viewMode: 'exterior' | 'interior' = 'exterior';
+    let isZoomed = false;
+    let isAutoSpinning = false;
     let targetFrameIndex = 0;
     let currentFrameIndex = 0;
+    let velocity = 0;
     let isDragging = false;
     let startX = 0;
+    let startY = 0;
+    let lastClientX = 0;
     let startFrameIndex = 0;
+    let touchAxisLock: 'none' | 'horizontal' | 'vertical' = 'none';
+    let isAnimating = false;
+
+    const setDecodingVisible = (visible: boolean) => {
+      if (!decodingChip) return;
+      if (visible) {
+        decodingChip.classList.remove('hidden');
+        decodingChip.classList.add('inline-flex');
+      } else {
+        decodingChip.classList.add('hidden');
+        decodingChip.classList.remove('inline-flex');
+      }
+    };
+
+    const updateAutoSpinUI = () => {
+      if (!autoSpinBtn) return;
+      autoSpinBtn.setAttribute('aria-pressed', String(isAutoSpinning));
+      if (isAutoSpinning) {
+        iconSpinPlay?.classList.add('hidden');
+        iconSpinPause?.classList.remove('hidden');
+        if (autoSpinLabel) autoSpinLabel.textContent = 'Pausar';
+      } else {
+        iconSpinPlay?.classList.remove('hidden');
+        iconSpinPause?.classList.add('hidden');
+        if (autoSpinLabel) autoSpinLabel.textContent = 'Girar';
+      }
+    };
+
+    const stopAutoSpin = () => {
+      if (isAutoSpinning) {
+        isAutoSpinning = false;
+        updateAutoSpinUI();
+      }
+    };
+
+    const setViewMode = (mode: 'exterior' | 'interior') => {
+      viewMode = mode;
+      if (mode === 'interior') {
+        stopAutoSpin();
+        exteriorStage?.classList.add('hidden');
+        interiorStage?.classList.remove('hidden');
+        exteriorOnlyEls.forEach((el) => el.classList.add('hidden'));
+        dragHintPill?.classList.add('hidden');
+        autoSpinBtn?.classList.add('hidden');
+        container.classList.remove('cursor-grab', 'active:cursor-grabbing');
+        container.classList.add('cursor-default');
+
+        modeInteriorBtn?.classList.add('bg-navy', 'text-white', 'shadow-soft');
+        modeInteriorBtn?.classList.remove('text-muted', 'hover:text-navy');
+        modeInteriorBtn?.setAttribute('aria-selected', 'true');
+        modeExteriorBtn?.classList.remove('bg-navy', 'text-white', 'shadow-soft');
+        modeExteriorBtn?.classList.add('text-muted', 'hover:text-navy');
+        modeExteriorBtn?.setAttribute('aria-selected', 'false');
+      } else {
+        interiorStage?.classList.add('hidden');
+        exteriorStage?.classList.remove('hidden');
+        exteriorOnlyEls.forEach((el) => el.classList.remove('hidden'));
+        dragHintPill?.classList.remove('hidden');
+        autoSpinBtn?.classList.remove('hidden');
+        container.classList.add('cursor-grab', 'active:cursor-grabbing');
+        container.classList.remove('cursor-default');
+
+        modeExteriorBtn?.classList.add('bg-navy', 'text-white', 'shadow-soft');
+        modeExteriorBtn?.classList.remove('text-muted', 'hover:text-navy');
+        modeExteriorBtn?.setAttribute('aria-selected', 'true');
+        modeInteriorBtn?.classList.remove('bg-navy', 'text-white', 'shadow-soft');
+        modeInteriorBtn?.classList.add('text-muted', 'hover:text-navy');
+        modeInteriorBtn?.setAttribute('aria-selected', 'false');
+        resizeCanvas();
+      }
+    };
+
+    const toggleZoom = (force?: boolean) => {
+      isZoomed = typeof force === 'boolean' ? force : !isZoomed;
+      zoomBtn?.setAttribute('aria-pressed', String(isZoomed));
+      if (isZoomed) {
+        stageZoomLayer?.classList.add('scale-[1.32]');
+        iconZoomIn?.classList.add('hidden');
+        iconZoomOut?.classList.remove('hidden');
+        if (zoomLabel) zoomLabel.textContent = '1x';
+      } else {
+        stageZoomLayer?.classList.remove('scale-[1.32]');
+        iconZoomIn?.classList.remove('hidden');
+        iconZoomOut?.classList.add('hidden');
+        if (zoomLabel) zoomLabel.textContent = 'Zoom';
+      }
+    };
 
     let resizeTimeout: ReturnType<typeof setTimeout>;
     function resizeCanvas() {
       if (!canvas || !container) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = container.clientWidth * dpr;
       canvas.height = container.clientHeight * dpr;
       renderFrame();
@@ -233,56 +523,90 @@ const hotspots = carHotspots || [];
       resizeTimeout = setTimeout(resizeCanvas, 150);
     }
 
+    function updateAngleDisplay(frameIndex: number, total: number) {
+      if (!angleReadout || total <= 0) return;
+      let normalized = ((frameIndex % total) + total) % total;
+      const deg = Math.round((normalized / total) * 360) % 360;
+      angleReadout.textContent = `${deg}°`;
+    }
+
     function renderFrame() {
       if (!ctx || !canvas) return;
+      const activeFrames = framesMap[activeColorId];
+      if (!activeFrames || activeFrames.length === 0) return;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const activeFrames = framesMap[activeColorId];
-      if (activeFrames && activeFrames.length > 0) {
-        let frameIdx = Math.floor(currentFrameIndex) % activeFrames.length;
-        if (frameIdx < 0) frameIdx += activeFrames.length;
-        const frame = activeFrames[frameIdx];
-        if (frame) {
-          const scale = Math.min(canvas.width / frame.width, canvas.height / frame.height) * 0.95;
-          const drawW = frame.width * scale;
-          const drawH = frame.height * scale;
-          const x = (canvas.width - drawW) / 2;
-          const y = (canvas.height - drawH) / 2;
-          ctx.drawImage(frame, x, y, drawW, drawH);
+      let frameIdx = Math.floor(currentFrameIndex) % activeFrames.length;
+      if (frameIdx < 0) frameIdx += activeFrames.length;
+      const frame = activeFrames[frameIdx];
 
-          if (watermarkLogo) {
-            const logoImg = watermarkLogo.querySelector('img');
-            const cssWidth = canvas.clientWidth;
-            const cssHeight = canvas.clientHeight;
-            const cssScale = Math.min(cssWidth / frame.width, cssHeight / frame.height) * 0.95;
-            const cssDrawW = frame.width * cssScale;
-            const cssDrawH = frame.height * cssScale;
-            const cssX = (cssWidth - cssDrawW) / 2;
-            const cssY = (cssHeight - cssDrawH) / 2;
+      if (frame) {
+        const scale = Math.min(canvas.width / frame.width, canvas.height / frame.height) * 0.95;
+        const drawW = frame.width * scale;
+        const drawH = frame.height * scale;
+        const x = (canvas.width - drawW) / 2;
+        const y = (canvas.height - drawH) / 2;
+        ctx.drawImage(frame, x, y, drawW, drawH);
 
-            const targetX = cssX + cssDrawW * 0.90;
-            const targetY = cssY + cssDrawH * 0.82;
+        // Reveal canvas smoothly and hide static placeholder once live canvas renders
+        if (canvas.classList.contains('opacity-0')) {
+          canvas.classList.remove('opacity-0');
+          instantPreview?.classList.add('opacity-0');
+        }
 
-            watermarkLogo.style.left = `${targetX}px`;
-            watermarkLogo.style.top = `${targetY}px`;
+        updateAngleDisplay(currentFrameIndex, activeFrames.length);
 
-            if (logoImg) {
-              const computedHeight = Math.max(28, cssDrawH * 0.10);
-              logoImg.style.height = `${computedHeight}px`;
-              logoImg.style.width = `${computedHeight}px`;
-            }
+        // Dynamically position Huazihul emblem over source watermark
+        if (watermarkLogo) {
+          watermarkLogo.classList.remove('hidden');
+          watermarkLogo.classList.add('flex');
+          const logoImg = watermarkLogo.querySelector('img');
+          const cssWidth = canvas.clientWidth;
+          const cssHeight = canvas.clientHeight;
+          const cssScale = Math.min(cssWidth / frame.width, cssHeight / frame.height) * 0.95;
+          const cssDrawW = frame.width * cssScale;
+          const cssDrawH = frame.height * cssScale;
+          const cssX = (cssWidth - cssDrawW) / 2;
+          const cssY = (cssHeight - cssDrawH) / 2;
+
+          watermarkLogo.style.left = `${cssX + cssDrawW * 0.90}px`;
+          watermarkLogo.style.top = `${cssY + cssDrawH * 0.82}px`;
+
+          if (logoImg) {
+            const computedHeight = Math.max(26, cssDrawH * 0.10);
+            logoImg.style.height = `${computedHeight}px`;
+            logoImg.style.width = `${computedHeight}px`;
           }
         }
       }
     }
 
-    let isAnimating = false;
-
+    // ─── PHYSICS ANIMATION LOOP (Inertia + Auto-spin + Smooth Target) ───
     function animate() {
-      const diff = targetFrameIndex - currentFrameIndex;
-      if (Math.abs(diff) > 0.01) {
-        currentFrameIndex += diff * LERP_FACTOR;
-        renderFrame();
+      let needsNextFrame = false;
+
+      if (viewMode === 'exterior') {
+        if (isAutoSpinning && !isDragging) {
+          targetFrameIndex += AUTO_SPIN_SPEED;
+          needsNextFrame = true;
+        } else if (!isDragging && Math.abs(velocity) > 0.015) {
+          targetFrameIndex += velocity;
+          velocity *= FRICTION;
+          needsNextFrame = true;
+        } else if (!isDragging) {
+          velocity = 0;
+        }
+
+        const diff = targetFrameIndex - currentFrameIndex;
+        if (Math.abs(diff) > 0.01) {
+          currentFrameIndex += diff * LERP_FACTOR;
+          renderFrame();
+          needsNextFrame = true;
+        }
+      }
+
+      if (needsNextFrame) {
         requestAnimationFrame(animate);
       } else {
         isAnimating = false;
@@ -296,7 +620,20 @@ const hotspots = carHotspots || [];
       }
     }
 
-    const DB_NAME = 'huazihul_360_cache_v4';
+    // Smoothly rotate shortest path to a target frame (0..35)
+    function rotateToFrame(desiredFrame: number) {
+      stopAutoSpin();
+      velocity = 0;
+      const currentMod = ((targetFrameIndex % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
+      let delta = desiredFrame - currentMod;
+      if (delta > TOTAL_FRAMES / 2) delta -= TOTAL_FRAMES;
+      if (delta < -TOTAL_FRAMES / 2) delta += TOTAL_FRAMES;
+      targetFrameIndex += delta;
+      startAnimation();
+    }
+
+    // ─── INDEXEDDB CACHE (Huazihul namespace) ───
+    const DB_NAME = 'huazihul_360_cache_v5';
     const STORE_NAME = 'frames';
 
     function openIDB(): Promise<IDBDatabase> {
@@ -325,11 +662,8 @@ const hotspots = carHotspots || [];
         });
 
         if (!blobs || !Array.isArray(blobs) || blobs.length === 0) return null;
-
-        const bitmaps = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
-        return bitmaps;
-      } catch (err) {
-        console.warn('IDB cache read warning:', err);
+        return await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
+      } catch {
         return null;
       }
     }
@@ -338,18 +672,14 @@ const hotspots = carHotspots || [];
       try {
         const blobs: Blob[] = await Promise.all(
           offCanvasArray.map(
-            (c) =>
-              new Promise<Blob>((res) =>
-                c.toBlob((b) => res(b!), 'image/webp', 0.85)
-              )
+            (c) => new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/webp', 0.82))
           )
         );
         const db = await openIDB();
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        store.put(blobs, colorId);
-      } catch (err) {
-        console.warn('IDB cache write warning:', err);
+        tx.objectStore(STORE_NAME).put(blobs, colorId);
+      } catch {
+        // Ignore storage quota errors silently
       }
     }
 
@@ -380,14 +710,13 @@ const hotspots = carHotspots || [];
       if (!colorObj || !colorObj.video) return;
       if (framesMap[colorObj.id]) return;
 
+      if (colorObj.id === activeColorId) setDecodingVisible(true);
+
       const cachedBitmaps = await getCachedFrames(colorObj.id);
       if (cachedBitmaps && cachedBitmaps.length > 0) {
         framesMap[colorObj.id] = cachedBitmaps;
         if (colorObj.id === activeColorId) {
-          if (spinner) {
-            spinner.style.opacity = '0';
-            spinner.style.pointerEvents = 'none';
-          }
+          setDecodingVisible(false);
           renderFrame();
         }
         return;
@@ -400,14 +729,7 @@ const hotspots = carHotspots || [];
       tempVideo.setAttribute('muted', 'true');
       tempVideo.setAttribute('playsinline', 'true');
       tempVideo.setAttribute('webkit-playsinline', 'true');
-
-      tempVideo.style.position = 'fixed';
-      tempVideo.style.top = '-9999px';
-      tempVideo.style.left = '-9999px';
-      tempVideo.style.width = '1px';
-      tempVideo.style.height = '1px';
-      tempVideo.style.opacity = '0';
-      tempVideo.style.pointerEvents = 'none';
+      tempVideo.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
       document.body.appendChild(tempVideo);
 
       try {
@@ -418,14 +740,16 @@ const hotspots = carHotspots || [];
             tempVideo.onloadeddata = () => resolve();
             tempVideo.onerror = () => reject(new Error(`Failed to load ${colorObj.video}`));
           }),
-          new Promise<void>((_, reject) => setTimeout(() => reject(new Error('Video load timeout')), 3000)),
+          new Promise<void>((_, reject) => setTimeout(() => reject(new Error('Video load timeout')), 4500)),
         ]);
 
         const duration = tempVideo.duration || 2;
         const rawW = tempVideo.videoWidth || 1280;
         const rawH = tempVideo.videoHeight || 720;
 
-        const scaleFactor = Math.min(1, 1920 / rawW);
+        // Viewport-aware max resolution (saves ~60% RAM & decode time on mobile)
+        const maxDecodeW = window.innerWidth < 768 ? 960 : 1440;
+        const scaleFactor = Math.min(1, maxDecodeW / rawW);
         const vw = Math.round(rawW * scaleFactor);
         const vh = Math.round(rawH * scaleFactor);
 
@@ -447,15 +771,10 @@ const hotspots = carHotspots || [];
         frame0Canvas.getContext('2d')!.drawImage(offCanvas, 0, 0);
         canvasStore.push(frame0Canvas);
 
-        const frame0 = await createImageBitmap(offCanvas);
-        frames.push(frame0);
+        frames.push(await createImageBitmap(offCanvas));
         framesMap[colorObj.id] = frames;
 
         if (colorObj.id === activeColorId) {
-          if (spinner) {
-            spinner.style.opacity = '0';
-            spinner.style.pointerEvents = 'none';
-          }
           renderFrame();
         }
 
@@ -472,27 +791,23 @@ const hotspots = carHotspots || [];
           frameCanvas.getContext('2d')!.drawImage(offCanvas, 0, 0);
           canvasStore.push(frameCanvas);
 
-          const bitmap = await createImageBitmap(offCanvas);
-          frames.push(bitmap);
+          frames.push(await createImageBitmap(offCanvas));
         }
-
-        saveCachedFrames(colorObj.id, canvasStore);
-      } catch (error) {
-        console.warn(`Mobile video extraction fallback for ${colorObj.id}:`, error);
 
         if (colorObj.id === activeColorId) {
-          if (spinner) {
-            spinner.style.opacity = '0';
-            spinner.style.pointerEvents = 'none';
-          }
-          if (canvas) canvas.classList.add('hidden');
-          const fallback = document.getElementById(`fallback-img-${colorObj.id}`);
-          if (fallback) fallback.classList.remove('hidden');
+          setDecodingVisible(false);
+          renderFrame();
+        }
+        saveCachedFrames(colorObj.id, canvasStore);
+      } catch {
+        // Instant static WebP preview remains cleanly visible if video decoding is unavailable
+        if (colorObj.id === activeColorId) {
+          setDecodingVisible(false);
+          canvas?.classList.add('opacity-0');
+          instantPreview?.classList.remove('opacity-0');
         }
       } finally {
-        if (tempVideo.parentNode) {
-          tempVideo.parentNode.removeChild(tempVideo);
-        }
+        if (tempVideo.parentNode) tempVideo.parentNode.removeChild(tempVideo);
       }
     }
 
@@ -504,133 +819,278 @@ const hotspots = carHotspots || [];
       return loadingPromises[colorObj.id];
     }
 
-    async function initFastShowroom() {
+    // ─── ON-DEMAND LAZY INIT + WELCOME AUTO-SPIN ───
+    let hasStartedWelcomeSpin = false;
+    async function initOnEnter() {
       const primaryColor = colorsData.find((c: any) => c.id === activeColorId) || colorsData[0];
       if (primaryColor) {
         await loadColorVideo(primaryColor);
-      }
-
-      colorsData.filter((c: any) => c.id !== activeColorId && c.video).forEach((c) => {
-        setTimeout(() => loadColorVideo(c), 300);
-      });
-    }
-
-    if (container) {
-      const observer = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) {
-          initFastShowroom();
-          observer.disconnect();
+        if (!prefersReducedMotion && !hasStartedWelcomeSpin && viewMode === 'exterior') {
+          hasStartedWelcomeSpin = true;
+          isAutoSpinning = true;
+          updateAutoSpinUI();
+          startAnimation();
         }
-      }, { rootMargin: "200px" });
-      observer.observe(container);
-    } else {
-      initFastShowroom();
+      }
     }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        initOnEnter();
+        observer.disconnect();
+      }
+    }, { rootMargin: '220px' });
+    observer.observe(container);
 
     window.addEventListener('resize', debouncedResize);
     resizeCanvas();
 
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        targetFrameIndex = 0;
+    // ─── CONTROLS ───
+    modeExteriorBtn?.addEventListener('click', () => setViewMode('exterior'));
+    modeInteriorBtn?.addEventListener('click', () => setViewMode('interior'));
+
+    autoSpinBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (viewMode !== 'exterior') return;
+      isAutoSpinning = !isAutoSpinning;
+      velocity = 0;
+      updateAutoSpinUI();
+      if (isAutoSpinning) startAnimation();
+    });
+
+    zoomBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleZoom();
+    });
+
+    resetBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleZoom(false);
+      if (viewMode === 'interior') {
+        setViewMode('exterior');
+      }
+      rotateToFrame(0);
+    });
+
+    stepLeftBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopAutoSpin();
+      velocity = 0;
+      targetFrameIndex -= 3;
+      startAnimation();
+    });
+
+    stepRightBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopAutoSpin();
+      velocity = 0;
+      targetFrameIndex += 3;
+      startAnimation();
+    });
+
+    // Keyboard navigation when focused
+    container.addEventListener('keydown', (e) => {
+      if (viewMode !== 'exterior') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopAutoSpin();
+        targetFrameIndex -= 2;
         startAnimation();
-      });
-    }
-
-    if (container) {
-      const handleStart = (clientX: number) => {
-        isDragging = true;
-        startX = clientX;
-        startFrameIndex = targetFrameIndex;
-      };
-
-      const handleMove = (clientX: number) => {
-        if (!isDragging) return;
-        const deltaX = clientX - startX;
-        targetFrameIndex = startFrameIndex - (deltaX / DRAG_SENSITIVITY);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopAutoSpin();
+        targetFrameIndex += 2;
         startAnimation();
-      };
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        isAutoSpinning = !isAutoSpinning;
+        updateAutoSpinUI();
+        if (isAutoSpinning) startAnimation();
+      }
+    });
 
-      const handleEnd = () => { isDragging = false; };
+    // ─── DRAG & TOUCH WITH AXIS LOCK + MOMENTUM INERTIA ───
+    const handleStart = (clientX: number, clientY: number) => {
+      if (viewMode !== 'exterior') return;
+      stopAutoSpin();
+      isDragging = true;
+      velocity = 0;
+      startX = clientX;
+      startY = clientY;
+      lastClientX = clientX;
+      startFrameIndex = targetFrameIndex;
+      touchAxisLock = 'none';
+    };
 
-      container.addEventListener('mousedown', (e) => handleStart(e.clientX));
-      window.addEventListener('mousemove', (e) => { if (isDragging) handleMove(e.clientX); });
-      window.addEventListener('mouseup', handleEnd);
+    const handleMove = (clientX: number) => {
+      if (!isDragging || viewMode !== 'exterior') return;
+      const stepDelta = clientX - lastClientX;
+      lastClientX = clientX;
 
-      container.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) handleStart(e.touches[0].clientX);
-      }, { passive: true });
-      window.addEventListener('touchmove', (e) => {
-        if (isDragging && e.touches.length === 1) handleMove(e.touches[0].clientX);
-      }, { passive: true });
-      window.addEventListener('touchend', handleEnd);
-    }
+      // Exponential smoothing for buttery flick velocity
+      const instantVelocity = -stepDelta / DRAG_SENSITIVITY;
+      velocity = velocity * 0.55 + instantVelocity * 0.45;
+      // Cap extreme velocity spikes
+      velocity = Math.max(-2.6, Math.min(2.6, velocity));
 
-    colorBtns.forEach(btn => {
+      const totalDeltaX = clientX - startX;
+      targetFrameIndex = startFrameIndex - totalDeltaX / DRAG_SENSITIVITY;
+      startAnimation();
+    };
+
+    const handleEnd = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      touchAxisLock = 'none';
+      if (Math.abs(velocity) > 0.05) {
+        startAnimation();
+      }
+    };
+
+    container.addEventListener('mousedown', (e) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      handleStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging) handleMove(e.clientX);
+    });
+    window.addEventListener('mouseup', handleEnd);
+
+    container.addEventListener('touchstart', (e) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      if (e.touches.length === 1) {
+        handleStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const tx = e.touches[0].clientX;
+      const ty = e.touches[0].clientY;
+
+      if (touchAxisLock === 'none') {
+        const dx = Math.abs(tx - startX);
+        const dy = Math.abs(ty - startY);
+        if (dx > 6 || dy > 6) {
+          touchAxisLock = dx >= dy ? 'horizontal' : 'vertical';
+        }
+      }
+
+      if (touchAxisLock === 'horizontal') {
+        e.preventDefault();
+        handleMove(tx);
+      } else if (touchAxisLock === 'vertical') {
+        isDragging = false;
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', handleEnd);
+    window.addEventListener('touchcancel', handleEnd);
+
+    // ─── COLOR SWITCHER (ON-DEMAND LOADING + INSTANT PREVIEW) ───
+    colorBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const targetColorId = btn.getAttribute('data-color-id');
         const colorData = colorsData.find((c: any) => c.id === targetColorId);
+        if (!colorData) return;
 
-        colorBtns.forEach(b => {
+        colorBtns.forEach((b) => {
           b.classList.remove('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand-light');
           b.classList.add('border-white/25', 'opacity-90');
         });
         btn.classList.add('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand-light');
         btn.classList.remove('border-white/25', 'opacity-90');
 
-        document.querySelectorAll('.fallback-img').forEach(img => (img as HTMLElement).classList.add('hidden'));
+        activeColorId = colorData.id;
+        if (activeColorNameEl) activeColorNameEl.textContent = colorData.name;
+        if (studioGlow && colorData.glowRgba) {
+          studioGlow.style.background = `radial-gradient(ellipse, ${colorData.glowRgba} 0%, transparent 72%)`;
+        }
 
-        activeColorId = targetColorId || 'green';
-
-        if (colorData && colorData.video) {
-          if (canvas) canvas.classList.remove('hidden');
-          loadColorVideo(colorData).then(() => {
-            renderFrame();
-            startAnimation();
-          });
+        // Immediately show lightweight WebP preview if frames aren't ready yet
+        if (!framesMap[activeColorId]) {
+          if (instantPreview) {
+            instantPreview.src = colorData.image;
+            instantPreview.alt = colorData.name;
+            instantPreview.classList.remove('opacity-0');
+          }
+          canvas?.classList.add('opacity-0');
+          watermarkLogo?.classList.add('hidden');
         } else {
-          if (canvas) canvas.classList.add('hidden');
-          const fallback = document.getElementById(`fallback-img-${targetColorId}`);
-          if (fallback) fallback.classList.remove('hidden');
+          renderFrame();
+        }
+
+        if (colorData.video) {
+          loadColorVideo(colorData).then(() => {
+            if (activeColorId === colorData.id) {
+              renderFrame();
+              startAnimation();
+            }
+          });
         }
       });
     });
 
+    // ─── HOTSPOTS SYNCED WITH 360° ANGLE & INTERIOR VIEW ───
     const activateHotspot = (hotspotId: string | null) => {
       const data = hotspotsData.find((h: any) => h.id === hotspotId);
       if (!data) return;
 
+      hotspotCards.forEach((card) => {
+        const isSelected = card.getAttribute('data-hotspot-id') === hotspotId;
+        card.classList.toggle('border-brand', isSelected);
+        card.classList.toggle('bg-white', isSelected);
+        card.classList.toggle('shadow-card', isSelected);
+      });
+
+      if (data.viewMode === 'interior') {
+        setViewMode('interior');
+      } else {
+        if (viewMode !== 'exterior') setViewMode('exterior');
+        if (typeof data.targetFrame === 'number') {
+          rotateToFrame(data.targetFrame);
+        }
+      }
+
       if (detailHeader) detailHeader.textContent = data.label;
+      if (detailAngleBadge) detailAngleBadge.textContent = `Ficha Técnica · ${data.angleLabel}`;
       if (detailDesc) detailDesc.textContent = data.description;
       const detailIcon = document.querySelector('.detail-icon span');
       if (detailIcon) detailIcon.textContent = data.icon;
 
       if (specsGrid) {
-        specsGrid.innerHTML = data.specs.map((spec: any) => `
+        specsGrid.innerHTML = data.specs
+          .map(
+            (spec: any) => `
           <div class="spec-item bg-white/[0.05] border border-white/10 p-3.5 sm:p-4 rounded-xl flex flex-col gap-1 text-white">
             <dt class="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider">${spec.label}</dt>
             <dd class="text-sm sm:text-base font-bold text-white">${spec.value}</dd>
           </div>
-        `).join('');
+        `
+          )
+          .join('');
       }
 
       if (detailContainer) {
         detailContainer.classList.remove('hidden');
-        detailContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     };
 
-    hotspotCards.forEach(card => {
+    hotspotCards.forEach((card) => {
       card.addEventListener('click', () => {
         activateHotspot(card.getAttribute('data-hotspot-id'));
       });
     });
 
-    if (backBtn) {
-      backBtn.addEventListener('click', () => {
-        if (detailContainer) detailContainer.classList.add('hidden');
+    backBtn?.addEventListener('click', () => {
+      detailContainer?.classList.add('hidden');
+      hotspotCards.forEach((card) => {
+        card.classList.remove('border-brand', 'bg-white', 'shadow-card');
       });
-    }
-  });
+    });
+  }
+
+  initShowroom360();
+  document.addEventListener('astro:page-load', initShowroom360);
 </script>

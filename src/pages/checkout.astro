@@ -1,14 +1,26 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import { Lock, ArrowRight, Wallet, ShieldCheck, FileText, Trophy } from "lucide-astro"
+import { Lock, ArrowRight, ArrowLeft, Wallet, ShieldCheck, FileText, Trophy, Clock, AlertCircle } from "lucide-astro"
 import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 ---
 
 <Layout title="Finalizar Compra | Club Huazihul">
+  <!-- SDK de Mercado Pago cargado solo en Checkout -->
+  <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>
+
   <section class="border-b border-navy/[0.08] bg-white py-8 sm:py-10">
     <div class="container-app">
-      <div class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
-        Paso 2 de 3
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
+          Paso 2 de 3
+        </div>
+        <a
+          href="/participar"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-muted hover:text-navy transition-colors"
+        >
+          <ArrowLeft class="h-4 w-4" />
+          Cambiar números
+        </a>
       </div>
       <h1 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-navy">
         Finalizá tu compra
@@ -19,6 +31,20 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       </p>
     </div>
   </section>
+
+  <!-- Banner de Temporizador de Reserva Activa -->
+  <div id="checkout-timer-bar" class="hidden bg-navy py-2.5 text-white shadow-soft sticky top-16 z-40">
+    <div class="container-app flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+      <div class="flex items-center gap-2">
+        <Clock class="h-4 w-4 text-amber-300 flex-none" />
+        <span>Tus números están congelados para vos</span>
+      </div>
+      <div class="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-amber-200 font-display text-sm tabular-nums">
+        <span>Tiempo restante:</span>
+        <span id="checkout-countdown" class="font-bold">--:--</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Estado sin carrito -->
   <div id="empty-state" class="container-app hidden py-16 text-center">
@@ -31,12 +57,24 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 
   <form id="checkout-form" class="container-app grid gap-6 lg:gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_360px]" novalidate>
     <div class="space-y-6">
-      <!-- Datos del comprador -->
-      <fieldset class="card p-5 sm:p-7">
-        <legend class="font-display text-base sm:text-lg font-bold text-navy">Tus datos personales</legend>
-        <p class="mt-1 text-xs sm:text-sm text-muted">Usaremos estos datos para registrar oficialmente tus números y enviarte el comprobante.</p>
+      <!-- Inline Server Error Banner -->
+      <div
+        id="checkout-error-banner"
+        role="alert"
+        class="hidden items-start gap-3 rounded-2xl border border-brand/30 bg-brand-soft p-4 text-sm font-medium text-brand-dark"
+      >
+        <AlertCircle class="h-5 w-5 flex-none mt-0.5 text-brand" />
+        <span id="checkout-error-text"></span>
+      </div>
 
-        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+      <!-- Datos del comprador -->
+      <div class="card p-5 sm:p-7">
+        <fieldset>
+          <legend class="sr-only">Tus datos personales</legend>
+          <h2 class="font-display text-base sm:text-lg font-bold text-navy">Tus datos personales</h2>
+          <p class="mt-1 text-xs sm:text-sm text-muted">Usaremos estos datos para registrar oficialmente tus números y enviarte el comprobante.</p>
+
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
           <!-- Nombre Completo -->
           <label class="block">
             <span class="text-xs sm:text-sm font-semibold text-navy/80">Nombre completo</span>
@@ -47,15 +85,16 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
               type="text"
               maxlength="80"
               autocomplete="name"
+              aria-describedby="err-name"
               class="input"
               placeholder="Ej: Juan Carlos Pérez"
             />
             <span id="err-name" class="mt-1 hidden text-xs font-medium text-brand">Solo se permiten letras (máximo 80 caracteres)</span>
           </label>
 
-          <!-- DNI -->
+          <!-- DNI (7 u 8 dígitos) -->
           <label class="block">
-            <span class="text-xs sm:text-sm font-semibold text-navy/80">DNI (8 números)</span>
+            <span class="text-xs sm:text-sm font-semibold text-navy/80">DNI (7 u 8 números)</span>
             <input
               required
               id="input-dni"
@@ -63,11 +102,12 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
               type="text"
               inputmode="numeric"
               maxlength="8"
-              minlength="8"
+              minlength="7"
+              aria-describedby="err-dni"
               class="input"
               placeholder="Ej: 40123456"
             />
-            <span id="err-dni" class="mt-1 hidden text-xs font-medium text-brand">El DNI debe tener exactamente 8 números</span>
+            <span id="err-dni" class="mt-1 hidden text-xs font-medium text-brand">El DNI debe tener 7 u 8 números</span>
           </label>
 
           <!-- Email -->
@@ -79,6 +119,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
               name="email"
               type="email"
               autocomplete="email"
+              aria-describedby="err-email"
               class="input"
               placeholder="Ej: juan.perez@gmail.com"
             />
@@ -97,34 +138,39 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
               maxlength="11"
               minlength="9"
               autocomplete="tel"
+              aria-describedby="err-phone"
               class="input"
               placeholder="Ej: 2645554444"
             />
             <span id="err-phone" class="mt-1 hidden text-xs font-medium text-brand">Debe contener entre 9 y 11 números</span>
           </label>
-        </div>
-      </fieldset>
+          </div>
+        </fieldset>
+      </div>
 
       <!-- Método de pago -->
-      <fieldset class="card p-5 sm:p-7">
-        <legend class="font-display text-base sm:text-lg font-bold text-navy">Pasarela de pago oficial</legend>
-        <input type="hidden" name="pay" value="mercadopago" />
-        <div class="mt-4 flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft/50 p-4">
-          <div class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-white text-brand shadow-soft border border-navy/[0.06]">
-            <Wallet class="h-5 w-5" />
+      <div class="card p-5 sm:p-7">
+        <fieldset>
+          <legend class="sr-only">Pasarela de pago oficial</legend>
+          <h2 class="font-display text-base sm:text-lg font-bold text-navy">Pasarela de pago oficial</h2>
+          <input type="hidden" name="pay" value="mercadopago" />
+          <div class="mt-4 flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft/50 p-4">
+            <div class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-white text-brand shadow-soft border border-navy/[0.06]">
+              <Wallet class="h-5 w-5" />
+            </div>
+            <span class="flex-1 min-w-0">
+              <span class="block font-bold text-navy text-sm sm:text-base">Mercado Pago</span>
+              <span class="block text-xs sm:text-sm text-muted">Dinero en cuenta, tarjetas de crédito/débito y efectivo</span>
+            </span>
+            <span class="rounded-lg bg-[#009ee3] px-2.5 py-1 text-xs font-bold text-white flex-none">MP</span>
           </div>
-          <span class="flex-1 min-w-0">
-            <span class="block font-bold text-navy text-sm sm:text-base">Mercado Pago</span>
-            <span class="block text-xs sm:text-sm text-muted">Dinero en cuenta, tarjetas de crédito/débito y efectivo</span>
-          </span>
-          <span class="rounded-lg bg-[#009ee3] px-2.5 py-1 text-xs font-bold text-white flex-none">MP</span>
-        </div>
 
-        <p class="mt-4 flex items-start gap-2 text-xs text-muted">
-          <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
-          <span>Procesamiento cifrado con certificado SSL y protección al comprador.</span>
-        </p>
-      </fieldset>
+          <p class="mt-4 flex items-start gap-2 text-xs text-muted">
+            <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
+            <span>Procesamiento cifrado con certificado SSL y protección al comprador.</span>
+          </p>
+        </fieldset>
+      </div>
     </div>
 
     <!-- Resumen -->
@@ -132,12 +178,21 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       <div class="card p-5 sm:p-6">
         <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand mb-3">
           <Trophy class="h-3.5 w-3.5" />
-          1º Premio Auto 0km + 2º Premio Moto
+          1º Auto 0km + 2º y 3º Motos Eléctricas
         </span>
         <h3 class="font-display text-lg font-bold text-navy">Resumen de tu compra</h3>
+
+        <!-- Números Exactos Reservados -->
+        <div id="c-numbers-wrapper" class="mt-4 hidden">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">
+            Tus números seleccionados
+          </span>
+          <div id="c-numbers-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <dl class="mt-4 space-y-3 text-sm">
           <div class="flex items-center justify-between">
-            <dt class="text-muted">Números elegidos</dt>
+            <dt class="text-muted">Cantidad de números</dt>
             <dd class="font-bold text-navy tabular-nums" id="c-qty">-</dd>
           </div>
           <div class="flex items-center justify-between">
@@ -172,7 +227,6 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     <div
       class="relative flex max-h-[92vh] sm:max-h-[88vh] w-full max-w-2xl flex-col rounded-t-3xl sm:rounded-3xl border border-navy/10 bg-white p-5 sm:p-8 shadow-2xl animate-fade-up"
     >
-      <!-- Mobile drag handle visual cue -->
       <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/15 sm:hidden"></div>
 
       <!-- Modal Header -->
@@ -192,7 +246,8 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       <!-- Scrollable Terms Container -->
       <div
         id="terms-scroll-container"
-        class="my-4 flex-1 overflow-y-auto rounded-2xl border border-navy/[0.08] bg-cloud p-4 sm:p-5 text-sm leading-relaxed text-navy/85 space-y-4"
+        tabindex="0"
+        class="my-4 flex-1 overflow-y-auto rounded-2xl border border-navy/[0.08] bg-cloud p-4 sm:p-5 text-sm leading-relaxed text-navy/85 space-y-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         <div class="prose prose-sm max-w-none text-navy/85">
           <TerminosContent />
@@ -252,9 +307,72 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     const qty = document.getElementById("c-qty")
     const sub = document.getElementById("c-sub")
     const total = document.getElementById("c-total")
+    const numbersWrapper = document.getElementById("c-numbers-wrapper")
+    const numbersList = document.getElementById("c-numbers-list")
+    const errorBanner = document.getElementById("checkout-error-banner")
+    const errorText = document.getElementById("checkout-error-text")
+
+    const showCheckoutError = (msg: string) => {
+      if (!errorBanner || !errorText) return
+      errorText.textContent = msg
+      errorBanner.classList.remove("hidden")
+      errorBanner.classList.add("flex")
+      errorBanner.scrollIntoView({ behavior: "smooth", block: "center" })
+    }
+
+    const hideCheckoutError = () => {
+      errorBanner?.classList.add("hidden")
+      errorBanner?.classList.remove("flex")
+    }
+
     if (qty) qty.textContent = String(cart.tickets)
     if (sub) sub.textContent = formatARS(cart.amount)
     if (total) total.textContent = formatARS(cart.amount)
+
+    if (Array.isArray(cart.selectedNumbers) && cart.selectedNumbers.length > 0 && numbersWrapper && numbersList) {
+      numbersWrapper.classList.remove("hidden")
+      numbersList.innerHTML = cart.selectedNumbers
+        .map(
+          (n) =>
+            `<span class="rounded-lg bg-navy text-white px-2.5 py-1 font-display text-xs font-bold tabular-nums shadow-soft">#${n}</span>`
+        )
+        .join("")
+    }
+
+    // Sync live reservation timer bar on checkout
+    const sessionId = localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id")
+    const timerBar = document.getElementById("checkout-timer-bar")
+    const countdownEl = document.getElementById("checkout-countdown")
+
+    if (sessionId && timerBar && countdownEl) {
+      fetch(`/api/tickets/live-status?sessionId=${encodeURIComponent(sessionId)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data.success || !data.statuses) return
+          let earliest: number | null = null
+          Object.values(data.statuses).forEach((st: any) => {
+            if (st.status === "mine" && st.reservedUntil) {
+              if (!earliest || st.reservedUntil < earliest) earliest = st.reservedUntil
+            }
+          })
+          if (!earliest) return
+
+          timerBar.classList.remove("hidden")
+          const tick = () => {
+            const diff = Math.max(0, Math.floor((earliest! - Date.now()) / 1000))
+            const mins = String(Math.floor(diff / 60)).padStart(2, "0")
+            const secs = String(diff % 60).padStart(2, "0")
+            countdownEl.textContent = `${mins}:${secs}`
+            if (diff <= 0) {
+              clearInterval(timerId)
+              showCheckoutError("Tu tiempo de reserva de 10 minutos venció. Volvé a la grilla para elegir tus números nuevamente.")
+            }
+          }
+          tick()
+          const timerId = setInterval(tick, 1000)
+        })
+        .catch(() => {})
+    }
 
     const inputName = document.getElementById("input-name") as HTMLInputElement
     const inputDni = document.getElementById("input-dni") as HTMLInputElement
@@ -271,28 +389,39 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     const termsScrollBanner = document.getElementById("terms-scroll-banner")
     const btnCancelTerms = document.getElementById("btn-cancel-terms")
     const btnAcceptTerms = document.getElementById("btn-accept-terms") as HTMLButtonElement | null
+    const payBtn = document.getElementById("pay-btn") as HTMLButtonElement | null
 
     let isTermsAccepted = false
     let pendingBuyerData: any = null
 
     inputName?.addEventListener("input", () => {
       inputName.value = inputName.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 80)
+      inputName.removeAttribute("aria-invalid")
       if (errName) errName.classList.add("hidden")
     })
 
     inputDni?.addEventListener("input", () => {
       inputDni.value = inputDni.value.replace(/\D/g, "").slice(0, 8)
+      inputDni.removeAttribute("aria-invalid")
       if (errDni) errDni.classList.add("hidden")
     })
 
     inputEmail?.addEventListener("input", () => {
+      inputEmail.removeAttribute("aria-invalid")
       if (errEmail) errEmail.classList.add("hidden")
     })
 
     inputPhone?.addEventListener("input", () => {
       inputPhone.value = inputPhone.value.replace(/\D/g, "").slice(0, 11)
+      inputPhone.removeAttribute("aria-invalid")
       if (errPhone) errPhone.classList.add("hidden")
     })
+
+    const closeTermsModal = () => {
+      termsModal?.classList.add("hidden")
+      document.body.style.overflow = ""
+      payBtn?.focus()
+    }
 
     const checkTermsScroll = () => {
       if (!termsScrollContainer || !btnAcceptTerms) return
@@ -314,10 +443,12 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     }
 
     termsScrollContainer?.addEventListener("scroll", checkTermsScroll)
+    btnCancelTerms?.addEventListener("click", closeTermsModal)
 
-    btnCancelTerms?.addEventListener("click", () => {
-      termsModal?.classList.add("hidden")
-      document.body.style.overflow = ""
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && termsModal && !termsModal.classList.contains("hidden")) {
+        closeTermsModal()
+      }
     })
 
     btnAcceptTerms?.addEventListener("click", () => {
@@ -332,25 +463,32 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 
     form?.addEventListener("submit", async (e) => {
       e.preventDefault()
+      hideCheckoutError()
+
       let isValid = true
       const allInputs = [inputName, inputDni, inputEmail, inputPhone]
       const allErrors = [errName, errDni, errEmail, errPhone]
 
-      allInputs.forEach((i) => i?.classList.remove("!border-brand", "!ring-brand/20"))
-      allErrors.forEach((e) => e?.classList.add("hidden"))
+      allInputs.forEach((i) => {
+        i?.classList.remove("!border-brand", "!ring-brand/20")
+        i?.removeAttribute("aria-invalid")
+      })
+      allErrors.forEach((er) => er?.classList.add("hidden"))
 
       const nameVal = inputName.value.trim()
       const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,80}$/
       if (!nameRegex.test(nameVal)) {
         errName?.classList.remove("hidden")
         inputName?.classList.add("!border-brand", "!ring-brand/20")
+        inputName?.setAttribute("aria-invalid", "true")
         isValid = false
       }
 
       const dniVal = inputDni.value.replace(/\D/g, "")
-      if (dniVal.length !== 8) {
+      if (dniVal.length < 7 || dniVal.length > 8) {
         errDni?.classList.remove("hidden")
         inputDni?.classList.add("!border-brand", "!ring-brand/20")
+        inputDni?.setAttribute("aria-invalid", "true")
         isValid = false
       }
 
@@ -359,6 +497,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       if (!emailRegex.test(emailVal)) {
         errEmail?.classList.remove("hidden")
         inputEmail?.classList.add("!border-brand", "!ring-brand/20")
+        inputEmail?.setAttribute("aria-invalid", "true")
         isValid = false
       }
 
@@ -366,11 +505,12 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       if (phoneVal.length < 9 || phoneVal.length > 11) {
         errPhone?.classList.remove("hidden")
         inputPhone?.classList.add("!border-brand", "!ring-brand/20")
+        inputPhone?.setAttribute("aria-invalid", "true")
         isValid = false
       }
 
       if (!isValid) {
-        const firstError = document.querySelector(".\\!border-brand") as HTMLElement
+        const firstError = document.querySelector('[aria-invalid="true"]') as HTMLElement
         firstError?.scrollIntoView({ behavior: "smooth", block: "center" })
         firstError?.focus()
         return
@@ -388,7 +528,10 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       if (!isTermsAccepted) {
         termsModal?.classList.remove("hidden")
         document.body.style.overflow = "hidden"
-        setTimeout(checkTermsScroll, 100)
+        setTimeout(() => {
+          termsScrollContainer?.focus()
+          checkTermsScroll()
+        }, 100)
         return
       }
 
@@ -410,7 +553,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
           body: JSON.stringify({
             tickets: cart.tickets,
             selectedNumbers: (cart as any).selectedNumbers,
-            sessionId: localStorage.getItem("huazihul_session_id") || undefined,
+            sessionId: localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id") || undefined,
             buyer: buyerData,
             paymentMethod: buyerData.method,
           }),
@@ -418,7 +561,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 
         const checkoutData = await checkoutRes.json()
         if (!checkoutRes.ok || !checkoutData.success) {
-          alert(checkoutData.error || "Error al procesar la reserva.")
+          showCheckoutError(checkoutData.error || "Error al procesar la reserva.")
           if (btn) btn.disabled = false
           if (btn) btn.classList.remove("opacity-70")
           if (label) label.textContent = "Reintentar"
@@ -445,7 +588,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         window.location.href = `/confirmacion?orderId=${checkoutData.orderId}`
       } catch (err) {
         console.error("Error en checkout:", err)
-        alert("Ocurrió un error al comunicarse con el servidor.")
+        showCheckoutError("Ocurrió un error al comunicarse con el servidor. Intentá nuevamente.")
         if (btn) btn.disabled = false
         if (btn) btn.classList.remove("opacity-70")
         if (label) label.textContent = "Reintentar"

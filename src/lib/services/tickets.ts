@@ -90,7 +90,7 @@ export async function getDBTickets(search = "", filter: "all" | "available" = "a
     sql += " WHERE " + conditions.join(" AND ")
   }
 
-  sql += " ORDER BY number ASC LIMIT ?"
+  sql += " ORDER BY CAST(number AS INTEGER) ASC LIMIT ?"
   args.push(limit)
 
   const res = await db.execute({ sql, args })

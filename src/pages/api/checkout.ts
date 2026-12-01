@@ -45,9 +45,9 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    if (dniStr.length !== 8) {
+    if (dniStr.length < 7 || dniStr.length > 8) {
       return new Response(
-        JSON.stringify({ error: "El DNI debe estar conformado por exactamente 8 números." }),
+        JSON.stringify({ error: "El DNI debe estar conformado por 7 u 8 números." }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       )
     }

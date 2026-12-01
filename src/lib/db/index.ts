@@ -133,21 +133,29 @@ export async function initDB() {
 
     await syncDefaultAdmin()
 
-    // 5. Seed de 200 Tickets y órdenes demo si la tabla está vacía
+    // 5. Seed de 2000 Tickets (0001 a 2000) y órdenes demo si la tabla está vacía
     const ticketCheck = await db.execute("SELECT COUNT(*) as count FROM tickets")
-    if (Number(ticketCheck.rows[0].count) === 0) {
-      const now = Date.now()
-      const statements = []
+    const existingTicketCount = Number(ticketCheck.rows[0].count)
 
-      for (let j = 1; j <= 200; j++) {
-        const numStr = String(j).padStart(3, "0")
-        statements.push({
-          sql: "INSERT INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
-          args: [numStr, now],
-        })
+    if (existingTicketCount === 0) {
+      const now = Date.now()
+      const totalSeed = 2000
+      const chunkSize = 400
+
+      for (let start = 1; start <= totalSeed; start += chunkSize) {
+        const end = Math.min(totalSeed, start + chunkSize - 1)
+        const batchStatements = []
+        for (let j = start; j <= end; j++) {
+          const numStr = String(j).padStart(4, "0")
+          batchStatements.push({
+            sql: "INSERT INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
+            args: [numStr, now],
+          })
+        }
+        await db.batch(batchStatements, "write")
       }
 
-      // Órdenes de demostración de socios de Club Huazihul
+      // Órdenes de demostración de socios de Club Huazihul ($150.000 c/u)
       const demoOrders = [
         {
           id: "ORD-HUA-001",
@@ -155,8 +163,8 @@ export async function initDB() {
           email: "martin.gomez@sanjuan.com",
           dni: "28450112",
           phone: "2644123456",
-          numbers: ["007", "014", "027", "099"],
-          amount: 60000,
+          numbers: ["0007", "0014", "0027", "0099"],
+          amount: 600000,
           method: "mercadopago",
           status: "approved",
         },
@@ -166,8 +174,8 @@ export async function initDB() {
           email: "lucia.hockey@huazihul.com",
           dni: "36912340",
           phone: "2645234567",
-          numbers: ["010", "015", "022"],
-          amount: 45000,
+          numbers: ["0010", "0015", "0022"],
+          amount: 450000,
           method: "mercadopago",
           status: "approved",
         },
@@ -177,8 +185,8 @@ export async function initDB() {
           email: "facu.quiroga@sanjuan.com",
           dni: "39112233",
           phone: "2645889900",
-          numbers: ["001", "005", "019", "033", "045"],
-          amount: 75000,
+          numbers: ["0001", "0005", "0019", "0033", "0045"],
+          amount: 750000,
           method: "efectivo",
           status: "approved",
         },
@@ -188,15 +196,16 @@ export async function initDB() {
           email: "rodriguez.familia@gmail.com",
           dni: "31220445",
           phone: "2644990011",
-          numbers: ["050", "077", "127"],
-          amount: 45000,
+          numbers: ["0050", "0077", "0127"],
+          amount: 450000,
           method: "mercadopago",
           status: "approved",
         },
       ]
 
+      const orderStatements = []
       for (const ord of demoOrders) {
-        statements.push({
+        orderStatements.push({
           sql: `INSERT INTO orders (id, buyer_name, buyer_email, buyer_dni, buyer_phone, ticket_count, total_amount, status, payment_method, selected_numbers, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           args: [
@@ -215,14 +224,68 @@ export async function initDB() {
         })
 
         for (const num of ord.numbers) {
-          statements.push({
+          orderStatements.push({
             sql: "UPDATE tickets SET status = 'paid', order_id = ?, updated_at = ? WHERE number = ?",
             args: [ord.id, now, num],
           })
         }
       }
 
-      await db.batch(statements, "write")
+      await db.batch(orderStatements, "write")
+    } else if (existingTicketCount === 200) {
+      // Migración automática desde el esquema anterior de 200 números (3 dígitos) a 2000 números (4 dígitos)
+      const customTotalSetting = await db.execute({
+        sql: "SELECT value FROM settings WHERE key = 'total_tickets' LIMIT 1",
+        args: [],
+      })
+      if (customTotalSetting.rows.length === 0) {
+        const now = Date.now()
+        // 1. Pad existing 3-digit numbers to 4 digits
+        const existingRows = await db.execute("SELECT number FROM tickets WHERE length(number) = 3")
+        if (existingRows.rows.length > 0) {
+          const padStmts = existingRows.rows.map((r) => ({
+            sql: "UPDATE tickets SET number = ? WHERE number = ?",
+            args: [String(r.number).padStart(4, "0"), String(r.number)],
+          }))
+          await db.batch(padStmts, "write")
+        }
+        // 2. Pad selected_numbers in existing orders & sync demo totals if needed
+        const existingOrders = await db.execute("SELECT id, selected_numbers, total_amount, ticket_count FROM orders")
+        const orderFixStmts = []
+        for (const o of existingOrders.rows) {
+          let newSelected = o.selected_numbers ? String(o.selected_numbers) : null
+          if (newSelected) {
+            try {
+              const arr = JSON.parse(newSelected)
+              if (Array.isArray(arr)) {
+                newSelected = JSON.stringify(arr.map((n: any) => String(n).padStart(4, "0")))
+              }
+            } catch { /* ignore */ }
+          }
+          const isDemoOrder = String(o.id).startsWith("ORD-HUA-")
+          const newAmount = isDemoOrder ? Number(o.ticket_count) * 150000 : Number(o.total_amount)
+          orderFixStmts.push({
+            sql: "UPDATE orders SET selected_numbers = ?, total_amount = ? WHERE id = ?",
+            args: [newSelected, newAmount, String(o.id)],
+          })
+        }
+        if (orderFixStmts.length > 0) {
+          await db.batch(orderFixStmts, "write")
+        }
+        // 3. Insert tickets 0201 to 2000 in 400-row chunks
+        const chunkSize = 400
+        for (let start = 201; start <= 2000; start += chunkSize) {
+          const end = Math.min(2000, start + chunkSize - 1)
+          const stmts = []
+          for (let j = start; j <= end; j++) {
+            stmts.push({
+              sql: "INSERT OR IGNORE INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
+              args: [String(j).padStart(4, "0"), now],
+            })
+          }
+          await db.batch(stmts, "write")
+        }
+      }
     }
 
     isInitialized = true

@@ -1,16 +1,24 @@
 ---
+import { raffle, formatCurrency } from "@/data/raffle"
 import { HelpCircle, ChevronDown } from "lucide-astro"
 
 const faqs = [
   {
-    question: "¿Por qué el Club Huazihul realiza este sorteo solidario?",
-    answer:
-      "Las recientes inundaciones afectaron severamente las canchas principales de rugby y hockey, el sistema de bombeo de riego, los cercos perimetrales y el suelo deportivo de nuestra institución. El 100% de lo recaudado se destina al Fondo de Reconstrucción del club. Podés leer la crónica completa en la sección <a href='/nuestra-causa' class='font-semibold text-brand underline underline-offset-2 hover:text-brand-dark'>Conocé sobre la Inundación</a>.",
+    question: "¿Cuáles son los premios del sorteo y cuántos números participan?",
+    answer: `El sorteo consta de <strong>${raffle.totalNumbers.toLocaleString("es-AR")} números</strong> (del 0001 al ${raffle.totalNumbers}) y entrega <strong>3 premios oficiales</strong>: <strong>1º Premio:</strong> BYD Dolphin Mini GL 0km 100% eléctrico, <strong>2º Premio:</strong> Moto Eléctrica BIKE MOTO y <strong>3º Premio:</strong> Moto Eléctrica BIKE MOTO. Cada bono adquirido participa automáticamente por los tres premios.`,
   },
   {
-    question: "¿Cuáles son los premios del sorteo?",
+    question: "¿Cuándo se realiza el sorteo?",
+    answer: `La <strong>1ª fecha oficial</strong> es el <strong>${raffle.drawDateDisplay}</strong>, siempre que esté vendido al menos el <strong>${raffle.minSalesPercentForFirstDraw}% de los números</strong> (1.400 bonos). En caso de no completarse ese porcentaje, el sorteo se realizará en la <strong>2ª fecha definitiva el ${raffle.fallbackDrawDateDisplay}</strong>.`,
+  },
+  {
+    question: "¿Cuál es el valor de cada número?",
+    answer: `El valor promocional hasta el <strong>${raffle.earlyBirdDeadlineDisplay}</strong> es de <strong>${formatCurrency(raffle.earlyBirdPrice)}</strong> por número. A partir del 1º de abril de 2027 (posterior al ${raffle.earlyBirdDeadlineDisplay}), el valor será de <strong>${formatCurrency(raffle.regularPrice)}</strong>.`,
+  },
+  {
+    question: "¿Quiénes pueden participar y quiénes están excluidos?",
     answer:
-      "El sorteo entrega dos premios oficiales: el 1º Premio es un automóvil BYD Dolphin Mini GL 0km 100% eléctrico, y el 2º Premio es una Moto BIKE MOTO 100% eléctrica. Cada bono contribución que adquieras participa automáticamente por ambos premios.",
+      "Pueden participar todas las personas mayores y menores de edad (en caso de resultar ganador un menor, el bien se inscribe a nombre de padre, madre o tutor legal). Por transparencia institucional, <strong>no participan del sorteo los integrantes de la Comisión Directiva del Club Huazihul</strong>.",
   },
   {
     id: "faq-premio-info",
@@ -28,14 +36,14 @@ const faqs = [
     `,
   },
   {
-    question: "¿Cómo recibo mis números después de colaborar?",
+    question: "¿Por qué el Club Huazihul realiza este sorteo solidario?",
     answer:
-      "Una vez completado el pago por Mercado Pago o aprobada tu transferencia/pago en secretaría, el sistema registra tus números a tu nombre y te envía un comprobante digital a tu correo electrónico. También podés consultarlos en cualquier momento en la sección 'Mis números' ingresando tu DNI.",
+      "Las recientes inundaciones afectaron severamente las canchas principales de rugby y hockey, el sistema de bombeo de riego, los cercos perimetrales y el suelo deportivo de nuestra institución. El 100% de lo recaudado se destina al Fondo de Reconstrucción del club. Podés leer la crónica completa en <a href='/nuestra-causa' class='font-semibold text-brand underline underline-offset-2 hover:text-brand-dark'>Conocé sobre la Inundación</a>.",
   },
   {
-    question: "¿Cuáles son los medios de pago aceptados?",
+    question: "¿Cómo recibo mis números y cuáles son los medios de pago?",
     answer:
-      "Podés abonar online con Mercado Pago (dinero en cuenta, tarjetas de débito y crédito), mediante transferencia bancaria o en efectivo acercándote a la secretaría del Club Huazihul.",
+      "Podés abonar con Mercado Pago (dinero en cuenta, tarjetas de débito y crédito), transferencia bancaria o en secretaría del club. Al acreditarse el pago, tus números quedan registrados a tu nombre, te enviamos el comprobante por correo y podés consultarlos en cualquier momento en la sección 'Mis números' con tu DNI.",
   },
 ]
 ---
@@ -50,7 +58,7 @@ const faqs = [
       Preguntas Frecuentes
     </h2>
     <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
-      Todo lo que necesitás saber sobre el sorteo, la entrega de los premios y cómo adquirir tus bonos.
+      Todo lo que necesitás saber sobre los premios, fechas, valores y condiciones del sorteo.
     </p>
   </div>
 

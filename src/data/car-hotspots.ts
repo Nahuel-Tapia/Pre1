@@ -9,6 +9,9 @@ export interface Hotspot {
   icon: string
   posX: string
   posY: string
+  targetFrame: number
+  viewMode: "exterior" | "interior"
+  angleLabel: string
   description: string
   specs: HotspotSpec[]
 }
@@ -20,6 +23,9 @@ export const carHotspots: Hotspot[] = [
     icon: "💡",
     posX: "22%",
     posY: "52%",
+    targetFrame: 3,
+    viewMode: "exterior",
+    angleLabel: "Vista frontal 3/4",
     description: "Iluminación Full LED con firma lumínica exclusiva y función Follow me home.",
     specs: [
       { label: "Tipo", value: "Full LED" },
@@ -34,6 +40,9 @@ export const carHotspots: Hotspot[] = [
     icon: "⚡",
     posX: "32%",
     posY: "55%",
+    targetFrame: 0,
+    viewMode: "exterior",
+    angleLabel: "Vista frontal",
     description: "Motor síncrono de imán permanente con plataforma e-Platform 3.0 de BYD.",
     specs: [
       { label: "Potencia", value: "65 kW (87 cv)" },
@@ -48,6 +57,9 @@ export const carHotspots: Hotspot[] = [
     icon: "📱",
     posX: "52%",
     posY: "38%",
+    targetFrame: 0,
+    viewMode: "interior",
+    angleLabel: "Cabina digital",
     description: "Cockpit digital con pantalla rotativa de 10.1 pulgadas y conectividad total.",
     specs: [
       { label: "Pantalla", value: "10.1\" táctil rotativa" },
@@ -62,6 +74,9 @@ export const carHotspots: Hotspot[] = [
     icon: "🔋",
     posX: "55%",
     posY: "75%",
+    targetFrame: 9,
+    viewMode: "exterior",
+    angleLabel: "Perfil lateral",
     description: "Tecnología exclusiva BYD Blade Battery (LFP) con máxima seguridad y durabilidad.",
     specs: [
       { label: "Capacidad", value: "38.08 / 43.2 kWh" },
@@ -76,6 +91,9 @@ export const carHotspots: Hotspot[] = [
     icon: "🛡️",
     posX: "78%",
     posY: "52%",
+    targetFrame: 21,
+    viewMode: "exterior",
+    angleLabel: "Vista trasera 3/4",
     description: "Estructura de alta rigidez con 6 airbags y sistemas ADAS de asistencia al conductor.",
     specs: [
       { label: "Airbags", value: "6 (front + lat + cortina)" },

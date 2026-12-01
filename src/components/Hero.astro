@@ -1,5 +1,5 @@
 ---
-import { raffle, formatCurrency } from "@/data/raffle"
+import { raffle, formatCurrency, isEarlyBirdActive } from "@/data/raffle"
 import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
 import Countdown from "@/components/Countdown.astro"
 import { Ticket, ShieldCheck, Calendar, HeartHandshake, Zap, ChevronRight, Award } from "lucide-astro"
@@ -7,6 +7,7 @@ import { Ticket, ShieldCheck, Calendar, HeartHandshake, Zap, ChevronRight, Award
 const ticketUnitPrice = await getTicketPrice()
 const rawDrawDate = await getDrawDate()
 const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
+const earlyBird = isEarlyBirdActive()
 ---
 
 <section class="relative overflow-hidden border-b border-navy/[0.08] bg-gradient-to-b from-white via-cloud to-cloud">
@@ -22,7 +23,7 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
       <div class="flex flex-wrap items-center gap-2 mb-4 sm:mb-5">
         <span class="section-eyebrow">
           <Award class="h-3.5 w-3.5" />
-          Sorteo Solidario Oficial
+          Sorteo Solidario · 2.000 Números
         </span>
         <span class="inline-flex items-center rounded-full border border-navy/10 bg-white px-3 py-1.5 text-xs font-medium text-muted shadow-soft">
           {raffle.fullClubName} · 1927
@@ -38,9 +39,10 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
       </h1>
 
       <p class="mt-4 sm:mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-muted text-pretty">
-        Con tu bono contribución colaborás con la recuperación de las canchas e instalaciones del club y participás por el{" "}
-        <strong class="font-semibold text-navy">1º Premio (BYD Dolphin Mini GL 0km)</strong> y el{" "}
-        <strong class="font-semibold text-navy">2º Premio (Moto BIKE Eléctrica)</strong>.
+        Con tu bono contribución colaborás con la recuperación de las canchas e instalaciones del club y participás por{" "}
+        <strong class="font-semibold text-navy">3 premios oficiales</strong>: el{" "}
+        <strong class="font-semibold text-navy">1º Premio (BYD Dolphin Mini GL 0km)</strong> y{" "}
+        <strong class="font-semibold text-navy">2º y 3º Premio (2 Motos Eléctricas BIKE MOTO)</strong>.
       </p>
 
       <!-- Mobile-first CTA Group -->
@@ -55,23 +57,43 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
         </a>
       </div>
 
-      <!-- Price & Security Strip -->
-      <div class="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 rounded-2xl border border-navy/[0.08] bg-white/90 p-4 shadow-soft backdrop-blur-sm">
-        <div class="flex items-baseline justify-between sm:block">
-          <span class="text-xs font-medium uppercase tracking-wider text-muted block">Valor del bono</span>
-          <span class="font-display text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">
-            {formatCurrency(ticketUnitPrice)}
-          </span>
+      <!-- Price Tier & Security Strip -->
+      <div class="mt-6 sm:mt-8 rounded-2xl border border-navy/[0.08] bg-white/90 p-4 shadow-soft backdrop-blur-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+          <div class="flex items-baseline justify-between sm:block shrink-0">
+            <span class="text-xs font-medium uppercase tracking-wider text-muted block">Valor del bono</span>
+            <span class="font-display text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">
+              {formatCurrency(ticketUnitPrice)}
+            </span>
+          </div>
+          <div class="hidden sm:block h-10 w-px bg-navy/10"></div>
+          <div class="text-xs sm:text-sm text-muted leading-snug">
+            {earlyBird ? (
+              <>
+                <span class="inline-block rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand mb-1">
+                  Precio promocional hasta el {raffle.earlyBirdDeadlineDisplay}
+                </span>
+                <span class="block">
+                  Posterior al {raffle.earlyBirdDeadlineDisplay} el valor será de{" "}
+                  <strong class="font-semibold text-navy">{formatCurrency(raffle.regularPrice)}</strong>.
+                </span>
+              </>
+            ) : (
+              <span>
+                Valor vigente del bono contribución · 2.000 números habilitados.
+              </span>
+            )}
+          </div>
         </div>
-        <div class="hidden sm:block h-10 w-px bg-navy/10"></div>
-        <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-muted">
-          <ShieldCheck class="h-5 w-5 flex-none text-electric mt-0.5 sm:mt-0" />
+
+        <div class="pt-2.5 border-t border-navy/[0.07] flex items-start sm:items-center gap-2 text-xs text-muted">
+          <ShieldCheck class="h-4 w-4 flex-none text-electric mt-0.5 sm:mt-0" />
           <span>100% destinado al Fondo de Reconstrucción · Pago seguro con Mercado Pago</span>
         </div>
       </div>
     </div>
 
-    <!-- Right Column: Studio Vehicle Showcase + 2nd Prize + Countdown -->
+    <!-- Right Column: Studio Vehicle Showcase + 2nd & 3rd Prize + Countdown -->
     <div class="animate-fade-up lg:col-span-6" style="animation-delay: 0.1s">
       <div class="flex flex-col gap-4">
         <!-- Studio Vehicle Stage Card -->
@@ -107,7 +129,7 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
             />
           </div>
 
-          <!-- 2nd Prize Compact Strip -->
+          <!-- 2nd & 3rd Prize Compact Strip -->
           <a
             id="btn-hero-view-moto"
             href="/#premio-moto"
@@ -117,17 +139,16 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
               <div class="h-12 w-12 flex-none rounded-lg border border-navy/[0.08] bg-cloud p-1 flex items-center justify-center overflow-hidden">
                 <img
                   src={raffle.secondPrize.image}
-                  alt="2º Premio Moto BIKE"
+                  alt="2º y 3º Premio Motos Eléctricas BIKE MOTO"
                   class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
               <div class="min-w-0">
                 <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-electric">
-                  2º Premio incluido con tu bono
+                  2º y 3º Premio incluidos con tu bono
                 </span>
                 <span class="block truncate font-display text-sm font-bold text-navy">
-                  {raffle.secondPrize.name}{" "}
-                  <span class="font-normal text-muted text-xs">· {raffle.secondPrize.tagline}</span>
+                  2 Motos Eléctricas {raffle.secondPrize.name}
                 </span>
               </div>
             </div>
@@ -142,17 +163,22 @@ const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
           <div data-countdown-active-header>
             <p class="flex items-center justify-center gap-2 text-center text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-white/75">
               <span class="h-2 w-2 rounded-full bg-electric-light"></span>
-              Tiempo restante para el sorteo
+              Tiempo restante para la 1ª fecha ({raffle.drawDateDisplay})
             </p>
           </div>
           <div class="mt-3">
             <Countdown targetDate={rawDrawDate} />
           </div>
-          <div class="mt-3.5 pt-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-white/70">
-            <Calendar class="h-3.5 w-3.5 text-brand-light flex-none" />
-            <span>
-              Sorteo: <strong class="font-semibold text-white">{formattedDrawDate}</strong> · {raffle.drawChannel}
-            </span>
+          <div class="mt-3.5 pt-3 border-t border-white/10 space-y-1 text-center text-xs text-white/75">
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <Calendar class="h-3.5 w-3.5 text-brand-light flex-none" />
+              <span>
+                1ª Fecha: <strong class="font-semibold text-white">{formattedDrawDate}</strong> (con {raffle.minSalesPercentForFirstDraw}% vendido)
+              </span>
+            </div>
+            <p class="text-[11px] text-white/55">
+              2ª Fecha alternativa si no se alcanza el {raffle.minSalesPercentForFirstDraw}%: <strong class="text-white/80">{raffle.fallbackDrawDateDisplay}</strong>
+            </p>
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ export interface CarColor {
   id: string
   name: string
   hex: string
+  glowRgba: string
   image: string
   video?: string | null
 }
@@ -34,17 +35,29 @@ export const raffle = {
   motto: "Cacique desde 1927",
   instagramUrl: "https://www.instagram.com/clubhuazihul",
   instagramHandle: "@clubhuazihul",
-  title: "Gran Sorteo Solidario Club Huazihul · BYD Dolphin Mini 0km",
+  title: "Gran Sorteo Solidario Club Huazihul · BYD Dolphin Mini 0km + 2 Motos Eléctricas",
   prizeName: "BYD Dolphin Mini GL",
   prizeYear: 2026,
-  drawDate: "2026-12-28T21:00:00-03:00",
+  // 1ª fecha oficial (si se vende al menos el 70% de los números)
+  drawDate: "2027-07-14T21:00:00-03:00",
+  drawDateDisplay: "14/07/2027",
+  minSalesPercentForFirstDraw: 70,
+  // 2ª fecha alternativa si no se alcanza el 70% de ventas
+  fallbackDrawDate: "2027-12-11T21:00:00-03:00",
+  fallbackDrawDateDisplay: "11/12/2027",
   drawChannel: "Instagram Oficial @clubhuazihul y Predio del Club",
-  ticketBasePrice: 15000,
+  // Precio escalonado oficial
+  ticketBasePrice: 150000,
+  earlyBirdPrice: 150000,
+  earlyBirdDeadline: "2027-03-31T23:59:59-03:00",
+  earlyBirdDeadlineDisplay: "31/03/2027",
+  regularPrice: 200000,
   currency: "ARS",
-  soldPercentage: 68,
-  totalNumbers: 200,
-  heroImage: "/portada.png",
-  interiorImage: "/premio-interior.png",
+  soldPercentage: 0,
+  totalNumbers: 2000,
+  heroImage: "/portada.webp",
+  ogImage: "/portada.png",
+  interiorImage: "/premio-interior.webp",
   prizeSpecs: [
     { label: "Motor", value: "Eléctrico 87cv" },
     { label: "Autonomía", value: "Hasta 280km" },
@@ -67,11 +80,51 @@ export const raffle = {
       { label: "Controlador", value: "6 + Tubos" },
     ] as PrizeSpec[],
   },
+  thirdPrize: {
+    name: "BIKE MOTO",
+    tagline: "Moto 100% Eléctrica",
+    badge: "3º PREMIO",
+    image: "/prizes/moto.jpg",
+    specs: [
+      { label: "Potencia", value: "499 W" },
+      { label: "Batería", value: "48V 20Ah Plomo-Ácido" },
+      { label: "Velocidad Máx", value: "29 km/h (3 vel.)" },
+      { label: "Tablero", value: "Instrumento LCD Digital" },
+    ] as PrizeSpec[],
+  },
   carColors: [
-    { id: "green", name: "Verde Lima", hex: "#C8D626", image: "/cars/portada-clean.png", video: "/videos/360_verde.mp4" },
-    { id: "white", name: "Blanco Perla", hex: "#F5F0E8", image: "/cars/dolphin-white.png", video: "/videos/360_blanco.mp4" },
-    { id: "black", name: "Negro Azabache", hex: "#1A1A1A", image: "/cars/dolphin-black.png", video: "/videos/360_negro.mp4" },
-    { id: "blue", name: "Celeste Cielo", hex: "#A3C4E0", image: "/cars/dolphin-blue.png", video: "/videos/360_celeste.mp4" },
+    {
+      id: "green",
+      name: "Verde Lima",
+      hex: "#C8D626",
+      glowRgba: "rgba(200, 214, 38, 0.16)",
+      image: "/cars/dolphin-green.webp",
+      video: "/videos/360_verde.mp4",
+    },
+    {
+      id: "white",
+      name: "Blanco Perla",
+      hex: "#F5F0E8",
+      glowRgba: "rgba(245, 240, 232, 0.25)",
+      image: "/cars/dolphin-white.webp",
+      video: "/videos/360_blanco.mp4",
+    },
+    {
+      id: "black",
+      name: "Negro Azabache",
+      hex: "#1A1A1A",
+      glowRgba: "rgba(30, 37, 50, 0.14)",
+      image: "/cars/dolphin-black.webp",
+      video: "/videos/360_negro.mp4",
+    },
+    {
+      id: "blue",
+      name: "Celeste Cielo",
+      hex: "#A3C4E0",
+      glowRgba: "rgba(130, 175, 212, 0.20)",
+      image: "/cars/dolphin-blue.webp",
+      video: "/videos/360_celeste.mp4",
+    },
   ] as CarColor[],
   floodChronicles: [
     {
@@ -113,8 +166,8 @@ export const raffle = {
       title: "Cada bono es un metro cuadrado de club que vuelve a latir",
       quote: "“Queremos que los más chicos vuelvan a correr detrás de una guinda y una bocha en una cancha aún mejor que antes.”",
       story:
-        "Organizamos este Gran Sorteo Solidario de un BYD Dolphin Mini GL 0km para financiar el 100% de las obras de reconstrucción. Al comprar tu número no solo tenés la chance de llevarte un vehículo 0km 100% eléctrico: estás quedando en la historia de quienes levantaron al Cacique después de la inundación.",
-      author: "Familia del Huazihul San Juan Rugby Club (1927 - 2026)",
+        "Organizamos este Gran Sorteo Solidario de un BYD Dolphin Mini GL 0km y dos Motos Eléctricas para financiar el 100% de las obras de reconstrucción. Al comprar tu número no solo tenés triple chance de ganar: estás quedando en la historia de quienes levantaron al Cacique después de la inundación.",
+      author: "Familia del Huazihul San Juan Rugby Club (1927 - 2027)",
       impactMetric: "100% de lo recaudado auditado para el Fondo de Reconstrucción",
       image: "/huazihul/plantel-cacique.jpg",
     },
@@ -136,6 +189,19 @@ export const raffle = {
       description: "Reposición de alambrados, tableros eléctricos seguros y equipamiento deportivo para las divisiones formativas de Rugby y Hockey.",
     },
   ] as ReconstructionItem[],
+}
+
+export function getScheduledTicketPrice(nowMs = Date.now()): number {
+  const deadlineMs = new Date(raffle.earlyBirdDeadline).getTime()
+  if (!isNaN(deadlineMs) && nowMs > deadlineMs) {
+    return raffle.regularPrice
+  }
+  return raffle.earlyBirdPrice
+}
+
+export function isEarlyBirdActive(nowMs = Date.now()): boolean {
+  const deadlineMs = new Date(raffle.earlyBirdDeadline).getTime()
+  return isNaN(deadlineMs) ? true : nowMs <= deadlineMs
 }
 
 export function formatCurrency(value: number): string {
