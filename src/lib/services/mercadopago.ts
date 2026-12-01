@@ -1,25 +1,35 @@
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago"
 import { raffle } from "@/data/raffle"
-import { approveOrderAndTickets } from "@/lib/services/tickets"
-import fs from "node:fs"
-import path from "node:path"
 
-export function getAccessToken(): string {
+function getEnv(key: string): string | undefined {
   try {
-    const metaToken = (import.meta as any).env?.MERCADOPAGO_ACCESS_TOKEN
-    if (metaToken) return String(metaToken)
+    const metaVal = (import.meta as any).env?.[key]
+    if (metaVal) return String(metaVal)
   } catch { /* ignorar */ }
 
-  if (typeof process !== "undefined" && process.env?.MERCADOPAGO_ACCESS_TOKEN) {
-    return process.env.MERCADOPAGO_ACCESS_TOKEN
+  if (typeof process !== "undefined" && process.env?.[key]) {
+    return process.env[key]
   }
+  return undefined
+}
 
-  return ""
+export function getAccessToken(): string {
+  return getEnv("MERCADOPAGO_ACCESS_TOKEN") || ""
+}
+
+export function getPaymentGatewayMode(): {
+  mode: "production" | "sandbox" | "demo"
+  configured: boolean
+} {
+  const token = getAccessToken()
+  if (!token) return { mode: "demo", configured: false }
+  if (token.startsWith("TEST-")) return { mode: "sandbox", configured: true }
+  return { mode: "production", configured: true }
 }
 
 function getMPClient(): { client: MercadoPagoConfig | null; token: string } {
   const token = getAccessToken()
-  console.log(`🔑 Mercado Pago Token: ${token ? `${token.substring(0, 10)}... (${token.length} chars)` : "❌ NO ENCONTRADO"}`)
+  console.log(`🔑 Mercado Pago Token: ${token ? `${token.substring(0, 10)}... (${token.length} chars)` : "❌ NO ENCONTRADO (Modo Demo)"}`)
   const client = token ? new MercadoPagoConfig({ accessToken: token }) : null
   return { client, token }
 }
@@ -44,6 +54,7 @@ export interface MercadoPagoPaymentStatus {
 
 /**
  * Crea una Preferencia de Mercado Pago Checkout Pro optimizada para 100/100 Calidad de Integración.
+ * Si MERCADOPAGO_ACCESS_TOKEN no está configurado, utiliza el simulador local/demo en el mismo host.
  */
 export async function createMPPreference(params: CreatePreferenceParams): Promise<{
   initPoint: string
@@ -77,21 +88,19 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
 
     const isLocalhost = baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")
 
-    // Nombre limpio del comprador
     const nameParts = buyerName.trim().split(" ")
     const firstName = nameParts[0] || buyerName
     const lastName = nameParts.slice(1).join(" ") || buyerName
 
-    // Cuerpo completo con mejores prácticas para Calidad de Integración 100/100
     const preferenceBody: any = {
       external_reference: orderId,
-      statement_descriptor: "VALDIVIA SORTEO",
+      statement_descriptor: "HUAZIHUL SORTEO",
       binary_mode: true,
       items: [
         {
           id: `boletos-${orderId}`,
-          title: `${ticketCount} Boleto${ticketCount > 1 ? "s" : ""} - ${raffle.title}`,
-          description: `Boletos para el sorteo del ${raffle.prizeName}`,
+          title: `${ticketCount} Bono${ticketCount > 1 ? "s" : ""} - ${raffle.title}`,
+          description: `Bonos contribución para el sorteo solidario del ${raffle.prizeName} - ${raffle.brand}`,
           quantity: ticketCount,
           unit_price: unitPrice,
           currency_id: "ARS",
@@ -102,7 +111,7 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
         surname: lastName,
         email: buyerEmail,
         phone: {
-          area_code: "11",
+          area_code: "264",
           number: buyerPhone,
         },
         identification: {
@@ -112,18 +121,30 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
       },
     }
 
-    // URL base segura para webhooks y retorno (Mercado Pago requiere URL pública en producción)
-    const effectiveBaseUrl = isLocalhost ? "https://valdivia-automotores-sorteo.vercel.app" : baseUrl
+    // URL base pública para webhooks y retorno de Mercado Pago
+    const configuredSiteUrl =
+      getEnv("SITE_URL") ||
+      getEnv("PUBLIC_SITE_URL") ||
+      (getEnv("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${getEnv("VERCEL_PROJECT_PRODUCTION_URL")}` : undefined) ||
+      (getEnv("VERCEL_URL") ? `https://${getEnv("VERCEL_URL")}` : undefined)
 
-    preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago`
+    const effectiveBaseUrl = isLocalhost && configuredSiteUrl ? configuredSiteUrl : baseUrl
+
+    if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
+      preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago`
+    }
+
     preferenceBody.back_urls = {
       success: `${effectiveBaseUrl}/confirmacion?orderId=${orderId}`,
       failure: `${effectiveBaseUrl}/pago-rechazado?orderId=${orderId}`,
       pending: `${effectiveBaseUrl}/confirmacion?orderId=${orderId}`,
     }
-    preferenceBody.auto_return = "approved"
 
-    console.log("📤 Enviando preferencia a la API de Mercado Pago con notification_url...")
+    if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
+      preferenceBody.auto_return = "approved"
+    }
+
+    console.log("📤 Enviando preferencia a la API de Mercado Pago...")
     const response = await preference.create({ body: preferenceBody })
 
     const isTestToken = token.startsWith("TEST-")

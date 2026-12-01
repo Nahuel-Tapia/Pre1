@@ -5,7 +5,7 @@ const faqs = [
   {
     question: "¿Por qué el Club Huazihul realiza este sorteo solidario?",
     answer:
-      "Las recientes inundaciones afectaron severamente las canchas principales de rugby y hockey, el sistema de bombeo de riego, los cercos perimetrales y el suelo deportivo de nuestra institución. El 100% de lo recaudado se destina al Fondo de Reconstrucción del club para que nuestras divisiones infantiles, juveniles y planteles superiores recuperen su casa.",
+      "Las recientes inundaciones afectaron severamente las canchas principales de rugby y hockey, el sistema de bombeo de riego, los cercos perimetrales y el suelo deportivo de nuestra institución. El 100% de lo recaudado se destina al Fondo de Reconstrucción del club. Podés leer la crónica completa en la sección <a href='/nuestra-causa' class='font-semibold text-brand underline underline-offset-2 hover:text-brand-dark'>Conocé sobre la Inundación</a>.",
   },
   {
     question: "¿Cuáles son los premios del sorteo?",
@@ -17,11 +17,11 @@ const faqs = [
     question: "¿Qué incluye el premio del vehículo BYD Dolphin Mini 0km?",
     answer: `
       <div class="space-y-3">
-        <p><strong>EL CLUB ORGANIZADOR</strong> entrega la unidad 0km lista para su patentamiento según las condiciones oficiales del sorteo.</p>
-        <div class="rounded-xl bg-amber-500/10 border-l-4 border-amber-500 p-3.5 text-amber-950 font-medium text-xs sm:text-sm">
+        <p><strong class="text-navy">El club organizador</strong> entrega la unidad 0km lista para su patentamiento según las condiciones oficiales del sorteo.</p>
+        <div class="rounded-xl bg-amber-50 border-l-4 border-gold p-3.5 text-amber-950 font-medium text-xs sm:text-sm">
           <strong>Gastos a cargo del ganador:</strong> El ganador deberá afrontar los gastos correspondientes a la inscripción, patentamiento y/o registración del vehículo, estimados al momento de elaboración de estas Bases en aproximadamente <strong>PESOS CUATROCIENTOS OCHENTA MIL ($480.000)</strong>.
         </div>
-        <p class="text-xs text-navy/60 leading-relaxed">
+        <p class="text-xs text-muted leading-relaxed">
           El importe indicado es estimativo y podrá variar de acuerdo con los aranceles registrales vigentes al momento de realizar la inscripción.
         </p>
       </div>
@@ -30,7 +30,7 @@ const faqs = [
   {
     question: "¿Cómo recibo mis números después de colaborar?",
     answer:
-      "Una vez completado el pago por Mercado Pago o aprobada tu transferencia/pago en secretaría, el sistema congela tus números a tu nombre y te envía un comprobante digital con código QR a tu correo electrónico. También podés consultarlos en cualquier momento en la sección 'Mis números' ingresando tu DNI.",
+      "Una vez completado el pago por Mercado Pago o aprobada tu transferencia/pago en secretaría, el sistema registra tus números a tu nombre y te envía un comprobante digital a tu correo electrónico. También podés consultarlos en cualquier momento en la sección 'Mis números' ingresando tu DNI.",
   },
   {
     question: "¿Cuáles son los medios de pago aceptados?",
@@ -40,29 +40,32 @@ const faqs = [
 ]
 ---
 
-<section id="faq" class="container-app scroll-mt-20 py-16">
-  <div class="mx-auto max-w-3xl text-center">
-    <span class="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand">
-      <HelpCircle class="h-4 w-4" />
+<section id="faq" class="container-app scroll-mt-20 py-12 sm:py-16">
+  <div class="mx-auto max-w-2xl text-center">
+    <span class="section-eyebrow">
+      <HelpCircle class="h-3.5 w-3.5" />
       Dudas frecuentes
     </span>
-    <h2 class="mt-3 font-display text-3xl font-extrabold text-navy sm:text-4xl">
+    <h2 class="mt-3 section-title">
       Preguntas Frecuentes
     </h2>
-    <p class="mt-2 text-base text-navy/70">
-      Todo lo que necesitás saber sobre la causa solidaria del Cacique, la entrega de los premios y cómo adquirir tus bonos.
+    <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
+      Todo lo que necesitás saber sobre el sorteo, la entrega de los premios y cómo adquirir tus bonos.
     </p>
   </div>
 
-  <div class="mx-auto mt-10 max-w-3xl space-y-4">
+  <div class="mx-auto mt-8 sm:mt-10 max-w-3xl space-y-3">
     {
       faqs.map((faq) => (
-        <details id={faq.id || undefined} class="group card overflow-hidden p-0 transition-all duration-200 border border-navy/10 open:border-brand/40 open:shadow-md">
-          <summary class="flex cursor-pointer items-center justify-between gap-4 p-5 font-display text-base font-bold text-navy select-none list-none group-open:text-brand">
+        <details
+          id={faq.id || undefined}
+          class="group card overflow-hidden transition-all duration-200 open:border-brand/30 open:shadow-card-hover"
+        >
+          <summary class="flex min-h-[56px] cursor-pointer items-center justify-between gap-4 px-5 py-4 font-display text-sm sm:text-base font-bold text-navy select-none list-none group-open:text-brand">
             <span>{faq.question}</span>
-            <ChevronDown class="h-5 w-5 flex-none text-navy/40 transition-transform duration-200 group-open:rotate-180 group-open:text-brand" />
+            <ChevronDown class="h-5 w-5 flex-none text-muted transition-transform duration-200 group-open:rotate-180 group-open:text-brand" />
           </summary>
-          <div class="px-5 pb-5 text-sm leading-relaxed text-navy/70 border-t border-navy/5 pt-3">
+          <div class="px-5 pb-5 text-sm leading-relaxed text-muted border-t border-navy/[0.06] pt-3.5">
             <Fragment set:html={faq.answer} />
           </div>
         </details>

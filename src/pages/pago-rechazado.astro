@@ -35,47 +35,55 @@ if (paymentId && token) {
 ---
 
 <Layout title={isExpired ? "Tiempo de reserva excedido | Club Huazihul" : "Pago no completado | Club Huazihul"}>
-  <section class="container-app py-16">
-    <div class="mx-auto max-w-2xl text-center">
+  <section class="container-app py-12 sm:py-16">
+    <div class="mx-auto max-w-xl card p-6 sm:p-10 text-center">
       {isExpired ? (
         <>
-          <span class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-            <Clock class="h-11 w-11" />
+          <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+            <Clock class="h-8 w-8" />
           </span>
-          <span class="mt-6 block text-sm font-semibold uppercase tracking-[0.16em] text-amber-600">Tiempo de Compra Excedido (10 min)</span>
-          <h1 class="mt-2 font-display text-3xl font-800 text-navy sm:text-4xl">Se excedió el tiempo límite de compra</h1>
-          <p class="mt-3 text-navy/70">
-            El tiempo asignado de 10 minutos para completar el pago de tus boletos ha finalizado. Los números seleccionados han sido liberados automáticamente para permitir que otros compradores puedan elegirlos.
+          <span class="mt-5 block text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+            Tiempo de reserva excedido (10 min)
+          </span>
+          <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-navy">
+            Se cumplió el tiempo límite de reserva
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+            Los 10 minutos asignados para completar el pago finalizaron. Los números seleccionados fueron liberados automáticamente para que vuelvan a estar disponibles.
           </p>
 
-          <p class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-700 text-amber-800 border border-amber-200">
-            ⏰ Reserva de números liberada. Por favor, vuelve a ingresar a la grilla y selecciona nuevamente tus números.
+          <p class="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-900 border border-amber-200">
+            Reserva liberada. Podés volver a la grilla y elegir tus números nuevamente.
           </p>
         </>
       ) : (
         <>
-          <span class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <XCircle class="h-11 w-11" />
+          <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-soft border border-brand/20 text-brand">
+            <XCircle class="h-8 w-8" />
           </span>
-          <span class="mt-6 block text-sm font-semibold uppercase tracking-[0.16em] text-red-600">Pago Rechazado / Cancelado</span>
-          <h1 class="mt-2 font-display text-3xl font-800 text-navy sm:text-4xl">No se pudo completar el pago</h1>
-          <p class="mt-3 text-navy/70">
-            La transacción no fue aprobada por Mercado Pago. Los boletos seleccionados han sido liberados automáticamente para que puedas seleccionar tus números de nuevo.
+          <span class="mt-5 block text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+            Pago no completado
+          </span>
+          <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-navy">
+            No se pudo completar el pago
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+            La transacción no fue aprobada por Mercado Pago. Los números seleccionados se liberaron automáticamente para que puedas intentarlo de nuevo.
           </p>
 
-          <p class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-700 text-emerald-700">
-            ✅ Reserva liberada correctamente. Los números ya se encuentran disponibles en la grilla.
+          <p class="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-800 border border-emerald-200">
+            Reserva liberada correctamente. Los números ya están disponibles en la grilla.
           </p>
         </>
       )}
 
-      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <a href="/participar" class="btn-primary">
-          <RefreshCw class="h-5 w-5" />
-          Volver a seleccionar números
+      <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="/participar" class="btn-primary w-full sm:w-auto">
+          <RefreshCw class="h-4 w-4" />
+          Volver a elegir números
         </a>
-        <a href="/" class="btn-secondary">
-          <Home class="h-5 w-5" />
+        <a href="/" class="btn-secondary w-full sm:w-auto">
+          <Home class="h-4 w-4" />
           Volver al inicio
         </a>
       </div>

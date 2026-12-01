@@ -1,6 +1,7 @@
 import { Resend } from "resend"
 import nodemailer from "nodemailer"
 import { raffle } from "@/data/raffle"
+import { getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
 
 function getEnvVar(key: string): string | undefined {
   try {
@@ -12,6 +13,19 @@ function getEnvVar(key: string): string | undefined {
     return process.env[key]
   }
   return undefined
+}
+
+export function getEmailProviderStatus(): {
+  provider: "gmail" | "resend" | "demo"
+  configured: boolean
+} {
+  if (getEnvVar("GMAIL_USER") && getEnvVar("GMAIL_APP_PASSWORD")) {
+    return { provider: "gmail", configured: true }
+  }
+  if (getEnvVar("RESEND_API_KEY")) {
+    return { provider: "resend", configured: true }
+  }
+  return { provider: "demo", configured: false }
 }
 
 function getGmailConfig() {
@@ -33,7 +47,7 @@ function getGmailConfig() {
 
 function getResendConfig(): { resend: Resend | null; from: string } {
   const key = getEnvVar("RESEND_API_KEY") || ""
-  let from = getEnvVar("RESEND_FROM_EMAIL") || getEnvVar("MAIL_FROM") || "Club Huazihul <onboarding@resend.dev>"
+  const from = getEnvVar("RESEND_FROM_EMAIL") || getEnvVar("MAIL_FROM") || "Club Huazihul <onboarding@resend.dev>"
 
   const resend = key ? new Resend(key) : null
   return { resend, from }
@@ -62,12 +76,17 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#039;")
 }
 
-function formatDrawDate(): string {
-  return new Date(raffle.drawDate).toLocaleDateString("es-AR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  })
+async function formatDrawDate(): Promise<string> {
+  try {
+    const raw = await getDrawDate()
+    return formatDrawDateDisplay(raw)
+  } catch {
+    return new Date(raffle.drawDate).toLocaleDateString("es-AR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })
+  }
 }
 
 function formatAmount(value: number): string {
@@ -148,37 +167,37 @@ async function sendEmail({ to, subject, html }: SendEmailInput): Promise<SendEma
   }
 }
 
-function buildOrderSummary(details: EmailOrderDetails): string {
+function buildOrderSummary(details: EmailOrderDetails, drawDateLabel: string): string {
   const ticketsBadges = details.tickets
     .map(
       (number) =>
-        `<span style="display:inline-block;background-color:#f1f5f9;color:#1f2a52;border:1px solid #cbd5e1;font-weight:800;font-family:Arial,sans-serif;padding:6px 12px;margin:4px;border-radius:6px;font-size:14px;letter-spacing:1px;">${escapeHtml(number)}</span>`
+        `<span style="display:inline-block;background-color:#FEF2F2;color:#111113;border:1px solid #DC1A0F;font-weight:800;font-family:Arial,sans-serif;padding:6px 12px;margin:4px;border-radius:6px;font-size:14px;letter-spacing:1px;">#${escapeHtml(number)}</span>`
     )
     .join(" ")
 
   return `
-    <div style="background-color:#f8fafc;border-radius:12px;padding:20px;margin:24px 0;border:1px solid #e2e8f0;">
+    <div style="background-color:#F7F7F8;border-radius:12px;padding:20px;margin:24px 0;border:1px solid #E4E4E7;">
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <tr>
-          <td style="padding:6px 0;color:#64748b;">Nro. de orden:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1f2a52;">#${escapeHtml(details.orderId)}</td>
+          <td style="padding:6px 0;color:#52525B;">Nro. de orden:</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">#${escapeHtml(details.orderId)}</td>
         </tr>
         <tr>
-          <td style="padding:6px 0;color:#64748b;">Cantidad de boletos:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1f2a52;">${details.tickets.length}</td>
+          <td style="padding:6px 0;color:#52525B;">Cantidad de bonos:</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">${details.tickets.length}</td>
         </tr>
         <tr>
-          <td style="padding:6px 0;color:#64748b;">Total abonado:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:800;color:#2563eb;">${formatAmount(details.totalAmount)}</td>
+          <td style="padding:6px 0;color:#52525B;">Total colaborado:</td>
+          <td style="padding:6px 0;text-align:right;font-weight:800;color:#DC1A0F;">${formatAmount(details.totalAmount)}</td>
         </tr>
         <tr>
-          <td style="padding:6px 0;color:#64748b;">Fecha del sorteo:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1f2a52;">${formatDrawDate()}</td>
+          <td style="padding:6px 0;color:#52525B;">Fecha del sorteo:</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">${escapeHtml(drawDateLabel)}</td>
         </tr>
       </table>
     </div>
     <div style="text-align:center;margin:32px 0;">
-      <h3 style="color:#1f2a52;font-size:16px;margin-bottom:12px;">Números asignados de la suerte</h3>
+      <h3 style="color:#111113;font-size:16px;margin-bottom:12px;">Tus números asignados del sorteo solidario</h3>
       <div>${ticketsBadges}</div>
     </div>
   `
@@ -193,11 +212,12 @@ function buildBaseEmail(title: string, body: string): string {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>${escapeHtml(title)}</title>
     </head>
-    <body style="font-family:Arial,sans-serif;background-color:#f8fafc;margin:0;padding:20px;color:#1e293b;">
-      <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 6px rgba(0,0,0,0.05);">
-        <div style="background-color:#1f2a52;color:#ffffff;padding:24px;text-align:center;">
-          <h1 style="margin:0;font-size:22px;font-weight:800;">Club Huazihul</h1>
-          <p style="margin:4px 0 0;color:#e2e8f0;font-size:14px;">${escapeHtml(title)}</p>
+    <body style="font-family:Arial,sans-serif;background-color:#F7F7F8;margin:0;padding:20px;color:#111113;">
+      <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E4E4E7;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+        <div style="background-color:#111113;border-bottom:4px solid #DC1A0F;color:#ffffff;padding:24px;text-align:center;">
+          <h1 style="margin:0;font-size:22px;font-weight:800;letter-spacing:0.5px;">CLUB HUAZIHUL</h1>
+          <p style="margin:4px 0 0;color:#FCA5A5;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Cacique desde 1927 · Reconstrucción por Inundaciones</p>
+          <p style="margin:8px 0 0;color:#E4E4E7;font-size:14px;">${escapeHtml(title)}</p>
         </div>
         <div style="padding:32px;">
           ${body}
@@ -208,52 +228,54 @@ function buildBaseEmail(title: string, body: string): string {
   `
 }
 
-function buildTicketEmailHTML(details: EmailOrderDetails): string {
+function buildTicketEmailHTML(details: EmailOrderDetails, drawDateLabel: string): string {
   return buildBaseEmail(
-    "Comprobante oficial de participación",
+    "Comprobante oficial de participación solidaria",
     `
-      <h2 style="color:#1f2a52;font-size:20px;margin-top:0;">¡Hola, ${escapeHtml(details.buyerName)}!</h2>
-      <p style="font-size:15px;line-height:1.5;color:#475569;">
-        Tu pago fue procesado exitosamente. Ya estás participando oficialmente del
+      <h2 style="color:#111113;font-size:20px;margin-top:0;">¡Gracias por ayudar al Cacique, ${escapeHtml(details.buyerName)}!</h2>
+      <p style="font-size:15px;line-height:1.5;color:#3F3F46;">
+        Tu pago fue procesado exitosamente. Con tu bono contribución estás ayudando a reconstruir las canchas e instalaciones del <strong>Club Huazihul</strong> afectadas por las inundaciones y ya participás oficialmente del
         <strong>${escapeHtml(raffle.title)}</strong> por el <strong>${escapeHtml(raffle.prizeName)} ${raffle.prizeYear}</strong>.
       </p>
-      ${buildOrderSummary(details)}
-      <p style="font-size:13px;color:#94a3b8;text-align:center;margin-top:32px;border-top:1px solid #f1f5f9;padding-top:16px;">
-        Guardá este correo electrónico como comprobante oficial de participación.
+      ${buildOrderSummary(details, drawDateLabel)}
+      <p style="font-size:13px;color:#71717A;text-align:center;margin-top:32px;border-top:1px solid #E4E4E7;padding-top:16px;">
+        Guardá este correo electrónico como comprobante oficial de participación · Huazihul San Juan Rugby Club.
       </p>
     `
   )
 }
 
-function buildPaymentRejectedEmailHTML(details: EmailOrderDetails): string {
+function buildPaymentRejectedEmailHTML(details: EmailOrderDetails, drawDateLabel: string): string {
   return buildBaseEmail(
     "Pago rechazado",
     `
-      <h2 style="color:#1f2a52;font-size:20px;margin-top:0;">Hola, ${escapeHtml(details.buyerName)}</h2>
-      <p style="font-size:15px;line-height:1.5;color:#475569;">
+      <h2 style="color:#111113;font-size:20px;margin-top:0;">Hola, ${escapeHtml(details.buyerName)}</h2>
+      <p style="font-size:15px;line-height:1.5;color:#3F3F46;">
         No pudimos confirmar el pago de la orden <strong>#${escapeHtml(details.orderId)}</strong>.
-        Los boletos reservados volvieron a estar disponibles para otros participantes.
+        Los números reservados volvieron a estar disponibles para otros colaboradores.
       </p>
-      ${buildOrderSummary(details)}
-      <p style="font-size:13px;color:#94a3b8;text-align:center;margin-top:32px;border-top:1px solid #f1f5f9;padding-top:16px;">
-        Si querés participar, podés volver a elegir boletos e intentar el pago nuevamente.
+      ${buildOrderSummary(details, drawDateLabel)}
+      <p style="font-size:13px;color:#71717A;text-align:center;margin-top:32px;border-top:1px solid #E4E4E7;padding-top:16px;">
+        Si querés colaborar y participar, podés volver a elegir tus números e intentar el pago nuevamente.
       </p>
     `
   )
 }
 
 export async function sendOrderConfirmationEmail(details: EmailOrderDetails): Promise<SendEmailResult> {
+  const drawDateLabel = await formatDrawDate()
   return sendEmail({
     to: details.buyerEmail,
     subject: `Tus números para ${raffle.title} - Orden #${details.orderId}`,
-    html: buildTicketEmailHTML(details),
+    html: buildTicketEmailHTML(details, drawDateLabel),
   })
 }
 
 export async function sendPaymentRejectedEmail(details: EmailOrderDetails): Promise<SendEmailResult> {
+  const drawDateLabel = await formatDrawDate()
   return sendEmail({
     to: details.buyerEmail,
     subject: `Pago rechazado - Orden #${details.orderId}`,
-    html: buildPaymentRejectedEmailHTML(details),
+    html: buildPaymentRejectedEmailHTML(details, drawDateLabel),
   })
 }

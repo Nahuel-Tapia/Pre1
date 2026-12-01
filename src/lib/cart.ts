@@ -23,7 +23,7 @@ const initialCart: CartState = {
   selectedNumbers: [],
 }
 
-export const cartStore = persistentAtom<CartState>("valdivia_cart", initialCart, {
+export const cartStore = persistentAtom<CartState>("huazihul_cart", initialCart, {
   encode: JSON.stringify,
   decode: JSON.parse,
   listen: false,

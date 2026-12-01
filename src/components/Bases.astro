@@ -1,6 +1,7 @@
 ---
 import { formatCurrency } from "@/data/raffle"
 import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
+import { ArrowRight, HeartHandshake } from "lucide-astro"
 
 const ticketUnitPrice = await getTicketPrice()
 const rawDrawDate = await getDrawDate()
@@ -17,16 +18,31 @@ const items = [
 ]
 ---
 
-<section id="bases" class="container-app scroll-mt-20 py-16">
-  <div class="card p-8 sm:p-10 border-t-4 border-brand">
-    <span class="text-sm font-semibold uppercase tracking-[0.16em] text-brand">Transparencia Institucional</span>
-    <h2 class="mt-3 font-display text-3xl font-extrabold text-navy sm:text-4xl">Bases y condiciones del sorteo solidario</h2>
-    <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+<section id="bases" class="container-app scroll-mt-20 py-10 sm:py-16">
+  <div class="card p-6 sm:p-8 lg:p-10">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-navy/[0.08]">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Transparencia Institucional</span>
+        <h2 class="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
+          Bases y condiciones del sorteo
+        </h2>
+      </div>
+      <a
+        href="/nuestra-causa"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark transition-colors shrink-0"
+      >
+        <HeartHandshake class="h-4 w-4" />
+        Historia de la inundación
+        <ArrowRight class="h-4 w-4" />
+      </a>
+    </div>
+
+    <ul class="mt-6 grid gap-3.5 sm:grid-cols-2">
       {
         items.map((item) => (
-          <li class="flex items-start gap-3 text-sm leading-relaxed text-navy/75">
-            <span class="mt-1.5 h-2 w-2 flex-none rounded-full bg-brand"></span>
-            {item}
+          <li class="flex items-start gap-3 text-sm leading-relaxed text-muted">
+            <span class="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-brand"></span>
+            <span>{item}</span>
           </li>
         ))
       }

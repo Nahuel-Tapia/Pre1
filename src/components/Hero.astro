@@ -2,163 +2,157 @@
 import { raffle, formatCurrency } from "@/data/raffle"
 import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
 import Countdown from "@/components/Countdown.astro"
-import { Ticket, ShieldCheck, Sparkles, Calendar, HeartHandshake, Droplets } from "lucide-astro"
+import { Ticket, ShieldCheck, Calendar, HeartHandshake, Zap, ChevronRight, Award } from "lucide-astro"
 
 const ticketUnitPrice = await getTicketPrice()
 const rawDrawDate = await getDrawDate()
 const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
 ---
 
-<section class="relative overflow-hidden bg-navy text-white border-b-4 border-brand">
-  <!-- Decorative Rojinegro ambient lights -->
-  <div class="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
-    <div class="absolute -left-24 top-10 h-96 w-96 rounded-full bg-brand/30 blur-[125px]"></div>
-    <div class="absolute right-0 top-1/3 h-[500px] w-[500px] rounded-full bg-brand/20 blur-[150px]"></div>
-    <div class="absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2 rounded-full bg-red-500/15 blur-[110px]"></div>
-    <div class="absolute inset-0 bg-grid-pattern opacity-30"></div>
-  </div>
+<section class="relative overflow-hidden border-b border-navy/[0.08] bg-gradient-to-b from-white via-cloud to-cloud">
+  <!-- Subtle architectural grid & soft diffused warmth -->
+  <div class="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40"></div>
+  <div class="pointer-events-none absolute -top-28 right-0 h-80 w-80 rounded-full bg-brand/[0.05] blur-3xl"></div>
+  <div class="pointer-events-none absolute bottom-0 -left-24 h-72 w-72 rounded-full bg-electric/[0.05] blur-3xl"></div>
 
-  <div class="container-app grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-16">
+  <div class="container-app relative z-10 grid items-center gap-8 py-8 sm:gap-10 sm:py-12 lg:grid-cols-12 lg:py-16">
     <!-- Left Column: Copy & CTAs -->
-    <div class="animate-fade-up">
-      <!-- Club Identity & Solidarity Cause Pill -->
-      <div class="flex flex-wrap items-center gap-2.5 mb-5">
-        <div
-          class="inline-flex items-center gap-2 rounded-full border border-brand/60 bg-gradient-to-r from-brand/30 via-brand/20 to-brand/30 px-4 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-white backdrop-blur-md shadow-glow-sm"
-        >
-          <span class="relative flex h-2 w-2">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-red-400"></span>
-          </span>
-          <Droplets class="h-4 w-4 text-red-300" />
-          <span>Causa Solidaria: <strong class="text-red-200 font-black">Reconstrucción por Inundaciones</strong></span>
-        </div>
-
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/85 backdrop-blur-md"
-        >
-          🏉 {raffle.fullClubName} · {raffle.motto}
+    <div class="animate-fade-up lg:col-span-6">
+      <!-- Calm Club & Solidarity Eyebrow -->
+      <div class="flex flex-wrap items-center gap-2 mb-4 sm:mb-5">
+        <span class="section-eyebrow">
+          <Award class="h-3.5 w-3.5" />
+          Sorteo Solidario Oficial
+        </span>
+        <span class="inline-flex items-center rounded-full border border-navy/10 bg-white px-3 py-1.5 text-xs font-medium text-muted shadow-soft">
+          {raffle.fullClubName} · 1927
         </span>
       </div>
 
-      <h1 class="mt-4 font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-        Ayudanos a levantar al <span class="text-gradient-electric drop-shadow-sm">Cacique</span> y ganá un<br />
-        <span class="text-white">BYD Dolphin Mini 0km</span>
+      <h1
+        class="font-display font-extrabold tracking-tight text-navy leading-[1.08]"
+        style="font-size: clamp(2rem, 1.35rem + 2.8vw, 3.35rem);"
+      >
+        Ayudanos a reconstruir el <span class="text-brand">Club Huazihul</span> y ganá un{" "}
+        <span class="text-navy">BYD Dolphin Mini 0km</span>
       </h1>
 
-      <p class="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-white/80 text-pretty">
-        Las inundaciones dañaron severamente las canchas e instalaciones del <strong class="text-white font-semibold">{raffle.brand}</strong>. Con la compra de tu bono contribución ayudás a reconstruir nuestro club y participás por el <strong class="text-red-300 font-semibold">1º Premio (BYD Dolphin Mini GL 0km)</strong> y el <strong class="text-red-300 font-semibold">2º Premio (Moto BIKE Eléctrica)</strong>.
+      <p class="mt-4 sm:mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-muted text-pretty">
+        Con tu bono contribución colaborás con la recuperación de las canchas e instalaciones del club y participás por el{" "}
+        <strong class="font-semibold text-navy">1º Premio (BYD Dolphin Mini GL 0km)</strong> y el{" "}
+        <strong class="font-semibold text-navy">2º Premio (Moto BIKE Eléctrica)</strong>.
       </p>
 
-      <div class="mt-7 flex flex-wrap items-center gap-4">
-        <a href="/participar" class="btn-electric transform hover:scale-105 transition-all duration-300">
+      <!-- Mobile-first CTA Group -->
+      <div class="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:items-center gap-3">
+        <a href="/participar" class="btn-primary w-full sm:w-auto px-7">
           <Ticket class="h-5 w-5" />
-          Comprar Bono / Número
+          Elegir mis Números
         </a>
-        <a
-          href="/#cronicas"
-          class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:border-brand/60 hover:bg-white/10"
-        >
-          <HeartHandshake class="h-4 w-4 text-brand-light" />
-          Leer Crónicas de la Causa
+        <a href="/nuestra-causa" class="btn-secondary w-full sm:w-auto px-5">
+          <HeartHandshake class="h-4 w-4 text-brand" />
+          Conocer sobre la Inundación
         </a>
       </div>
 
-      <div class="mt-6 flex flex-wrap items-center gap-6">
-        <div class="flex flex-col">
-          <span class="text-xs text-white/50 uppercase tracking-wider font-medium">Valor del bono contribución</span>
-          <span class="font-display text-2xl font-extrabold text-white">
+      <!-- Price & Security Strip -->
+      <div class="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 rounded-2xl border border-navy/[0.08] bg-white/90 p-4 shadow-soft backdrop-blur-sm">
+        <div class="flex items-baseline justify-between sm:block">
+          <span class="text-xs font-medium uppercase tracking-wider text-muted block">Valor del bono</span>
+          <span class="font-display text-2xl sm:text-3xl font-extrabold text-navy tabular-nums">
             {formatCurrency(ticketUnitPrice)}
           </span>
         </div>
-        <div class="h-8 w-px bg-white/15 hidden sm:block"></div>
-        <div class="flex items-center gap-2.5 text-xs sm:text-sm text-white/70 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 backdrop-blur-sm">
-          <ShieldCheck class="h-5 w-5 flex-shrink-0 text-brand-light" />
-          <span>100% destinado al Fondo de Obra del Club · Pago seguro con Mercado Pago</span>
+        <div class="hidden sm:block h-10 w-px bg-navy/10"></div>
+        <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-muted">
+          <ShieldCheck class="h-5 w-5 flex-none text-electric mt-0.5 sm:mt-0" />
+          <span>100% destinado al Fondo de Reconstrucción · Pago seguro con Mercado Pago</span>
         </div>
       </div>
     </div>
 
-    <!-- Right Column: Premium Vehicle Stage & Countdown -->
-    <div class="animate-fade-up" style="animation-delay: 0.15s">
-      <div class="flex flex-col gap-5">
-        <!-- Showroom Stage Container -->
-        <div class="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-b from-white/15 via-white/5 to-navy-dark/60 p-6 sm:p-8 shadow-card backdrop-blur-xl group">
-          
-          <!-- Studio Center Radial Spotlight Glow -->
-          <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(220,26,15,0.28)_0%,rgba(220,26,15,0.08)_50%,transparent_75%)]"></div>
-          
-          <!-- Reflective Podium Stage Floor Glow -->
-          <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-[85%] h-12 bg-brand/30 rounded-[100%] blur-2xl pointer-events-none"></div>
-          <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[70%] h-4 bg-navy-dark/90 rounded-[100%] blur-md pointer-events-none"></div>
-
-          <!-- Floating Badge Top Left: Club Huazihul Shield -->
-          <div class="absolute top-4 left-4 z-20">
-            <span class="inline-flex items-center gap-2 bg-navy-dark/90 border border-white/15 text-white text-xs px-3 py-1.5 rounded-full font-bold shadow-lg backdrop-blur-md">
-              <img src="/huazihul/logo-huazihul.png" alt="Huazihul" class="w-4 h-4 rounded-full bg-white object-cover" />
-              <span>1º Premio · BYD Dolphin Mini 0km</span>
+    <!-- Right Column: Studio Vehicle Showcase + 2nd Prize + Countdown -->
+    <div class="animate-fade-up lg:col-span-6" style="animation-delay: 0.1s">
+      <div class="flex flex-col gap-4">
+        <!-- Studio Vehicle Stage Card -->
+        <div class="card overflow-hidden p-4 sm:p-6 bg-gradient-to-b from-white to-mist/60">
+          <!-- Non-overlapping Top Badges Row -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-2 rounded-full border border-navy/10 bg-white px-3 py-1 text-xs font-semibold text-navy shadow-soft">
+              <img
+                src="/huazihul/logo-huazihul.png"
+                alt="Huazihul"
+                class="h-4 w-4 rounded-full object-cover"
+              />
+              <span>1º Premio · BYD Dolphin Mini</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-electric/20 bg-electric/[0.08] px-3 py-1 text-xs font-semibold text-electric">
+              <Zap class="h-3.5 w-3.5" />
+              <span>100% Eléctrico · 280 km</span>
             </span>
           </div>
 
-          <!-- Floating Badge Top Right -->
-          <div class="absolute top-4 right-4 z-20">
-            <span class="inline-flex items-center gap-1.5 bg-brand/20 border border-brand/40 text-red-200 text-xs px-3 py-1.5 rounded-full font-bold shadow-lg backdrop-blur-md">
-              <span>🔋 100% Eléctrico · 280 km</span>
-            </span>
-          </div>
-
-          <!-- Main Vehicle Image -->
-          <div class="relative py-4 flex items-center justify-center">
+          <!-- Vehicle Image Stage -->
+          <div class="relative flex items-center justify-center rounded-2xl bg-gradient-to-b from-mist/40 via-mist/80 to-mist px-4 py-5 sm:py-7 group">
+            <div class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 w-3/4 h-6 rounded-full bg-navy/15 blur-xl"></div>
             <img
               src={raffle.heroImage}
               alt={`${raffle.prizeName} ${raffle.prizeYear}, premio del sorteo solidario Club Huazihul`}
               width="1326"
               height="705"
-              class="w-full h-auto max-h-[320px] sm:max-h-[390px] object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.75)] group-hover:drop-shadow-[0_30px_45px_rgba(220,26,15,0.45)] group-hover:scale-[1.03] transition-all duration-700 ease-out"
+              class="relative z-10 w-full h-auto max-h-[220px] sm:max-h-[300px] object-contain drop-shadow-[0_18px_24px_rgba(20,26,36,0.22)] transition-transform duration-500 group-hover:scale-[1.02]"
               loading="eager"
               fetchpriority="high"
               decoding="async"
             />
           </div>
 
-          <!-- Floating Badge Bottom Left -->
-          <div class="absolute bottom-4 left-4 z-20 hidden sm:block">
-            <span class="inline-flex items-center gap-1.5 bg-navy-dark/80 border border-white/10 text-white/80 text-[11px] px-3 py-1 rounded-full font-semibold backdrop-blur-md">
-              ❤️ Sorteo Oficial Pro-Reconstrucción Club Huazihul
+          <!-- 2nd Prize Compact Strip -->
+          <a
+            id="btn-hero-view-moto"
+            href="/#premio-moto"
+            class="mt-4 group flex items-center justify-between gap-3 rounded-xl border border-navy/[0.08] bg-white p-3 transition-all duration-200 hover:border-brand/30 hover:shadow-soft"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="h-12 w-12 flex-none rounded-lg border border-navy/[0.08] bg-cloud p-1 flex items-center justify-center overflow-hidden">
+                <img
+                  src={raffle.secondPrize.image}
+                  alt="2º Premio Moto BIKE"
+                  class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+              <div class="min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-electric">
+                  2º Premio incluido con tu bono
+                </span>
+                <span class="block truncate font-display text-sm font-bold text-navy">
+                  {raffle.secondPrize.name}{" "}
+                  <span class="font-normal text-muted text-xs">· {raffle.secondPrize.tagline}</span>
+                </span>
+              </div>
+            </div>
+            <span class="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-cloud text-navy/60 transition-colors group-hover:bg-brand-soft group-hover:text-brand">
+              <ChevronRight class="h-4 w-4" />
             </span>
-          </div>
+          </a>
         </div>
 
-        <!-- 2nd Prize Banner Card -->
-        <a id="btn-hero-view-moto" href="/#premio-moto" class="group flex items-center justify-between gap-4 rounded-2xl border border-brand/40 bg-gradient-to-r from-brand/20 via-navy-dark/90 to-navy-dark p-3.5 shadow-glow-sm hover:border-brand transition-all duration-300">
-          <div class="flex items-center gap-3">
-            <div class="h-12 w-12 flex-shrink-0 rounded-xl bg-navy-dark/80 border border-white/10 p-1 flex items-center justify-center overflow-hidden">
-              <img src={raffle.secondPrize.image} alt="2º Premio Moto BIKE" class="h-full w-auto object-contain group-hover:scale-110 transition-transform duration-300" />
-            </div>
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-widest text-red-300">2º Premio Incluido con tu Bono</span>
-              <h3 class="font-display text-sm font-bold text-white flex items-center gap-1.5">
-                {raffle.secondPrize.name} <span class="text-xs text-white/60 font-normal">({raffle.secondPrize.tagline})</span>
-              </h3>
-            </div>
-          </div>
-          <span class="text-xs font-bold text-red-300 group-hover:translate-x-1 transition-transform">Ver detalles →</span>
-        </a>
-
-        <!-- Countdown Timer Card -->
-        <div class="rounded-2xl border border-white/15 bg-navy-dark/95 p-4 shadow-card backdrop-blur-md">
+        <!-- Calm Slate Countdown Card -->
+        <div class="rounded-2xl border border-navy/10 bg-navy p-4 sm:p-5 text-white shadow-card">
           <div data-countdown-active-header>
-            <p class="text-center text-xs font-bold uppercase tracking-widest text-red-300 flex items-center justify-center gap-2">
-              <span class="h-2 w-2 rounded-full bg-brand-light animate-ping"></span>
-              Tiempo restante para el sorteo solidario
+            <p class="flex items-center justify-center gap-2 text-center text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-white/75">
+              <span class="h-2 w-2 rounded-full bg-electric-light"></span>
+              Tiempo restante para el sorteo
             </p>
           </div>
           <div class="mt-3">
             <Countdown targetDate={rawDrawDate} />
           </div>
-          <div class="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-center gap-1.5 text-center text-xs text-white/80">
-            <Calendar class="h-3.5 w-3.5 text-brand-light" />
-            <span>Fecha del sorteo: <strong class="text-white font-bold">{formattedDrawDate}</strong> · {raffle.drawChannel}</span>
+          <div class="mt-3.5 pt-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-white/70">
+            <Calendar class="h-3.5 w-3.5 text-brand-light flex-none" />
+            <span>
+              Sorteo: <strong class="font-semibold text-white">{formattedDrawDate}</strong> · {raffle.drawChannel}
+            </span>
           </div>
         </div>
       </div>

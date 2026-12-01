@@ -2,8 +2,17 @@ import type { APIRoute } from "astro"
 import { db, initDB } from "@/lib/db"
 import { cleanupExpiredReservations } from "@/lib/services/tickets"
 import { verifyAdminRequest } from "@/lib/services/auth"
+import { getPaymentGatewayMode } from "@/lib/services/mercadopago"
+import { getEmailProviderStatus } from "@/lib/services/email"
 
 export const prerender = false
+
+function hasTursoConfigured(): boolean {
+  try {
+    if ((import.meta as any).env?.TURSO_DATABASE_URL) return true
+  } catch { /* ignore */ }
+  return Boolean(typeof process !== "undefined" && process.env?.TURSO_DATABASE_URL)
+}
 
 export const GET: APIRoute = async ({ request }) => {
   try {
@@ -81,11 +90,15 @@ export const GET: APIRoute = async ({ request }) => {
       createdAt: Number(r.createdAt || 0),
       tickets: r.ticketNumbers
         ? String(r.ticketNumbers)
-        .split(",")
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+            .split(",")
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
         : [],
     }))
+
+    const paymentGateway = getPaymentGatewayMode()
+    const emailProvider = getEmailProviderStatus()
+    const tursoConnected = hasTursoConfigured()
 
     return new Response(
       JSON.stringify({
@@ -101,6 +114,11 @@ export const GET: APIRoute = async ({ request }) => {
           digitalRevenue: Number(revenueStats.digitalRevenue || 0),
           cashOrders: Number(revenueStats.cashOrders || 0),
           digitalOrders: Number(revenueStats.digitalOrders || 0),
+        },
+        integrations: {
+          database: tursoConnected ? "turso" : "sqlite_local",
+          payments: paymentGateway.mode,
+          email: emailProvider.provider,
         },
         recentOrders: ordersWithTickets,
       }),

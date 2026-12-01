@@ -1,54 +1,51 @@
 ---
 import { raffle } from '../data/raffle';
 import { carHotspots } from '../data/car-hotspots';
-import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-astro';
+import { ArrowLeft, ChevronRight, RotateCcw, MoveHorizontal } from 'lucide-astro';
 
 const colors = raffle?.carColors || [];
 const hotspots = carHotspots || [];
 ---
 
-<section id="showroom" class="relative w-full py-14 lg:py-20 overflow-hidden bg-cloud">
+<section id="showroom" class="relative w-full py-12 sm:py-16 lg:py-20 overflow-hidden bg-white border-y border-navy/[0.07]">
   <div class="container-app relative z-10">
-    
+
     <!-- Section Header -->
-    <div class="text-center max-w-3xl mx-auto mb-8 lg:mb-10 animate-on-scroll">
-      <div class="inline-flex items-center justify-center rounded-full border border-navy/20 bg-white px-4 py-1.5 mb-4 shadow-sm">
-        <span class="text-xs font-bold text-navy uppercase tracking-widest">🔄 Visor Interactivo 360°</span>
-      </div>
-      <h2 class="text-4xl md:text-5xl font-display font-extrabold text-navy mb-3 tracking-tight">
-        Conocé el <span class="text-brand">BYD Dolphin Mini</span>
+    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <span class="section-eyebrow">
+        <MoveHorizontal class="h-3.5 w-3.5" />
+        Visor Interactivo 360°
+      </span>
+      <h2 class="mt-3 section-title">
+        Conocé el <span class="text-brand">BYD Dolphin Mini</span> en detalle
       </h2>
-      <p class="text-base sm:text-lg text-navy/70 font-sans max-w-xl mx-auto leading-relaxed">
-        Arrastrá horizontalmente para hacer girar el vehículo en 360°.
+      <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
+        Deslizá hacia los lados para girar el vehículo en 360° y probá sus colores oficiales.
       </p>
     </div>
 
     <!-- MAIN 360 VIEWER CARD -->
-    <div class="w-full mb-10 animate-on-scroll">
-      <div 
+    <div class="w-full mb-8 sm:mb-10">
+      <div
         id="showroom-360-card"
-        class="relative w-full h-[480px] sm:h-[600px] lg:h-[680px] rounded-3xl overflow-hidden border border-navy/15 shadow-card select-none cursor-grab active:cursor-grabbing transition-all duration-300"
-        style="background: linear-gradient(180deg, #EAECEF 0%, #E0E3E7 35%, #D6D9DD 60%, #CBCED3 100%);"
+        class="relative w-full h-[340px] sm:h-[500px] lg:h-[600px] rounded-2xl sm:rounded-3xl overflow-hidden border border-navy/10 shadow-card select-none cursor-grab active:cursor-grabbing touch-pan-y transition-all duration-300"
+        style="background: linear-gradient(180deg, #ECEEF0 0%, #E2E4E8 40%, #D8DBE0 70%, #CED1D6 100%);"
       >
-        <!-- Subtle ambient glow behind car -->
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[300px] sm:h-[400px] rounded-full pointer-events-none" style="background: radial-gradient(ellipse, rgba(200,214,38,0.08) 0%, transparent 70%);"></div>
-
-        <!-- Top Drag Instruction Badge -->
-        <div class="absolute top-4 left-4 sm:top-6 sm:left-6 z-30 pointer-events-none">
-          <span class="inline-flex items-center gap-2 bg-navy text-white text-xs sm:text-sm px-4 py-2 rounded-full font-bold shadow-md">
-            <span class="text-brand-light text-base animate-pulse">↔️</span>
-            <span>Arrastrá para girar 360°</span>
+        <!-- Top Controls Bar (non-colliding on small mobile screens) -->
+        <div class="absolute inset-x-3 top-3 sm:inset-x-5 sm:top-5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+          <span class="inline-flex items-center gap-1.5 bg-navy/90 text-white text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold shadow-soft backdrop-blur-sm">
+            <MoveHorizontal class="w-3.5 h-3.5 text-brand-light flex-none" />
+            <span class="sm:hidden">Deslizá 360°</span>
+            <span class="hidden sm:inline">Arrastrá para girar 360°</span>
           </span>
-        </div>
 
-        <!-- Reset View Button -->
-        <div class="absolute top-4 right-4 sm:top-6 sm:right-6 z-30">
-          <button 
+          <button
             id="reset-view-btn"
-            class="inline-flex items-center gap-1.5 bg-white/90 border border-navy/15 hover:border-brand text-navy text-xs sm:text-sm px-4 py-2 rounded-full font-semibold transition-all shadow-sm hover:shadow-md outline-none backdrop-blur-sm"
+            type="button"
+            class="pointer-events-auto inline-flex min-h-[36px] items-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
             title="Reiniciar vista"
           >
-            <RotateCcw class="w-4 h-4 text-brand" />
+            <RotateCcw class="w-3.5 h-3.5 text-brand" />
             <span>Centrar</span>
           </button>
         </div>
@@ -57,123 +54,127 @@ const hotspots = carHotspots || [];
         <div class="w-full h-full flex items-center justify-center relative">
           <canvas id="canvas-360" class="w-full h-full"></canvas>
 
-          <!-- Edge vignette to smoothly fade out any remaining border artifacts -->
-          <div class="absolute inset-0 pointer-events-none" style="box-shadow: inset 0 0 80px 30px #E0E3E7, inset 0 -40px 60px 10px #CBCED3;"></div>
+          <!-- Edge vignette to smoothly fade out border transitions -->
+          <div class="absolute inset-0 pointer-events-none" style="box-shadow: inset 0 0 60px 20px #E2E4E8, inset 0 -30px 50px 8px #CED1D6;"></div>
 
           <!-- Loading Overlay -->
-          <div id="loading-spinner" class="absolute inset-0 flex flex-col items-center justify-center gap-3 z-40 transition-opacity duration-300" style="background: linear-gradient(180deg, #EAECEF 0%, #E0E3E7 35%, #D6D9DD 60%, #CBCED3 100%);">
-            <div class="w-10 h-10 border-3 border-brand/20 border-t-brand rounded-full animate-spin"></div>
-            <span class="text-xs font-semibold text-navy/70 uppercase tracking-widest">Cargando experiencia 360°...</span>
+          <div id="loading-spinner" class="absolute inset-0 flex flex-col items-center justify-center gap-3 z-40 transition-opacity duration-300" style="background: linear-gradient(180deg, #ECEEF0 0%, #E2E4E8 40%, #D8DBE0 70%, #CED1D6 100%);">
+            <div class="w-9 h-9 border-2 border-brand/20 border-t-brand rounded-full animate-spin"></div>
+            <span class="text-xs font-semibold text-muted uppercase tracking-widest">Cargando visor 360°...</span>
           </div>
 
-          <!-- Fallback Static Images for Black / Blue colors -->
-          {/* Fallback Static Images for Black / Blue colors */}
+          <!-- Fallback Static Images -->
           {colors.map((color) => (
-            <img 
+            <img
               src={color.image}
               alt={color.name}
               id={`fallback-img-${color.id}`}
-              class="fallback-img absolute inset-0 w-full h-full object-contain p-8 hidden select-none filter drop-shadow-[0_20px_25px_rgba(31,42,82,0.2)]"
+              class="fallback-img absolute inset-0 w-full h-full object-contain p-8 hidden select-none filter drop-shadow-[0_16px_22px_rgba(20,26,36,0.18)]"
             />
           ))}
         </div>
 
-        <!-- Superimposed Brand Logo (Matches 360 floor gray & covers star watermark) -->
-        <div id="brand-watermark-logo" class="absolute z-30 pointer-events-none bg-[#D2D5DA] rounded-xl p-1.5 shadow-[0_0_25px_15px_#D2D5DA] flex items-center justify-center -translate-x-1/2 -translate-y-1/2 transition-all duration-300">
-          <img 
-            src="/huazihul/logo-huazihul.png" 
-            alt="Club Huazihul" 
-            class="h-12 w-12 rounded-full object-cover select-none"
+        <!-- Superimposed Brand Logo (Matches 360 floor gray & covers watermark) -->
+        <div id="brand-watermark-logo" class="absolute z-30 pointer-events-none bg-[#D4D7DC] rounded-xl p-1 shadow-[0_0_20px_12px_#D4D7DC] flex items-center justify-center -translate-x-1/2 -translate-y-1/2 transition-all duration-300">
+          <img
+            src="/huazihul/logo-huazihul.png"
+            alt="Club Huazihul"
+            class="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover select-none"
           />
         </div>
 
-        <!-- High-Contrast Color Selector Bar (Bottom Center) -->
-        <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-navy text-white border border-navy-light px-6 py-3 rounded-full flex items-center gap-4 z-30 shadow-card backdrop-blur-md">
-          <span class="text-xs font-bold uppercase tracking-wider text-white/80 mr-1 hidden sm:inline-block">Color:</span>
+        <!-- Refined Color Selector Bar (Bottom Center) -->
+        <div class="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 bg-navy/95 text-white border border-white/10 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full flex items-center gap-3 sm:gap-3.5 z-30 shadow-card backdrop-blur-md">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-white/75 hidden sm:inline-block">Color:</span>
           {colors.map((color, idx) => (
             <button
-              class={`color-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 transition-all duration-300 relative group outline-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand' : 'border-transparent opacity-85 hover:opacity-100 hover:scale-110'}`}
+              type="button"
+              class={`color-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all duration-200 relative group outline-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand-light' : 'border-white/25 opacity-90 hover:opacity-100 hover:scale-105'}`}
               style={`background-color: ${color.hex};`}
               data-color-id={color.id}
               aria-label={`Seleccionar color ${color.name}`}
             >
-              <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-navy-dark text-white text-xs px-2.5 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none font-medium border border-white/10 shadow-lg">
+              <span class="hidden sm:block absolute -top-9 left-1/2 -translate-x-1/2 bg-navy-dark text-white text-[11px] px-2.5 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none font-medium border border-white/10 shadow-lg">
                 {color.name}
-              </div>
+              </span>
             </button>
           ))}
         </div>
       </div>
     </div>
 
-    <!-- PUNTOS DE INTERÉS - PLACED BELOW THE 360 VIEWER -->
-    <div class="w-full animate-on-scroll">
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <h3 class="text-2xl font-display font-extrabold text-navy">Características del Vehículo</h3>
-          <p class="text-sm text-navy/60">Seleccioná una parte para ver la ficha técnica en detalle.</p>
-        </div>
+    <!-- PUNTOS DE INTERÉS -->
+    <div class="w-full">
+      <div class="mb-5">
+        <h3 class="text-xl sm:text-2xl font-display font-bold text-navy">Características del Vehículo</h3>
+        <p class="text-sm text-muted">Tocá una categoría para desplegar su ficha técnica.</p>
       </div>
 
-      <!-- Hotspot Cards Grid -->
-      <div id="hotspot-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- Hotspot Cards Grid (2-col on mobile, 3-col tablet, 5-col desktop) -->
+      <div id="hotspot-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {hotspots.map((hotspot) => (
-          <button 
-            class="hotspot-card bg-white hover:bg-cloud border border-navy/15 hover:border-brand transition-all duration-300 p-5 rounded-2xl text-left group flex flex-col justify-between items-start gap-4 outline-none shadow-card hover:-translate-y-1"
+          <button
+            type="button"
+            class="hotspot-card bg-cloud/70 hover:bg-white border border-navy/[0.08] hover:border-brand/40 transition-all duration-200 p-4 sm:p-5 rounded-2xl text-left group flex flex-col justify-between items-start gap-3 outline-none shadow-soft hover:shadow-card hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand"
             data-hotspot-id={hotspot.id}
           >
-            <div class="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center border border-brand/20 group-hover:bg-brand transition-colors">
-              <span class="text-2xl">{hotspot.icon}</span>
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white flex items-center justify-center border border-navy/[0.08] shadow-soft group-hover:border-brand/30 transition-colors">
+              <span class="text-lg sm:text-xl">{hotspot.icon}</span>
             </div>
             <div>
-              <span class="font-bold text-base text-navy group-hover:text-brand transition-colors block mb-1">{hotspot.label}</span>
-              <span class="text-xs text-navy/50 font-medium group-hover:text-navy/70">Ver especificaciones →</span>
+              <span class="font-display font-bold text-sm sm:text-base text-navy group-hover:text-brand transition-colors block mb-0.5">
+                {hotspot.label}
+              </span>
+              <span class="text-[11px] sm:text-xs text-muted font-medium">Ver ficha →</span>
             </div>
           </button>
         ))}
       </div>
 
       <!-- Active Hotspot Detail Panel -->
-      <div id="hotspot-detail" class="hidden mt-6 transition-all duration-300">
-        <div class="bg-navy border border-navy-light p-6 sm:p-8 rounded-3xl shadow-card flex flex-col text-white">
-          <div class="flex items-center justify-between mb-6">
-            <div class="detail-header flex items-center gap-4">
-              <div class="detail-icon w-12 h-12 rounded-2xl bg-brand/20 flex items-center justify-center border border-brand/40 text-2xl">
+      <div id="hotspot-detail" class="hidden mt-5 sm:mt-6 transition-all duration-300">
+        <div class="bg-navy border border-navy-light p-5 sm:p-7 rounded-2xl shadow-card flex flex-col text-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="detail-header flex items-center gap-3.5">
+              <div class="detail-icon w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center border border-white/15 text-xl">
                 <span>⚡</span>
               </div>
               <div>
-                <h3 class="text-2xl font-display font-bold text-white leading-tight">Detail Title</h3>
-                <span class="text-xs text-brand-light font-semibold uppercase tracking-wider">Ficha Técnica</span>
+                <h3 class="text-lg sm:text-xl font-display font-bold text-white leading-tight">Detail Title</h3>
+                <span class="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider">Ficha Técnica</span>
               </div>
             </div>
-            
-            <button id="back-btn" class="inline-flex items-center text-xs font-bold text-white/80 hover:text-white transition-colors bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl border border-white/20">
+
+            <button
+              id="back-btn"
+              type="button"
+              class="inline-flex min-h-[40px] items-center text-xs font-semibold text-white/85 hover:text-white transition-colors bg-white/10 hover:bg-white/15 px-3.5 py-2 rounded-xl border border-white/15"
+            >
               <ArrowLeft class="w-3.5 h-3.5 mr-1.5" />
-              Cerrar detalle
+              Cerrar
             </button>
           </div>
-          
-          <p class="description text-white/80 text-base leading-relaxed mb-6 max-w-3xl">
+
+          <p class="description text-white/80 text-sm sm:text-base leading-relaxed mb-5 max-w-3xl">
             Detail description goes here.
           </p>
-          
-          <dl class="specs-grid grid grid-cols-2 sm:grid-cols-4 gap-4">
+
+          <dl class="specs-grid grid grid-cols-2 sm:grid-cols-4 gap-3">
             <!-- Specs injected dynamically via JS -->
           </dl>
         </div>
       </div>
 
-      <!-- Big CTA Button Below -->
-      <div class="mt-10 text-center">
-        <a href="/participar" class="btn-primary px-8 py-4 text-lg font-extrabold shadow-card inline-flex items-center gap-3 hover:scale-105 transition-transform">
-          ⚡ Participar del Sorteo Ahora
+      <!-- CTA Button Below -->
+      <div class="mt-8 sm:mt-10 text-center">
+        <a href="/participar" class="btn-primary w-full sm:w-auto px-8 py-3.5 text-base">
+          Participar del Sorteo Ahora
           <ChevronRight class="w-5 h-5" />
         </a>
       </div>
-
     </div>
   </div>
-  
+
   <!-- JSON Data Island -->
   <script type="application/json" id="hotspots-data" set:html={JSON.stringify(hotspots)}></script>
   <script type="application/json" id="colors-data" set:html={JSON.stringify(colors)}></script>
@@ -190,30 +191,27 @@ const hotspots = carHotspots || [];
 
     const colorBtns = document.querySelectorAll('.color-btn');
     const hotspotCards = document.querySelectorAll('.hotspot-card');
-    
+
     const detailContainer = document.getElementById('hotspot-detail');
     const backBtn = document.getElementById('back-btn');
-    
+
     const detailHeader = document.querySelector('.detail-header h3');
     const detailDesc = document.querySelector('.description');
     const specsGrid = document.querySelector('.specs-grid');
-    
+
     const colorsDataEl = document.getElementById('colors-data');
     const colorsData: any[] = colorsDataEl ? JSON.parse(colorsDataEl.textContent || '[]') : [];
 
     const hotspotsDataEl = document.getElementById('hotspots-data');
     const hotspotsData: any[] = hotspotsDataEl ? JSON.parse(hotspotsDataEl.textContent || '[]') : [];
 
-    // ─── CONFIGURATION ───
-    const TOTAL_FRAMES = 36; // 36 frames (10° steps) = 40% faster loading, 100% smooth
+    const TOTAL_FRAMES = 36;
     const LERP_FACTOR = 0.2;
-    const DRAG_SENSITIVITY = 5; // pixels per frame step
-
-
+    const DRAG_SENSITIVITY = 5;
 
     const framesMap: Record<string, ImageBitmap[]> = {};
     const loadingPromises: Record<string, Promise<void>> = {};
-    
+
     let activeColorId = 'green';
     let targetFrameIndex = 0;
     let currentFrameIndex = 0;
@@ -229,7 +227,7 @@ const hotspots = carHotspots || [];
       canvas.height = container.clientHeight * dpr;
       renderFrame();
     }
-    
+
     function debouncedResize() {
       clearTimeout(resizeTimeout);
       resizeTimeout = setTimeout(resizeCanvas, 150);
@@ -252,7 +250,6 @@ const hotspots = carHotspots || [];
           const y = (canvas.height - drawH) / 2;
           ctx.drawImage(frame, x, y, drawW, drawH);
 
-          // Position the watermark logo dynamically over the star
           if (watermarkLogo) {
             const logoImg = watermarkLogo.querySelector('img');
             const cssWidth = canvas.clientWidth;
@@ -263,7 +260,6 @@ const hotspots = carHotspots || [];
             const cssX = (cssWidth - cssDrawW) / 2;
             const cssY = (cssHeight - cssDrawH) / 2;
 
-            // star location: X ~ 90%, Y ~ 82% of the rendered car image
             const targetX = cssX + cssDrawW * 0.90;
             const targetY = cssY + cssDrawH * 0.82;
 
@@ -271,9 +267,9 @@ const hotspots = carHotspots || [];
             watermarkLogo.style.top = `${targetY}px`;
 
             if (logoImg) {
-              // Scale the logo height proportionally to the car size (~10% of car height)
-              const computedHeight = Math.max(30, cssDrawH * 0.10);
+              const computedHeight = Math.max(28, cssDrawH * 0.10);
               logoImg.style.height = `${computedHeight}px`;
+              logoImg.style.width = `${computedHeight}px`;
             }
           }
         }
@@ -282,7 +278,6 @@ const hotspots = carHotspots || [];
 
     let isAnimating = false;
 
-    // ─── Smooth animation loop (Battery optimized) ───
     function animate() {
       const diff = targetFrameIndex - currentFrameIndex;
       if (Math.abs(diff) > 0.01) {
@@ -290,10 +285,10 @@ const hotspots = carHotspots || [];
         renderFrame();
         requestAnimationFrame(animate);
       } else {
-        isAnimating = false; // Stop RAF loop to save CPU/Battery
+        isAnimating = false;
       }
     }
-    
+
     function startAnimation() {
       if (!isAnimating) {
         isAnimating = true;
@@ -301,10 +296,7 @@ const hotspots = carHotspots || [];
       }
     }
 
-
-
-    // ─── INDEXEDDB BLOB CACHE FOR <15ms REPEAT LOADS ───
-    const DB_NAME = 'valdivia_360_cache_v4';
+    const DB_NAME = 'huazihul_360_cache_v4';
     const STORE_NAME = 'frames';
 
     function openIDB(): Promise<IDBDatabase> {
@@ -361,7 +353,6 @@ const hotspots = carHotspots || [];
       }
     }
 
-    // ─── Mobile-Safe Video Seek Helper ───
     const seekVideoFrame = (v: HTMLVideoElement, targetTime: number): Promise<void> => {
       return new Promise((resolve) => {
         let isDone = false;
@@ -375,7 +366,6 @@ const hotspots = carHotspots || [];
         v.addEventListener('seeked', handleSeeked);
         v.currentTime = targetTime;
 
-        // Safety timeout for mobile devices that stall on video seeking
         setTimeout(() => {
           if (!isDone) {
             isDone = true;
@@ -386,12 +376,10 @@ const hotspots = carHotspots || [];
       });
     };
 
-    // ─── Fast & Mobile-Compatible Frame Extractor ───
     async function extractFramesForColor(colorObj: any): Promise<void> {
       if (!colorObj || !colorObj.video) return;
       if (framesMap[colorObj.id]) return;
 
-      // 1. FAST PATH: Check IndexedDB cache (< 15ms load!)
       const cachedBitmaps = await getCachedFrames(colorObj.id);
       if (cachedBitmaps && cachedBitmaps.length > 0) {
         framesMap[colorObj.id] = cachedBitmaps;
@@ -405,7 +393,6 @@ const hotspots = carHotspots || [];
         return;
       }
 
-      // 2. MOBILE-SAFE VIDEO EXTRACTION
       const tempVideo = document.createElement('video');
       tempVideo.src = colorObj.video;
       tempVideo.muted = true;
@@ -414,7 +401,6 @@ const hotspots = carHotspots || [];
       tempVideo.setAttribute('playsinline', 'true');
       tempVideo.setAttribute('webkit-playsinline', 'true');
 
-      // Mobile Safari requirement: video MUST be in DOM to decode frames reliably
       tempVideo.style.position = 'fixed';
       tempVideo.style.top = '-9999px';
       tempVideo.style.left = '-9999px';
@@ -439,7 +425,6 @@ const hotspots = carHotspots || [];
         const rawW = tempVideo.videoWidth || 1280;
         const rawH = tempVideo.videoHeight || 720;
 
-        // Use higher resolution for better quality (max 1920px width)
         const scaleFactor = Math.min(1, 1920 / rawW);
         const vw = Math.round(rawW * scaleFactor);
         const vh = Math.round(rawH * scaleFactor);
@@ -452,7 +437,6 @@ const hotspots = carHotspots || [];
         const frames: ImageBitmap[] = [];
         const canvasStore: HTMLCanvasElement[] = [];
 
-        // Frame 0: Render IMMEDIATELY for Instant Mobile Feedback (< 50ms)
         await seekVideoFrame(tempVideo, 0);
         offCtx.clearRect(0, 0, vw, vh);
         offCtx.drawImage(tempVideo, 0, 0, vw, vh);
@@ -475,7 +459,6 @@ const hotspots = carHotspots || [];
           renderFrame();
         }
 
-        // Extract remaining frames asynchronously
         for (let i = 1; i < TOTAL_FRAMES; i++) {
           const frameTime = (i / TOTAL_FRAMES) * duration;
           await seekVideoFrame(tempVideo, frameTime);
@@ -497,7 +480,6 @@ const hotspots = carHotspots || [];
       } catch (error) {
         console.warn(`Mobile video extraction fallback for ${colorObj.id}:`, error);
 
-        // Fallback: If video decoding is restricted by mobile data saver, show static HD car image cleanly
         if (colorObj.id === activeColorId) {
           if (spinner) {
             spinner.style.opacity = '0';
@@ -522,7 +504,6 @@ const hotspots = carHotspots || [];
       return loadingPromises[colorObj.id];
     }
 
-    // ─── INSTANT INITIALIZATION ───
     async function initFastShowroom() {
       const primaryColor = colorsData.find((c: any) => c.id === activeColorId) || colorsData[0];
       if (primaryColor) {
@@ -534,7 +515,6 @@ const hotspots = carHotspots || [];
       });
     }
 
-    // ─── Lazy Load via IntersectionObserver ───
     if (container) {
       const observer = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting) {
@@ -557,7 +537,6 @@ const hotspots = carHotspots || [];
       });
     }
 
-    // ─── Drag interaction ───
     if (container) {
       const handleStart = (clientX: number) => {
         isDragging = true;
@@ -587,19 +566,18 @@ const hotspots = carHotspots || [];
       window.addEventListener('touchend', handleEnd);
     }
 
-    // ─── Color switcher ───
     colorBtns.forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const targetColorId = btn.getAttribute('data-color-id');
         const colorData = colorsData.find((c: any) => c.id === targetColorId);
-        
+
         colorBtns.forEach(b => {
-          b.classList.remove('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand');
-          b.classList.add('border-transparent', 'opacity-85');
+          b.classList.remove('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand-light');
+          b.classList.add('border-white/25', 'opacity-90');
         });
-        btn.classList.add('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand');
-        btn.classList.remove('border-transparent', 'opacity-85');
+        btn.classList.add('border-white', 'scale-110', 'shadow-md', 'ring-2', 'ring-brand-light');
+        btn.classList.remove('border-white/25', 'opacity-90');
 
         document.querySelectorAll('.fallback-img').forEach(img => (img as HTMLElement).classList.add('hidden'));
 
@@ -619,7 +597,6 @@ const hotspots = carHotspots || [];
       });
     });
 
-    // ─── Hotspot details ───
     const activateHotspot = (hotspotId: string | null) => {
       const data = hotspotsData.find((h: any) => h.id === hotspotId);
       if (!data) return;
@@ -628,12 +605,12 @@ const hotspots = carHotspots || [];
       if (detailDesc) detailDesc.textContent = data.description;
       const detailIcon = document.querySelector('.detail-icon span');
       if (detailIcon) detailIcon.textContent = data.icon;
-      
+
       if (specsGrid) {
         specsGrid.innerHTML = data.specs.map((spec: any) => `
-          <div class="spec-item bg-navy-dark border border-white/10 p-4 rounded-2xl flex flex-col gap-1 text-white">
-            <dt class="text-xs text-brand-light font-bold uppercase tracking-wider">${spec.label}</dt>
-            <dd class="text-base font-bold text-white">${spec.value}</dd>
+          <div class="spec-item bg-white/[0.05] border border-white/10 p-3.5 sm:p-4 rounded-xl flex flex-col gap-1 text-white">
+            <dt class="text-[11px] text-emerald-200 font-semibold uppercase tracking-wider">${spec.label}</dt>
+            <dd class="text-sm sm:text-base font-bold text-white">${spec.value}</dd>
           </div>
         `).join('');
       }

@@ -5,7 +5,7 @@ import Layout from "@/layouts/Layout.astro"
 import { raffle, formatCurrency } from "@/data/raffle"
 import { getDBTickets } from "@/lib/services/tickets"
 import { getTicketPrice, getTicketCount, getDrawDate } from "@/lib/services/settings"
-import { ArrowRight, Search, Clock } from "lucide-astro"
+import { ArrowRight, Search, Clock, Ticket } from "lucide-astro"
 
 // Cargar precio dinámico, total de boletos, fecha de cierre y mapa en tiempo real
 const ticketUnitPrice = await getTicketPrice()
@@ -14,111 +14,122 @@ const rawDrawDate = await getDrawDate()
 const initialTickets = await getDBTickets("", "all", totalTicketsCount)
 ---
 
-<Layout title="Reserva de Números Estilo Cine | Club Huazihul">
-  <section class="bg-navy py-10 text-white" id="participar-header" data-draw-date={rawDrawDate}>
+<Layout title="Elegir Números | Club Huazihul">
+  <section class="border-b border-navy/[0.08] bg-white py-8 sm:py-10" id="participar-header" data-draw-date={rawDrawDate}>
     <div class="container-app">
-      <span class="text-sm font-semibold uppercase tracking-[0.16em] text-brand-light">Paso 1 de 3</span>
-      <h1 class="mt-2 font-display text-3xl font-800 sm:text-4xl">Reservá tus números en tiempo real</h1>
-      <p class="mt-2 max-w-xl text-white/75">
-        Elegí tus bonos contribución en la grilla interactiva. Los números que selecciones quedarán <strong class="text-white font-semibold">congelados exclusivamente para vos</strong> durante 10 minutos para colaborar con la reconstrucción del Club Huazihul.
+      <div class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
+        <Ticket class="h-3.5 w-3.5" />
+        Paso 1 de 3
+      </div>
+      <h1 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-navy">
+        Reservá tus números en tiempo real
+      </h1>
+      <p class="mt-2 max-w-xl text-sm sm:text-base text-muted leading-relaxed">
+        Elegí tus bonos contribución en la grilla interactiva. Los números seleccionados quedan{" "}
+        <strong class="font-semibold text-navy">reservados para vos durante 10 minutos</strong> mientras completás el pago.
       </p>
     </div>
   </section>
 
   <!-- Banner de Reserva Activa con Temporizador Regresivo (Oculto por defecto) -->
-  <div id="reservation-timer-bar" class="hidden bg-brand py-3 text-white shadow-md sticky top-16 z-40">
-    <div class="container-app flex flex-wrap items-center justify-between gap-3 text-sm font-700">
+  <div id="reservation-timer-bar" class="hidden bg-navy py-2.5 text-white shadow-soft sticky top-16 z-40">
+    <div class="container-app flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm font-semibold">
       <div class="flex items-center gap-2">
-        <Clock class="h-5 w-5 animate-pulse text-gold" />
-        <span>Reserva activa: <strong id="selected-count-badge">0</strong> boletos congelados</span>
+        <Clock class="h-4 w-4 text-amber-300 flex-none" />
+        <span>Reserva activa: <strong id="selected-count-badge" class="text-white">0</strong> números</span>
       </div>
-      <div class="flex items-center gap-2 rounded-lg bg-navy px-3 py-1 text-gold font-display text-base">
+      <div class="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-amber-200 font-display text-sm tabular-nums">
         <span>Expira en:</span>
-        <span id="countdown-timer">09:59</span>
+        <span id="countdown-timer" class="font-bold">09:59</span>
       </div>
     </div>
   </div>
 
-  <!-- Banner de Venta de Números Finalizada (se activa automáticamente cuando termina el contador) -->
+  <!-- Banner de Venta de Números Finalizada -->
   <div id="sales-closed-banner" class="hidden container-app py-12">
-    <div class="mx-auto max-w-2xl rounded-3xl border-2 border-brand/30 bg-navy text-white p-8 sm:p-10 text-center shadow-2xl space-y-4">
-      <div class="inline-flex items-center justify-center gap-2 rounded-full bg-electric/15 border border-electric/40 px-5 py-2 text-sm sm:text-base font-display font-800 uppercase tracking-wider text-electric shadow-sm">
-        <span>🔒 ¡VENTA DE NÚMEROS FINALIZADA!</span>
+    <div class="mx-auto max-w-xl card p-6 sm:p-10 text-center space-y-4">
+      <div class="inline-flex items-center justify-center gap-2 rounded-full bg-brand-soft border border-brand/20 px-4 py-1.5 text-xs font-display font-bold uppercase tracking-wider text-brand">
+        <span>Venta de números finalizada</span>
       </div>
 
-      <h2 class="font-display text-2xl sm:text-3xl font-800 text-white leading-tight pt-1">
-        ¡Muchas gracias a todos por participar y ser parte de este gran sorteo!
+      <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-navy leading-tight">
+        ¡Muchas gracias a todos por ser parte de este gran sorteo!
       </h2>
 
-      <p class="text-sm sm:text-base text-white/85 leading-relaxed">
-        La oportunidad de conseguir tu número terminó, pero la emoción recién comienza. 🍀
+      <p class="text-sm sm:text-base text-muted leading-relaxed">
+        La oportunidad de conseguir tu número terminó. Les deseamos muchísima suerte y los invitamos a acompañarnos para vivir juntos el momento del sorteo.
       </p>
 
-      <p class="text-sm sm:text-base text-white/80 leading-relaxed max-w-xl mx-auto">
-        Les deseamos muchísima suerte y los invitamos a acompañarnos presencialmente para vivir juntos el momento del sorteo.
-      </p>
-
-      <p class="pt-2 font-display text-lg sm:text-xl font-800 text-electric">
-        ¡El próximo ganador podés ser vos!
-      </p>
-
-      <div class="pt-4 flex flex-wrap items-center justify-center gap-3">
-        <a href="/mis-boletos" class="btn-electric py-3 px-6 text-sm font-800">
-          Consultar Mis Boletos
+      <div class="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="/mis-boletos" class="btn-primary w-full sm:w-auto text-sm">
+          Consultar Mis Números
         </a>
-        <a href="/" class="btn-secondary bg-white/10 border-white/20 text-white hover:bg-white/20 py-3 px-6 text-sm">
+        <a href="/" class="btn-secondary w-full sm:w-auto text-sm">
           Volver al Inicio
         </a>
       </div>
     </div>
   </div>
 
-  <div id="participar-grid-wrapper" class="container-app grid gap-8 py-10 pb-28 lg:pb-10 lg:grid-cols-[1fr_360px]">
+  <div id="participar-grid-wrapper" class="container-app grid gap-6 lg:gap-8 py-6 sm:py-10 pb-28 lg:pb-12 lg:grid-cols-[1fr_340px]">
     <!-- Contenido Izquierdo: Mapa de Boletos -->
-    <div class="space-y-6">
-      <div class="card p-6">
+    <div class="space-y-5">
+      <div class="card p-4 sm:p-6">
         <div>
-          <h2 class="font-display text-lg font-700 text-navy">Selección de Butacas / Boletos</h2>
-          <p class="text-xs text-navy/60">Tocá cualquier casilla verde para congelarla <strong class="text-brand">(Máximo 5 números por reserva)</strong></p>
+          <h2 class="font-display text-base sm:text-lg font-bold text-navy">Selección de Números</h2>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">
+            Tocá cualquier casilla disponible para reservarla <strong class="font-semibold text-brand">(máximo 5 por compra)</strong>.
+          </p>
         </div>
 
-        <div class="mt-4 flex items-center gap-3">
-          <div class="relative flex-1">
-            <Search class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy/40" />
+        <div class="mt-4">
+          <div class="relative">
+            <Search class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="text"
+              inputmode="numeric"
               id="search-ticket"
-              placeholder="Buscar boleto específico (ej. 00042)..."
+              placeholder="Buscar número específico (ej. 00042)..."
               maxLength={5}
-              class="h-11 w-full rounded-xl border border-navy/15 pl-10 pr-4 text-sm font-display text-navy focus:border-brand focus:outline-none"
+              class="h-12 w-full rounded-xl border border-navy/15 bg-cloud/50 pl-10 pr-4 text-base sm:text-sm font-display text-navy placeholder:text-muted/70 focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/15 transition"
             />
           </div>
         </div>
 
-        <!-- Leyenda de Estados Cine -->
-        <div class="mt-5 flex flex-wrap items-center gap-6 text-xs font-700 text-navy/70 border-t border-navy/10 pt-4">
-          <span class="flex items-center gap-2"><span class="h-4 w-4 rounded-md bg-emerald-100 border-2 border-emerald-500 shadow-sm"></span> 🟢 Disponible</span>
-          <span class="flex items-center gap-2"><span class="h-4 w-4 rounded-md bg-amber-400 border-2 border-amber-600 shadow-sm"></span> 🟡 Tu Reserva (Congelado)</span>
-          <span class="flex items-center gap-2"><span class="h-4 w-4 rounded-md bg-slate-200 border border-slate-400 opacity-60"></span> 🔴 Ocupado / Vendido</span>
+        <!-- Leyenda de Estados -->
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-muted border-t border-navy/[0.07] pt-3.5">
+          <span class="flex items-center gap-2">
+            <span class="h-3.5 w-3.5 rounded border border-emerald-500/60 bg-emerald-50"></span>
+            Disponible
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="h-3.5 w-3.5 rounded border border-amber-500 bg-amber-100"></span>
+            Tu reserva
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="h-3.5 w-3.5 rounded border border-navy/15 bg-mist"></span>
+            Ocupado / Vendido
+          </span>
         </div>
       </div>
 
-      <!-- Grilla Interactiva estilo Cine -->
-      <div class="card p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-display text-base font-700 text-navy">Mapa de números disponibles</h3>
-          <span class="text-xs font-600 text-brand flex items-center gap-1">
-            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span> Sincronizado en vivo
+      <!-- Grilla Interactiva -->
+      <div class="card p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="font-display text-sm sm:text-base font-bold text-navy">Mapa de números</h3>
+          <span class="text-xs font-medium text-electric flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-electric animate-pulse"></span>
+            Sincronizado en vivo
           </span>
         </div>
 
-        <div id="grid-container" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+        <div id="grid-container" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5">
           {
             initialTickets.map((t) => (
               <button
                 type="button"
                 data-number={t.number}
-                class="seat-btn group relative rounded-xl border-2 py-3 text-center font-display text-xs font-800 transition-all duration-200 shadow-sm border-emerald-500/40 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 hover:scale-105"
+                class="seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-bold tabular-nums transition-all duration-150 border-emerald-500/35 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 active:scale-95"
               >
                 <span class="seat-num">{t.number}</span>
               </button>
@@ -128,46 +139,58 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
       </div>
     </div>
 
-    <!-- Resumen sticky -->
+    <!-- Resumen sticky (Desktop) -->
     <aside class="lg:sticky lg:top-24 lg:self-start">
-      <div class="card p-6">
-        <h3 class="font-display text-lg font-700 text-navy">Tu compra</h3>
+      <div class="card p-5 sm:p-6">
+        <h3 class="font-display text-lg font-bold text-navy">Tu selección</h3>
         <dl class="mt-4 space-y-3 text-sm">
           <div class="flex items-center justify-between">
-            <dt class="text-navy/60">Cantidad de números</dt>
-            <dd class="font-700 text-navy" id="sum-qty">0</dd>
+            <dt class="text-muted">Cantidad de números</dt>
+            <dd class="font-bold text-navy tabular-nums" id="sum-qty">0</dd>
           </div>
           <div class="flex items-center justify-between">
-            <dt class="text-navy/60">Precio unitario</dt>
-            <dd class="font-700 text-navy" id="sum-unit" data-unit-price={ticketUnitPrice}>{formatCurrency(ticketUnitPrice)}</dd>
+            <dt class="text-muted">Valor por bono</dt>
+            <dd class="font-bold text-navy tabular-nums" id="sum-unit" data-unit-price={ticketUnitPrice}>
+              {formatCurrency(ticketUnitPrice)}
+            </dd>
           </div>
-          <div class="h-px bg-navy/10"></div>
+          <div class="h-px bg-navy/[0.08]"></div>
           <div class="flex items-center justify-between">
-            <dt class="font-display text-base font-700 text-navy">Total</dt>
-            <dd class="font-display text-2xl font-800 text-brand" id="sum-total">{formatCurrency(0)}</dd>
+            <dt class="font-display text-base font-bold text-navy">Total</dt>
+            <dd class="font-display text-2xl font-extrabold text-brand tabular-nums" id="sum-total">
+              {formatCurrency(0)}
+            </dd>
           </div>
         </dl>
-        <button id="btn-submit-checkout" class="btn-primary mt-6 w-full">
+        <button id="btn-submit-checkout" type="button" class="btn-primary mt-6 w-full">
           Continuar al pago
-          <ArrowRight class="h-5 w-5" />
+          <ArrowRight class="h-4 w-4" />
         </button>
-        <p class="mt-3 text-center text-xs text-navy/50">Pago seguro con Mercado Pago</p>
+        <p class="mt-3 text-center text-xs text-muted">Pago seguro con Mercado Pago</p>
       </div>
-      
+
       <!-- Barra flotante fija para Mobile -->
-      <div id="mobile-checkout-bar" class="fixed bottom-0 inset-x-0 z-50 bg-navy/95 border-t border-white/15 p-3.5 backdrop-blur-xl shadow-[0_-10px_25px_rgba(0,0,0,0.35)] lg:hidden transition-all duration-300 hidden">
-        <div class="container-app flex items-center justify-between gap-3">
+      <div
+        id="mobile-checkout-bar"
+        class="fixed bottom-0 inset-x-0 z-50 bg-white/95 border-t border-navy/10 px-4 py-3 backdrop-blur-lg shadow-[0_-8px_24px_rgba(20,26,36,0.1)] lg:hidden transition-all duration-200 hidden"
+        style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));"
+      >
+        <div class="mx-auto max-w-6xl flex items-center justify-between gap-3">
           <div class="flex flex-col">
-            <span class="text-[11px] uppercase tracking-wider font-semibold text-white/70">
-              <strong id="mobile-sum-qty" class="text-white font-bold">0</strong> boletos seleccionados
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <strong id="mobile-sum-qty" class="text-navy font-bold">0</strong> números elegidos
             </span>
-            <span class="font-display text-xl font-extrabold text-white leading-tight" id="mobile-sum-total">
+            <span class="font-display text-lg font-extrabold text-navy tabular-nums leading-tight" id="mobile-sum-total">
               {formatCurrency(0)}
             </span>
           </div>
-          <button id="btn-submit-checkout-mobile" class="btn-primary py-2.5 px-5 text-sm font-extrabold flex items-center gap-2 shadow-lg transform active:scale-95 transition-all">
-            Continuar al pago
-            <ArrowRight class="h-4.5 w-4.5" />
+          <button
+            id="btn-submit-checkout-mobile"
+            type="button"
+            class="btn-primary min-h-[46px] py-2.5 px-5 text-sm font-semibold"
+          >
+            Continuar
+            <ArrowRight class="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -204,10 +227,10 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
     }
     setInterval(checkSalesClosed, 1000)
 
-    let sessionId = localStorage.getItem("valdivia_session_id")
+    let sessionId = localStorage.getItem("huazihul_session_id")
     if (!sessionId) {
       sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).substring(2, 9)
-      localStorage.setItem("valdivia_session_id", sessionId)
+      localStorage.setItem("huazihul_session_id", sessionId)
     }
 
     const baseAttr = document.getElementById("sum-unit")?.getAttribute("data-unit-price")
@@ -260,17 +283,17 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
 
         if (!info) {
           btn.disabled = false
-          btn.className = "seat-btn group relative rounded-xl border-2 py-3 text-center font-display text-xs font-800 transition-all duration-200 shadow-sm border-emerald-500/40 bg-emerald-50 text-emerald-950 hover:bg-emerald-100 hover:scale-105 cursor-pointer"
+          btn.className = "seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-bold tabular-nums transition-all duration-150 border-emerald-500/35 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 active:scale-95 cursor-pointer"
         } else if (info.status === "mine") {
           selectedNumbers.push(num)
           if (info.reservedUntil && (!earliestExpiry || info.reservedUntil < earliestExpiry)) {
             earliestExpiry = info.reservedUntil
           }
           btn.disabled = false
-          btn.className = "seat-btn group relative rounded-xl border-2 py-3 text-center font-display text-xs font-800 transition-all duration-200 shadow-sm border-amber-600 bg-amber-400 text-navy hover:bg-amber-300 hover:scale-105 cursor-pointer"
+          btn.className = "seat-btn group relative min-h-[46px] rounded-xl border-2 py-2.5 text-center font-display text-xs font-extrabold tabular-nums transition-all duration-150 border-amber-500 bg-amber-100 text-amber-950 ring-2 ring-amber-400/25 hover:bg-amber-200/80 active:scale-95 cursor-pointer"
         } else {
           btn.disabled = true
-          btn.className = "seat-btn group relative rounded-xl border py-3 text-center font-display text-xs font-700 transition-all duration-200 border-slate-300 bg-slate-200 text-slate-400 opacity-60 cursor-not-allowed"
+          btn.className = "seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-medium tabular-nums transition-all duration-150 border-navy/[0.08] bg-mist text-muted/45 cursor-not-allowed line-through"
         }
       })
 
@@ -285,7 +308,7 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
 
         const isMine = selectedNumbers.includes(num)
         if (!isMine && selectedNumbers.length >= 5) {
-          alert("⚠️ Podés reservar un máximo de 5 números por compra.")
+          alert("Podés reservar un máximo de 5 números por compra.")
           return
         }
 
@@ -303,7 +326,7 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
           }
           fetchLiveStatus()
         } catch {
-          alert("Error de red al intentar reservar la butaca.")
+          alert("Error de red al intentar reservar el número.")
         } finally {
           btn.style.opacity = "1"
         }
@@ -358,7 +381,7 @@ const initialTickets = await getDBTickets("", "all", totalTicketsCount)
     // Botón Continuar al Pago (Desktop y Mobile)
     const handleCheckoutRedirect = () => {
       if (selectedNumbers.length === 0) {
-        alert("Por favor selecciona al menos 1 boleto verde en la grilla para continuar.")
+        alert("Por favor seleccioná al menos 1 número disponible en la grilla para continuar.")
         return
       }
 

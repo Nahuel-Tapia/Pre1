@@ -1,0 +1,58 @@
+---
+import Layout from "@/layouts/Layout.astro"
+import CronicasInundacion from "@/components/CronicasInundacion.astro"
+import FloatingSupport from "@/components/FloatingSupport.astro"
+import { ArrowLeft, Droplets, HeartHandshake, Ticket } from "lucide-astro"
+import { raffle } from "@/data/raffle"
+---
+
+<Layout
+  title="La Inundación y Nuestra Causa | Club Huazihul"
+  description="Conocé en detalle qué ocurrió con las inundaciones en el predio del Club Huazihul y cómo se destina el 100% de lo recaudado en el sorteo solidario a la reconstrucción."
+>
+  <!-- Editorial Page Header -->
+  <section class="relative overflow-hidden border-b border-navy/[0.08] bg-white pt-8 pb-12 sm:pt-12 sm:pb-16">
+    <div class="pointer-events-none absolute inset-0 bg-grid-pattern opacity-40"></div>
+    <div class="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-brand/[0.06] blur-3xl"></div>
+
+    <div class="container-app relative z-10">
+      <a
+        href="/"
+        class="inline-flex min-h-[40px] items-center gap-2 rounded-lg text-sm font-medium text-muted transition-colors hover:text-navy mb-6"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        Volver al inicio del sorteo
+      </a>
+
+      <div class="max-w-3xl">
+        <span class="section-eyebrow">
+          <Droplets class="h-3.5 w-3.5" />
+          Nuestra Causa · Reconstrucción por Inundaciones
+        </span>
+
+        <h1 class="mt-4 font-display text-3xl font-extrabold tracking-tight text-navy sm:text-5xl leading-[1.12]">
+          Conocé qué pasó con las inundaciones y por qué nos necesitamos todos
+        </h1>
+
+        <p class="mt-4 text-base sm:text-lg leading-relaxed text-muted text-pretty">
+          Las fuertes lluvias e inundaciones golpearon de lleno el predio del <strong class="font-semibold text-navy">{raffle.fullClubName}</strong>. En este espacio compartimos la crónica real de los daños, el trabajo de nuestra comunidad y el detalle transparente de cómo se invierte cada bono contribución.
+        </p>
+
+        <div class="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+          <a href="/participar" class="btn-primary w-full sm:w-auto">
+            <Ticket class="h-4 w-4" />
+            Colaborar con un Bono
+          </a>
+          <a href="#destino-fondos" class="btn-secondary w-full sm:w-auto">
+            <HeartHandshake class="h-4 w-4 text-brand" />
+            Ver destino de los fondos
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Flood Chronicles & Fund Breakdown -->
+  <CronicasInundacion />
+  <FloatingSupport />
+</Layout>

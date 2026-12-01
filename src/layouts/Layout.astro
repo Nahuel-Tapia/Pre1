@@ -19,8 +19,8 @@ const {
 <html lang="es" class="bg-cloud">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111113" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F7F6F2" />
     <meta name="description" content={description} />
 
     <!-- Open Graph / Meta Etiquetas para Compartir en WhatsApp y Redes -->
@@ -43,14 +43,14 @@ const {
     <link rel="preload" as="image" href={raffle.heroImage} fetchpriority="high" />
 
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
     <!-- SDK de Mercado Pago (Carga diferida asíncrona para no bloquear el renderizado inicial) -->
     <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>
     <title>{title}</title>
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class="min-h-screen flex flex-col bg-cloud text-ink">
     <Header />
     <main class="flex-1">
       <slot />

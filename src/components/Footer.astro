@@ -4,18 +4,19 @@ import { ShieldCheck, Lock, Instagram, HeartHandshake } from "lucide-astro"
 const year = new Date().getFullYear()
 ---
 
-<footer class="mt-20 border-t-4 border-brand bg-navy text-white">
-  <div class="container-app grid gap-10 py-12 md:grid-cols-3">
+<footer class="mt-16 sm:mt-24 border-t border-navy/10 bg-navy text-white">
+  <div class="container-app grid gap-10 py-12 sm:py-14 md:grid-cols-3">
+    <!-- Club Info -->
     <div>
       <a href="/" class="inline-flex items-center gap-3">
         <img
           src="/huazihul/logo-huazihul.png"
           alt="Club Huazihul"
-          class="h-14 w-14 rounded-full border-2 border-brand bg-white object-cover shadow-md"
+          class="h-12 w-12 rounded-full border border-white/15 bg-white object-cover shadow-soft"
         />
         <div>
-          <span class="block font-display text-lg font-extrabold text-white">CLUB HUAZIHUL</span>
-          <span class="block text-xs font-semibold uppercase tracking-widest text-brand-light">
+          <span class="block font-display text-base font-bold tracking-tight text-white">CLUB HUAZIHUL</span>
+          <span class="block text-[11px] font-medium uppercase tracking-[0.14em] text-white/60">
             {raffle.motto}
           </span>
         </div>
@@ -27,39 +28,54 @@ const year = new Date().getFullYear()
         href={raffle.instagramUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-red-300 hover:text-white transition"
+        class="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10"
       >
         <Instagram class="h-4 w-4 text-brand-light" />
-        Seguinos en Instagram: {raffle.instagramHandle}
+        Seguinos en {raffle.instagramHandle}
       </a>
     </div>
 
+    <!-- Links -->
     <div class="text-sm">
-      <h3 class="font-display text-sm font-bold uppercase tracking-wider text-brand-light">Navegación y Causa</h3>
-      <ul class="mt-4 space-y-2.5 text-white/70">
-        <li><a href="/#cronicas" class="transition hover:text-white flex items-center gap-1.5"><HeartHandshake class="h-4 w-4 text-brand-light" /> Crónicas de las Inundaciones</a></li>
-        <li><a href="/#premio" class="transition hover:text-white">🏆 1º Premio: BYD Dolphin Mini 0km</a></li>
-        <li><a href="/#premio-moto" class="transition hover:text-white">🛵 2º Premio: Moto BIKE MOTO Eléctrica</a></li>
+      <h3 class="font-display text-xs font-bold uppercase tracking-[0.14em] text-white/50">Navegación</h3>
+      <ul class="mt-4 space-y-2.5 text-white/75">
+        <li>
+          <a href="/nuestra-causa" class="inline-flex items-center gap-2 font-medium text-white transition hover:text-brand-light">
+            <HeartHandshake class="h-4 w-4 text-brand-light" />
+            Conocé sobre la Inundación
+          </a>
+        </li>
+        <li><a href="/#premio" class="transition hover:text-white">1º Premio: BYD Dolphin Mini 0km</a></li>
+        <li><a href="/#premio-moto" class="transition hover:text-white">2º Premio: Moto BIKE Eléctrica</a></li>
         <li><a href="/participar" class="transition hover:text-white">Comprar bonos contribución</a></li>
         <li><a href="/mis-boletos" class="transition hover:text-white">Consultar mis números</a></li>
         <li><a href="/#bases" class="transition hover:text-white">Bases y condiciones</a></li>
       </ul>
     </div>
 
+    <!-- Trust & Payment -->
     <div class="text-sm">
-      <h3 class="font-display text-sm font-bold uppercase tracking-wider text-brand-light">Transparencia y Pago Seguro</h3>
-      <ul class="mt-4 space-y-3 text-white/70">
-        <li class="flex items-center gap-2"><ShieldCheck class="h-4 w-4 text-brand-light" /> 100% a beneficio del Fondo de Reconstrucción</li>
-        <li class="flex items-center gap-2"><Lock class="h-4 w-4 text-brand-light" /> Cobro procesado con Mercado Pago y QR oficial</li>
+      <h3 class="font-display text-xs font-bold uppercase tracking-[0.14em] text-white/50">Transparencia y Pago</h3>
+      <ul class="mt-4 space-y-3 text-white/75">
+        <li class="flex items-start gap-2.5">
+          <ShieldCheck class="mt-0.5 h-4 w-4 flex-none text-electric-light" />
+          <span>100% a beneficio del Fondo de Reconstrucción del club</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <Lock class="mt-0.5 h-4 w-4 flex-none text-electric-light" />
+          <span>Cobro procesado con Mercado Pago y comprobante digital</span>
+        </li>
       </ul>
-      <p class="mt-4 text-xs text-white/50">Aceptamos Mercado Pago, tarjetas, transferencias y pago presencial en la secretaría del club.</p>
+      <p class="mt-4 text-xs leading-relaxed text-white/50">
+        Aceptamos Mercado Pago, tarjetas, transferencias y pago presencial en la secretaría del club.
+      </p>
     </div>
   </div>
 
-  <div class="border-t border-white/10 py-5">
-    <div class="container-app flex flex-col items-center justify-between gap-2 text-xs text-white/50 sm:flex-row">
+  <div class="border-t border-white/[0.08] py-5">
+    <div class="container-app flex flex-col items-center justify-between gap-2 text-center text-xs text-white/50 sm:flex-row sm:text-left">
       <p>© {year} {raffle.fullClubName} ("El Cacique"). Todos los derechos reservados.</p>
-      <p>Desarrollado por <strong class="text-white/80">NTdev (Nahuel Tapia)</strong></p>
+      <p>Desarrollado por <strong class="font-medium text-white/75">NTdev (Nahuel Tapia)</strong></p>
     </div>
   </div>
 </footer>

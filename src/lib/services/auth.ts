@@ -1,6 +1,6 @@
 import crypto from "node:crypto"
 
-const SECRET_KEY = process.env.ADMIN_JWT_SECRET || process.env.RESEND_API_KEY || "valdivia-sorteo-sec-key-2026-v1"
+const SECRET_KEY = process.env.ADMIN_JWT_SECRET || process.env.RESEND_API_KEY || "huazihul-sorteo-sec-key-2026-v1"
 
 export function generateAdminSessionToken(adminId: string, email: string): string {
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000 // 24 Horas de validez

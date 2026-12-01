@@ -1,41 +1,181 @@
 ---
-import { Ticket, HeartHandshake } from "lucide-astro"
+import { Ticket, HeartHandshake, Menu, X, ChevronRight } from "lucide-astro"
+
+const currentPath = Astro.url.pathname
+
+const navLinks = [
+  { href: "/#premio", label: "Premios" },
+  { href: "/#showroom", label: "Showroom 360°" },
+  { href: "/#como-participar", label: "Cómo participar" },
+  { href: "/mis-boletos", label: "Mis números", active: currentPath.startsWith("/mis-boletos") },
+  { href: "/#faq", label: "FAQ" },
+]
 ---
 
-<header class="sticky top-0 z-50 border-b border-white/10 bg-navy/95 text-white backdrop-blur-md">
-  <div class="container-app flex h-16 items-center justify-between gap-4">
-    <a href="/" class="flex items-center gap-3 group">
+<header class="sticky top-0 z-50 border-b border-navy/[0.08] bg-white/90 text-navy backdrop-blur-md">
+  <div class="container-app flex h-16 items-center justify-between gap-3">
+    <!-- Brand -->
+    <a href="/" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
       <img
         src="/huazihul/logo-huazihul.png"
         alt="Escudo Club Huazihul"
-        class="h-11 w-11 rounded-full border-2 border-brand bg-white object-cover shadow-sm transition-transform group-hover:scale-105"
+        class="h-10 w-10 sm:h-11 sm:w-11 flex-none rounded-full border border-navy/10 bg-white object-cover shadow-soft transition-transform duration-200 group-hover:scale-105"
       />
-      <div class="leading-tight">
-        <span class="block font-display text-sm sm:text-base font-extrabold tracking-tight text-white">
-          CLUB <span class="text-brand-light">HUAZIHUL</span>
+      <div class="leading-tight min-w-0">
+        <span class="block truncate font-display text-sm sm:text-base font-extrabold tracking-tight text-navy">
+          CLUB <span class="text-brand">HUAZIHUL</span>
         </span>
-        <span class="block text-[10px] font-semibold uppercase tracking-widest text-white/60">
-          Cacique desde 1927 · Sorteo Solidario
+        <span class="block truncate text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+          Sorteo Solidario · 1927
         </span>
       </div>
     </a>
 
-    <nav class="hidden items-center gap-6 lg:flex" aria-label="Principal">
-      <a href="/#cronicas" class="inline-flex items-center gap-1.5 text-sm font-bold text-red-300 transition hover:text-white">
-        <HeartHandshake class="h-4 w-4 text-brand-light" />
-        Nuestra Causa
+    <!-- Desktop Navigation -->
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Principal">
+      <a
+        href="/nuestra-causa"
+        class:list={[
+          "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+          currentPath.startsWith("/nuestra-causa")
+            ? "bg-brand-soft text-brand"
+            : "text-brand hover:bg-brand-soft/70",
+        ]}
+      >
+        <HeartHandshake class="h-4 w-4" />
+        La Inundación
       </a>
-      <a href="/#premio" class="text-sm font-semibold text-white/75 transition hover:text-white">Premios</a>
-      <a href="/#showroom" class="text-sm font-semibold text-white/75 transition hover:text-white">Showroom 360°</a>
-      <a href="/#como-participar" class="text-sm font-semibold text-white/75 transition hover:text-white">Cómo participar</a>
-      <a href="/mis-boletos" class="text-sm font-semibold text-white/75 transition hover:text-white">Mis números</a>
-      <a href="/#faq" class="text-sm font-semibold text-white/75 transition hover:text-white">FAQ</a>
-      <a href="/#bases" class="text-sm font-semibold text-white/75 transition hover:text-white">Bases</a>
+
+      {
+        navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={[
+              "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              link.active
+                ? "bg-mist text-navy font-semibold"
+                : "text-muted hover:bg-mist/70 hover:text-navy",
+            ]}
+          >
+            {link.label}
+          </a>
+        ))
+      }
     </nav>
 
-    <a href="/participar" class="btn-primary px-4 py-2 text-sm">
-      <Ticket class="h-4 w-4" />
-      Colaborar / Participar
-    </a>
+    <!-- Actions (Desktop CTA + Mobile CTA & Hamburger) -->
+    <div class="flex items-center gap-2">
+      <a
+        href="/participar"
+        class="inline-flex min-h-[40px] sm:min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-glow-sm transition-all duration-200 hover:bg-brand-dark active:scale-[0.98]"
+      >
+        <Ticket class="h-4 w-4 flex-none" />
+        <span class="hidden sm:inline">Participar</span>
+        <span class="sm:hidden">Bonos</span>
+      </a>
+
+      <!-- Mobile Menu Trigger -->
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-menu-drawer"
+        aria-label="Abrir menú de navegación"
+        class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-navy/10 bg-cloud text-navy transition-colors hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+      >
+        <Menu id="icon-menu-open" class="h-5 w-5" />
+        <X id="icon-menu-close" class="hidden h-5 w-5" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div
+    id="mobile-menu-drawer"
+    class="hidden border-t border-navy/[0.08] bg-white shadow-card-hover lg:hidden"
+  >
+    <nav class="container-app py-4 space-y-1.5" aria-label="Navegación móvil">
+      <!-- Dedicated Cause Highlight Link -->
+      <a
+        href="/nuestra-causa"
+        class="mobile-nav-link flex min-h-[48px] items-center justify-between rounded-xl border border-brand/20 bg-brand-soft px-4 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/10"
+      >
+        <span class="flex items-center gap-2.5">
+          <HeartHandshake class="h-4 w-4 flex-none" />
+          Conocé sobre la Inundación
+        </span>
+        <ChevronRight class="h-4 w-4 opacity-70" />
+      </a>
+
+      <div class="grid grid-cols-1 gap-1 pt-1">
+        {
+          navLinks.map((link) => (
+            <a
+              href={link.href}
+              class="mobile-nav-link flex min-h-[46px] items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium text-navy/85 transition-colors hover:bg-cloud hover:text-navy"
+            >
+              <span>{link.label}</span>
+              <ChevronRight class="h-4 w-4 text-navy/30" />
+            </a>
+          ))
+        }
+        <a
+          href="/#bases"
+          class="mobile-nav-link flex min-h-[46px] items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium text-navy/85 transition-colors hover:bg-cloud hover:text-navy"
+        >
+          <span>Bases y condiciones</span>
+          <ChevronRight class="h-4 w-4 text-navy/30" />
+        </a>
+      </div>
+
+      <div class="pt-3 border-t border-navy/[0.08]">
+        <a href="/participar" class="mobile-nav-link btn-primary w-full text-sm">
+          <Ticket class="h-4 w-4" />
+          Elegir mis números ahora
+        </a>
+      </div>
+    </nav>
   </div>
 </header>
+
+<script>
+  function initMobileMenu() {
+    const toggle = document.getElementById("mobile-menu-toggle")
+    const drawer = document.getElementById("mobile-menu-drawer")
+    const iconOpen = document.getElementById("icon-menu-open")
+    const iconClose = document.getElementById("icon-menu-close")
+
+    if (!toggle || !drawer) return
+
+    const closeMenu = () => {
+      drawer.classList.add("hidden")
+      iconOpen?.classList.remove("hidden")
+      iconClose?.classList.add("hidden")
+      toggle.setAttribute("aria-expanded", "false")
+    }
+
+    const openMenu = () => {
+      drawer.classList.remove("hidden")
+      iconOpen?.classList.add("hidden")
+      iconClose?.classList.remove("hidden")
+      toggle.setAttribute("aria-expanded", "true")
+    }
+
+    toggle.addEventListener("click", () => {
+      const isOpen = !drawer.classList.contains("hidden")
+      if (isOpen) closeMenu()
+      else openMenu()
+    })
+
+    drawer.querySelectorAll(".mobile-nav-link").forEach((link) => {
+      link.addEventListener("click", closeMenu)
+    })
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMenu()
+    })
+  }
+
+  initMobileMenu()
+  document.addEventListener("astro:page-load", initMobileMenu)
+</script>

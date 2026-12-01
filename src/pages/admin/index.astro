@@ -84,6 +84,25 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
   <!-- Dashboard Content -->
   <div id="dashboard-section" class="container-app hidden py-12 space-y-8">
+    <!-- Barra de Estado de Integraciones (Mercado Pago, Base de Datos y Correos) -->
+    <div class="card px-5 py-3.5 bg-navy text-white border-brand/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 font-display font-700 uppercase tracking-wider text-white/80">
+        <ShieldCheck class="h-4 w-4 text-brand-light" />
+        <span>Estado de Integraciones y Pagos</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="status-badge-payments" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/80">
+          💳 Mercado Pago: Cargando...
+        </span>
+        <span id="status-badge-db" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/80">
+          🗄️ DB: Cargando...
+        </span>
+        <span id="status-badge-email" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/80">
+          ✉️ Emails: Cargando...
+        </span>
+      </div>
+    </div>
+
     <!-- Tarjetas de Métricas Financieras y Arqueo de Caja -->
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <!-- 1. Recaudación Total -->
@@ -484,7 +503,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                   type="tel"
                   id="cash-buyer-phone"
                   required
-                  placeholder="Ej: 1123456789"
+                  placeholder="Ej: 2644123456"
                   class="h-10 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
                 />
                 <span class="text-[10px] text-navy/50">Para entregar comprobante oficial por WhatsApp</span>
@@ -869,12 +888,12 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     }
 
     function getAdminToken(): string | null {
-      return sessionStorage.getItem("valdivia_admin_token") || localStorage.getItem("valdivia_admin_token")
+      return sessionStorage.getItem("huazihul_admin_token") || localStorage.getItem("huazihul_admin_token")
     }
 
     function handleSessionExpired() {
-      sessionStorage.removeItem("valdivia_admin_token")
-      localStorage.removeItem("valdivia_admin_token")
+      sessionStorage.removeItem("huazihul_admin_token")
+      localStorage.removeItem("huazihul_admin_token")
       loginSec?.classList.remove("hidden")
       dashSec?.classList.add("hidden")
       logoutBtn?.classList.add("hidden")
@@ -910,7 +929,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         })
         const data = await res.json()
         if (data.success && data.token) {
-          sessionStorage.setItem("valdivia_admin_token", data.token)
+          sessionStorage.setItem("huazihul_admin_token", data.token)
           showDashboard()
         } else {
           alert(data.error || "Credenciales incorrectas")
@@ -1619,6 +1638,48 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           document.getElementById("m-available")!.textContent = String(m.availableTickets)
           const mTotal = document.getElementById("m-total-tickets")
           if (mTotal) mTotal.textContent = String(m.totalTickets)
+
+          if (data.integrations) {
+            const payBadge = document.getElementById("status-badge-payments")
+            const dbBadge = document.getElementById("status-badge-db")
+            const emailBadge = document.getElementById("status-badge-email")
+
+            if (payBadge) {
+              if (data.integrations.payments === "production") {
+                payBadge.textContent = "💳 Mercado Pago: Producción Activa"
+                payBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
+              } else if (data.integrations.payments === "sandbox") {
+                payBadge.textContent = "💳 Mercado Pago: Sandbox (Pruebas)"
+                payBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 px-3 py-1 font-700 text-sky-300"
+              } else {
+                payBadge.textContent = "💳 Mercado Pago: Modo Demo (sin token)"
+                payBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 font-700 text-amber-300"
+              }
+            }
+
+            if (dbBadge) {
+              if (data.integrations.database === "turso") {
+                dbBadge.textContent = "🗄️ Base de Datos: Turso Producción"
+                dbBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
+              } else {
+                dbBadge.textContent = "🗄️ Base de Datos: SQLite Local"
+                dbBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 font-700 text-amber-300"
+              }
+            }
+
+            if (emailBadge) {
+              if (data.integrations.email === "gmail") {
+                emailBadge.textContent = "✉️ Emails: Gmail SMTP Activo"
+                emailBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
+              } else if (data.integrations.email === "resend") {
+                emailBadge.textContent = "✉️ Emails: Resend API Activo"
+                emailBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
+              } else {
+                emailBadge.textContent = "✉️ Emails: Modo Demo (sin SMTP/API)"
+                emailBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 font-700 text-amber-300"
+              }
+            }
+          }
 
           allOrders = data.recentOrders || []
           applyFiltersAndRender()

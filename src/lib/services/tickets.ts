@@ -563,7 +563,7 @@ export async function createCashOrderAtomic(params: {
   // 2. Generar ID único de orden en efectivo
   const randSuffix = Math.floor(100000 + Math.random() * 900000)
   const orderId = `ORD-EF-${randSuffix}`
-  const finalEmail = params.buyerEmail?.trim() || "sin-correo@valdiviasorteo.com"
+  const finalEmail = params.buyerEmail?.trim() || "sin-correo@clubhuazihul.com"
   const selectedNumbersStr = targetNumbers.join(",")
 
   // 3. Batch write atómico en SQLite/Turso

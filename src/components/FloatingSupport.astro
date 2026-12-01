@@ -2,15 +2,15 @@
 import { MessageCircle } from "lucide-astro"
 ---
 
-<div class="fixed bottom-5 right-5 z-40">
+<div class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
   <a
     href="https://wa.me/5492645555555?text=Hola%20Club%20Huazihul,%20quiero%20colaborar%20comprando%20n%C3%BAmeros%20del%20Sorteo%20Solidario%20BYD%20Dolphin%20Mini"
     target="_blank"
     rel="noopener noreferrer"
     aria-label="Consultar por WhatsApp al Club Huazihul"
-    class="group flex items-center gap-2.5 rounded-full bg-brand px-4 py-3 text-white shadow-glow transition-all duration-300 hover:scale-105 hover:bg-brand-dark"
+    class="group flex h-12 w-12 sm:h-auto sm:w-auto items-center justify-center sm:gap-2.5 rounded-full bg-electric sm:px-4 sm:py-3 text-white shadow-card-hover transition-all duration-200 hover:bg-electric-dim hover:-translate-y-0.5 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2"
   >
-    <MessageCircle class="h-5 w-5" />
-    <span class="text-xs sm:text-sm font-bold">WhatsApp Club Huazihul</span>
+    <MessageCircle class="h-5 w-5 flex-none" />
+    <span class="hidden sm:inline text-sm font-semibold">Consultas WhatsApp</span>
   </a>
 </div>
