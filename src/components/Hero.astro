@@ -156,6 +156,19 @@ const earlyBird = isEarlyBirdActive()
               <ChevronRight class="h-4 w-4" />
             </span>
           </a>
+
+          <!-- Prize Supplier Strip (Valdivia Automotores) -->
+          <div class="mt-3 pt-3 border-t border-navy/[0.08] flex items-center justify-between gap-3 px-1">
+            <span class="text-[11px] sm:text-xs font-medium text-muted">
+              Premios oficiales adquiridos en <strong class="font-semibold text-navy">{raffle.prizeSupplier.name}</strong>
+            </span>
+            <img
+              src={raffle.prizeSupplier.logo}
+              alt={raffle.prizeSupplier.name}
+              class="h-7 sm:h-8 w-auto object-contain shrink-0"
+              loading="eager"
+            />
+          </div>
         </div>
 
         <!-- Calm Slate Countdown Card -->

@@ -1,6 +1,6 @@
 ---
 import { raffle } from "@/data/raffle"
-import { HeartHandshake, Hammer, ShieldAlert, ArrowRight, Quote, CheckCircle2, Instagram, ArrowLeft } from "lucide-astro"
+import { HeartHandshake, Hammer, ShieldAlert, ArrowRight, Quote, CheckCircle2, Instagram, ArrowLeft, Newspaper, ExternalLink, Calendar } from "lucide-astro"
 ---
 
 <section id="cronicas" class="py-12 sm:py-16 lg:py-20 bg-cloud">
@@ -95,28 +95,30 @@ import { HeartHandshake, Hammer, ShieldAlert, ArrowRight, Quote, CheckCircle2, I
           </h3>
 
           <p class="text-sm sm:text-base text-muted leading-relaxed">
-            El 100% de lo recaudado en el sorteo del <strong class="font-semibold text-navy">BYD Dolphin Mini GL 0km</strong> ingresa directamente al Fondo de Reconstrucción del <strong class="font-semibold text-navy">Club Huazihul</strong>, distribuido en tres etapas prioritarias de obra:
+            El 100% de lo recaudado en el <strong class="font-semibold text-navy">Bono Centenario</strong> (sorteo del <strong class="font-semibold text-navy">BYD Dolphin Mini GL 0km</strong> y dos <strong class="font-semibold text-navy">Motos Eléctricas</strong>) ingresa directamente al Fondo de Reconstrucción del <strong class="font-semibold text-navy">Club Huazihul</strong> —cuya inversión total se estima en hasta <strong class="font-semibold text-navy">$350 millones</strong>—, distribuido en tres etapas prioritarias de obra:
           </p>
 
           <div class="space-y-3.5 pt-1">
             {
               raffle.reconstructionGoals.map((goal) => (
                 <div class="rounded-xl border border-navy/[0.08] bg-cloud/70 p-4 sm:p-5">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <span class="font-display text-sm sm:text-base font-bold text-navy flex items-start gap-2">
+                  <div class="flex items-start justify-between gap-3 mb-2.5">
+                    <span class="font-display text-sm sm:text-base font-bold text-navy flex items-start gap-2 min-w-0 flex-1 leading-snug">
                       <CheckCircle2 class="h-4 w-4 text-electric flex-none mt-0.5" />
                       <span>{goal.title}</span>
                     </span>
-                    <span class="rounded-full bg-brand-soft border border-brand/20 px-2.5 py-0.5 font-display text-xs font-bold text-brand">
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-brand-soft border border-brand/20 px-2.5 py-0.5 font-display text-xs font-bold text-brand">
                       {goal.percentage}% del Fondo
                     </span>
                   </div>
-                  <div class="h-1.5 w-full rounded-full bg-navy/[0.08] overflow-hidden mb-2.5">
+                  <div class={`h-1.5 w-full rounded-full bg-navy/[0.08] overflow-hidden ${goal.description ? "mb-2.5" : ""}`}>
                     <div class="h-full rounded-full bg-brand/80" style={`width: ${goal.percentage}%`}></div>
                   </div>
-                  <p class="text-xs sm:text-sm text-muted leading-relaxed">
-                    {goal.description}
-                  </p>
+                  {goal.description && (
+                    <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                      {goal.description}
+                    </p>
+                  )}
                 </div>
               ))
             }
@@ -190,6 +192,96 @@ import { HeartHandshake, Hammer, ShieldAlert, ArrowRight, Quote, CheckCircle2, I
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Press Coverage Section (Local Media in San Juan) -->
+    <div id="en-los-medios" class="mt-12 sm:mt-16 scroll-mt-24">
+      <div class="max-w-2xl mb-8 sm:mb-10">
+        <span class="section-eyebrow">
+          <Newspaper class="h-3.5 w-3.5" />
+          Cobertura Periodística · Prensa de San Juan
+        </span>
+        <h3 class="mt-3 font-display text-2xl sm:text-3xl font-bold tracking-tight text-navy">
+          El temporal y el Bono Centenario en los medios locales
+        </h3>
+        <p class="mt-2.5 text-sm sm:text-base leading-relaxed text-muted">
+          Medios de San Juan relevaron la magnitud de los daños tras las lluvias del 26 de noviembre, las tareas preventivas en el canal lindero, las cuadrillas solidarias y el presupuesto estimado para volver a poner en pie nuestras canchas.
+        </p>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        {
+          raffle.pressCoverage.map((article) => (
+            <article class="card flex flex-col justify-between p-5 sm:p-7 transition-all duration-300 hover:shadow-card-hover hover:border-navy/15">
+              <div>
+                <!-- Meta header -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-navy/[0.08]">
+                  <div class="inline-flex items-center gap-2">
+                    <span class="rounded-full bg-brand-soft border border-brand/20 px-3 py-1 font-display text-xs font-bold text-brand">
+                      {article.source}
+                    </span>
+                    <span class="text-xs font-medium text-muted">
+                      {article.category}
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Calendar class="h-3.5 w-3.5 text-brand/80" />
+                    {article.date}
+                  </span>
+                </div>
+
+                <!-- Headline -->
+                <h4 class="mt-4 font-display text-lg sm:text-xl font-bold text-navy leading-snug">
+                  <a
+                    href={article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="transition-colors hover:text-brand"
+                  >
+                    {article.title}
+                  </a>
+                </h4>
+
+                <!-- Summary -->
+                <p class="mt-3 text-sm leading-relaxed text-muted">
+                  {article.summary}
+                </p>
+
+                <!-- Key highlights -->
+                <ul class="mt-4 space-y-2">
+                  {article.highlights.map((point) => (
+                    <li class="flex items-start gap-2 text-xs sm:text-sm text-navy/85">
+                      <CheckCircle2 class="h-4 w-4 text-brand flex-none mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <!-- Pull Quote from Article -->
+                <blockquote class="mt-4 rounded-xl border-l-4 border-brand/70 bg-cloud p-3.5 text-xs sm:text-sm italic leading-relaxed text-navy/85">
+                  <p>{article.quote}</p>
+                  <footer class="mt-1.5 not-italic text-[11px] font-semibold text-muted">
+                    — {article.quoteAuthor}
+                  </footer>
+                </blockquote>
+              </div>
+
+              <!-- Footer Link -->
+              <div class="mt-6 pt-4 border-t border-navy/[0.08]">
+                <a
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary w-full sm:w-auto text-xs sm:text-sm min-h-[44px] px-4 py-2.5"
+                >
+                  Leer nota completa en {article.source}
+                  <ExternalLink class="h-4 w-4 text-brand" />
+                </a>
+              </div>
+            </article>
+          ))
+        }
       </div>
     </div>
   </div>

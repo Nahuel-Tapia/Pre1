@@ -26,7 +26,26 @@ export interface FloodChronicle {
 export interface ReconstructionItem {
   title: string
   percentage: number
-  description: string
+  description?: string
+}
+
+export interface ImpactHighlight {
+  value: string
+  label: string
+  detail: string
+}
+
+export interface PressArticle {
+  id: string
+  source: string
+  category: string
+  date: string
+  title: string
+  summary: string
+  quote: string
+  quoteAuthor: string
+  highlights: string[]
+  url: string
 }
 
 export const raffle = {
@@ -58,6 +77,10 @@ export const raffle = {
   heroImage: "/portada.webp",
   ogImage: "/portada.png",
   interiorImage: "/premio-interior.webp",
+  prizeSupplier: {
+    name: "Valdivia Automotores",
+    logo: "/valdivia-automotores.png",
+  },
   prizeSpecs: [
     { label: "Motor", value: "Eléctrico 87cv" },
     { label: "Autonomía", value: "Hasta 280km" },
@@ -144,7 +167,7 @@ export const raffle = {
       title: "Toneladas de barro, riego destruido y el club en pausa",
       quote: "“El agua bajó, pero dejó una capa compacta de sedimento que inutilizó el césped, las bombas y los cercos perimetrales.”",
       story:
-        "Al retirarse el caudal, quedó al descubierto la verdadera dimensión de los daños: bombas de riego quemadas, tableros eléctricos afectados, alambrados caídos y toneladas de barro arcilloso sobre el campo de juego. Las divisiones infantiles y juveniles se quedaron temporalmente sin su segundo hogar.",
+        "Al retirarse el caudal, quedó al descubierto la verdadera dimensión de los daños: base y carpeta de césped sintético de cancha de hockey totalmente afectadas y canchas de rugby devastadas, todo producto de toneladas de barro arcilloso en sus superficies; cercos y cimientos perimetrales destruidos, caminos perimetrales socavados, instalaciones eléctricas afectadas. Las divisiones infantiles y juveniles de hockey y rugby quedaron temporalmente sin su segundo hogar.",
       author: "Equipo de Infraestructura y Mantenimiento · El Cacique",
       impactMetric: "Bombas de riego, luminarias y más de 14.000 m² de suelo afectados",
       image: "/huazihul/inundacion-cancha.jpg",
@@ -174,21 +197,82 @@ export const raffle = {
   ] as FloodChronicle[],
   reconstructionGoals: [
     {
-      title: "Movimiento de Suelo, Nivelación y Resiembra de Canchas",
-      percentage: 45,
-      description: "Extracción mecánica de sedimento, aireado profundo, nivelación y sembrado de césped deportivo en canchas afectadas.",
+      title: "Adquisición de carpeta de césped sintético de hockey, movimiento de suelo, nivelación, compactación y resiembra de canchas",
+      percentage: 50,
+      description:
+        "Compra de nueva cancha de hockey de césped sintético, preparación de base y compactación, extracción mecánica de sedimentos, aireado profundo, nivelación y sembrado de césped deportivo en canchas afectadas.",
     },
     {
-      title: "Nuevo Sistema de Riego, Bombas y Drenaje Pluvial",
-      percentage: 35,
-      description: "Reemplazo de bombas sumergibles dañadas por la inundación y obras de contención/desagüe para prevenir futuros anegamientos.",
+      title: "Realización de drenajes pluviales, defensas contra el agua y canalización de agua, movimiento de suelo de canchas y resembrado",
+      percentage: 30,
     },
     {
-      title: "Cercos Perimetrales, Luminarias e Infraestructura para Infantiles",
+      title: "Cercos perimetrales, luminarias, infraestructura y equipamiento para infantiles",
       percentage: 20,
-      description: "Reposición de alambrados, tableros eléctricos seguros y equipamiento deportivo para las divisiones formativas de Rugby y Hockey.",
+      description:
+        "Reposición y colocación de cierre perimetral de canchas, alambrados, tableros eléctricos seguros, luminarias, tribunas y elementos de entrenamiento para divisiones infantiles.",
     },
   ] as ReconstructionItem[],
+  impactHighlights: [
+    {
+      value: "Hasta $350 M",
+      label: "Presupuesto estimado",
+      detail: "Inversión total proyectada para recuperar las canchas e instalaciones afectadas.",
+    },
+    {
+      value: "~USD 130.000",
+      label: "Nuevo sintético de hockey",
+      detail: "Cerca de $194 millones solo para reemplazar la carpeta sintética irrecuperable.",
+    },
+    {
+      value: "26 Nov 2026",
+      label: "Temporal en San Juan",
+      detail: "Lluvias bajo alerta naranja anegaron la cancha 3 de rugby y el sintético de hockey.",
+    },
+    {
+      value: "Bono Centenario",
+      label: "Rumbo a los 100 años",
+      detail: "2.000 números solidarios para cubrir gran parte de la reconstrucción rumbo a 2027.",
+    },
+  ] as ImpactHighlight[],
+  pressCoverage: [
+    {
+      id: "prensa-0264noticias",
+      source: "0264Noticias",
+      category: "Interés General · San Juan",
+      date: "1 de diciembre de 2026",
+      title: "Huazihul estima que necesita hasta 350 millones de pesos para recuperar las canchas afectadas por el temporal",
+      summary:
+        "El presidente del club, José Yanzón, detalló que la carpeta de césped sintético de hockey no se puede recuperar y requiere una inversión cercana a USD 130.000 (unos $194 millones). Sumando la aireación de suelos, resembrado de las canchas de rugby y nuevas defensas en el canal para evitar futuras crecientes, el presupuesto total trepa hasta los $350 millones, a financiarse principalmente con el Bono Centenario.",
+      quote:
+        "“Lamentablemente el sintético no se recupera, tenemos que comprar nuevo sintético para la cancha de hockey, que cuesta alrededor de 130.000 dólares. Con el Bono Centenario creemos que podremos cubrir gran parte del presupuesto.”",
+      quoteAuthor: "José Yanzón · Presidente de Club Huazihul",
+      highlights: [
+        "Presupuesto estimado de hasta $350 millones",
+        "Nueva carpeta sintética de hockey: ~USD 130.000 ($194 M)",
+        "Nuevos bordos y defensas tras el desborde del canal",
+      ],
+      url: "https://www.0264noticias.com.ar/noticias/2026/12/01/119166-huazihul-estima-que-necesita-hasta-350000-millones-para-recuperar-las-canchas-afectadas-por-el-temporal",
+    },
+    {
+      id: "prensa-diario-de-cuyo",
+      source: "Diario de Cuyo",
+      category: "Pasión Deportiva · San Juan",
+      date: "27 de noviembre de 2026",
+      title: "El temporal golpeó fuerte al Club Huazihul e inundó sus canchas: el pedido solidario de la institución",
+      summary:
+        "Las intensas precipitaciones del jueves 26 de noviembre afectaron de lleno la infraestructura deportiva del club, siendo la cancha 3 de rugby y el campo de hockey sintético los sectores más perjudicados. Mediante un comunicado oficial, la dirigencia convocó a socios, familias y amigos a sumarse a las jornadas de limpieza y reconstrucción bajo el lema «Juntos vamos a salir adelante».",
+      quote:
+        "“Sabemos que no es un momento fácil, pero Huazihul tiene casi 100 años de historia y una gran familia que siempre estuvo presente en los momentos difíciles.”",
+      quoteAuthor: "Comunicado oficial · Club Huazihul",
+      highlights: [
+        "Temporal del jueves 26 de noviembre de 2026",
+        "Cancha 3 de rugby y sintético de hockey, los sectores más afectados",
+        "Cuadrillas solidarias de socios, jugadores y familias",
+      ],
+      url: "https://www.diariodecuyo.com.ar/pasion-deportiva/el-temporal-golpeo-fuerte-al-club-huazihul-e-inundo-sus-canchas-el-pedido-solidario-la-institucion-n6589767",
+    },
+  ] as PressArticle[],
 }
 
 export function getScheduledTicketPrice(nowMs = Date.now()): number {

@@ -61,6 +61,24 @@ const motoIcons = [Zap, Battery, Gauge, Tv, Bluetooth, Award]
             })
           }
         </dl>
+
+        <!-- Valdivia Automotores Attribution -->
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy/[0.08] bg-white px-4 py-3 shadow-soft">
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              Premio adquirido en
+            </span>
+            <span class="block font-display text-xs sm:text-sm font-bold text-navy">
+              {raffle.prizeSupplier.name} · Unidad 0km oficial
+            </span>
+          </div>
+          <img
+            src={raffle.prizeSupplier.logo}
+            alt={raffle.prizeSupplier.name}
+            class="h-9 sm:h-10 w-auto object-contain shrink-0"
+            loading="lazy"
+          />
+        </div>
       </div>
 
       <div class="order-1 lg:order-2">
@@ -127,6 +145,26 @@ const motoIcons = [Zap, Battery, Gauge, Tv, Bluetooth, Award]
             })
           }
         </dl>
+
+        <!-- Valdivia Automotores Attribution -->
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3">
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">
+              Premios adquiridos en
+            </span>
+            <span class="block font-display text-xs sm:text-sm font-bold text-white">
+              {raffle.prizeSupplier.name} · 2º y 3º Premio oficial
+            </span>
+          </div>
+          <div class="rounded-lg bg-white px-3 py-1.5 shadow-soft shrink-0">
+            <img
+              src={raffle.prizeSupplier.logo}
+              alt={raffle.prizeSupplier.name}
+              class="h-8 sm:h-9 w-auto object-contain"
+              loading="lazy"
+            />
+          </div>
+        </div>
       </div>
 
       <!-- Right Column: Moto Image -->

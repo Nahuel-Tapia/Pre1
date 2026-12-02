@@ -2,13 +2,13 @@
 import Layout from "@/layouts/Layout.astro"
 import CronicasInundacion from "@/components/CronicasInundacion.astro"
 import FloatingSupport from "@/components/FloatingSupport.astro"
-import { ArrowLeft, Droplets, HeartHandshake, Ticket } from "lucide-astro"
+import { ArrowLeft, Droplets, HeartHandshake, Newspaper, Ticket } from "lucide-astro"
 import { raffle } from "@/data/raffle"
 ---
 
 <Layout
   title="La Inundación y Nuestra Causa | Club Huazihul"
-  description="Conocé en detalle qué ocurrió con las inundaciones en el predio del Club Huazihul y cómo se destina el 100% de lo recaudado en el sorteo solidario a la reconstrucción."
+  description="Conocé en detalle qué ocurrió con las inundaciones del 26 de noviembre en el predio del Club Huazihul, la cobertura en medios locales y cómo se destina el 100% del Bono Centenario a la reconstrucción."
 >
   <!-- Editorial Page Header -->
   <section class="relative overflow-hidden border-b border-navy/[0.08] bg-white pt-8 pb-12 sm:pt-12 sm:pb-16">
@@ -35,10 +35,10 @@ import { raffle } from "@/data/raffle"
         </h1>
 
         <p class="mt-4 text-base sm:text-lg leading-relaxed text-muted text-pretty">
-          Las fuertes lluvias e inundaciones golpearon de lleno el predio del <strong class="font-semibold text-navy">{raffle.fullClubName}</strong>. En este espacio compartimos la crónica real de los daños, el trabajo de nuestra comunidad y el detalle transparente de cómo se invierte cada bono contribución.
+          El temporal del <strong class="font-semibold text-navy">jueves 26 de noviembre</strong> golpeó de lleno el predio del <strong class="font-semibold text-navy">{raffle.fullClubName}</strong>, dejando severos daños en las canchas de rugby y hockey con una recuperación estimada en hasta <strong class="font-semibold text-navy">$350 millones</strong>. Aquí compartimos la crónica real, el destino transparente de cada bono contribución y la cobertura en la prensa de San Juan.
         </p>
 
-        <div class="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="mt-7 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
           <a href="/participar" class="btn-primary w-full sm:w-auto">
             <Ticket class="h-4 w-4" />
             Colaborar con un Bono
@@ -47,7 +47,30 @@ import { raffle } from "@/data/raffle"
             <HeartHandshake class="h-4 w-4 text-brand" />
             Ver destino de los fondos
           </a>
+          <a href="#en-los-medios" class="btn-secondary w-full sm:w-auto">
+            <Newspaper class="h-4 w-4 text-brand" />
+            Notas en medios
+          </a>
         </div>
+      </div>
+
+      <!-- Verified Key Figures from Press Coverage -->
+      <div class="mt-10 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          raffle.impactHighlights.map((stat) => (
+            <div class="rounded-2xl border border-navy/[0.08] bg-cloud/85 p-4 sm:p-5 shadow-soft">
+              <p class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-brand">
+                {stat.value}
+              </p>
+              <p class="mt-1 font-display text-xs sm:text-sm font-bold text-navy">
+                {stat.label}
+              </p>
+              <p class="mt-1.5 text-xs leading-relaxed text-muted">
+                {stat.detail}
+              </p>
+            </div>
+          ))
+        }
       </div>
     </div>
   </section>
