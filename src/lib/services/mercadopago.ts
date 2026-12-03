@@ -22,13 +22,20 @@ export function getWebhookSecret(): string {
   return (getEnv("MERCADOPAGO_WEBHOOK_SECRET") || "").trim()
 }
 
+export function isSandboxMode(): boolean {
+  const explicitMode = (getEnv("MERCADOPAGO_MODE") || "").trim().toLowerCase()
+  if (explicitMode === "sandbox" || explicitMode === "test") return true
+  if (explicitMode === "production" || explicitMode === "prod") return false
+  return getAccessToken().startsWith("TEST-")
+}
+
 export function getPaymentGatewayMode(): {
   mode: "production" | "sandbox" | "demo"
   configured: boolean
 } {
   const token = getAccessToken()
   if (!token) return { mode: "demo", configured: false }
-  if (token.startsWith("TEST-")) return { mode: "sandbox", configured: true }
+  if (isSandboxMode()) return { mode: "sandbox", configured: true }
   return { mode: "production", configured: true }
 }
 
@@ -229,7 +236,7 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   console.log("📤 Enviando preferencia a la API de Mercado Pago...")
   const response = await preference.create({ body: preferenceBody })
 
-  const isTestToken = token.startsWith("TEST-")
+  const isTestToken = isSandboxMode()
   const initPoint = isTestToken
     ? (response.sandbox_init_point || response.init_point)
     : (response.init_point || response.sandbox_init_point)
