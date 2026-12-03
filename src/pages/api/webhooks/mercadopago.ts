@@ -1,6 +1,9 @@
 import type { APIRoute } from "astro"
-import type { MercadoPagoPaymentStatus } from "@/lib/services/mercadopago"
-import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
+import {
+  getMercadoPagoPaymentStatus,
+  getAccessToken,
+  verifyMercadoPagoWebhookSignature,
+} from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 
 export const prerender = false
@@ -21,29 +24,21 @@ async function readJsonBody(request: Request): Promise<Record<string, unknown>> 
   }
 }
 
-function getPaymentStatusFromBody(
-  body: Record<string, unknown>,
-  fallbackPaymentId?: string
-): MercadoPagoPaymentStatus {
-  const data = getObject(body.data)
-  const payment = getObject(body.payment)
-
-  return {
-    id: getString(data.id) || getString(payment.id) || getString(body.id) || fallbackPaymentId,
-    orderId:
-      getString(body.orderId) ||
-      getString(body.external_reference) ||
-      getString(data.external_reference) ||
-      getString(payment.external_reference),
-    status: getString(body.status) || getString(data.status) || getString(payment.status),
-  }
-}
-
 export const POST: APIRoute = async ({ request }) => {
   try {
+    const token = getAccessToken()
+    if (!token) {
+      console.warn("📡 Webhook rechazado: MERCADOPAGO_ACCESS_TOKEN no está configurado.")
+      return new Response(JSON.stringify({ error: "Mercado Pago no está configurado." }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
     const urlParams = new URL(request.url).searchParams
     const body = await readJsonBody(request)
-    
+    const dataObj = getObject(body.data)
+
     // Solo procesamos webhooks de tipo 'payment'
     const type = urlParams.get("type") || urlParams.get("topic") || getString(body.type) || getString(body.topic)
     if (type && type !== "payment") {
@@ -54,21 +49,42 @@ export const POST: APIRoute = async ({ request }) => {
       })
     }
 
-    const paymentId = urlParams.get("data.id") || urlParams.get("id") || undefined
+    const queryDataId = urlParams.get("data.id") || urlParams.get("id") || undefined
+    const targetPaymentId = queryDataId || getString(dataObj.id) || getString(body.id)
 
-    const token = getAccessToken()
-    let payment: MercadoPagoPaymentStatus = getPaymentStatusFromBody(body, paymentId)
-
-    const targetPaymentId = payment.id || paymentId
-    if (targetPaymentId && token) {
-      const fetchedPayment = await getMercadoPagoPaymentStatus(targetPaymentId)
-      if (fetchedPayment.orderId) payment.orderId = fetchedPayment.orderId
-      if (fetchedPayment.status) payment.status = fetchedPayment.status
+    // Verificar firma HMAC-SHA256 de Mercado Pago si MERCADOPAGO_WEBHOOK_SECRET está configurado
+    const signatureCheck = verifyMercadoPagoWebhookSignature(request, queryDataId || targetPaymentId)
+    if (!signatureCheck.valid) {
+      console.warn(`🛡️ Webhook rechazado por firma inválida: ${signatureCheck.reason}`)
+      return new Response(JSON.stringify({ error: "Firma de webhook inválida." }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      })
     }
 
-    console.log(`📡 Webhook recibido -> Payment #${payment.id || "N/A"} - Orden #${payment.orderId || "N/A"} - Estado: ${payment.status || "N/A"}`)
+    if (!targetPaymentId) {
+      console.warn("📡 Webhook ignorado: falta payment id.")
+      return new Response(JSON.stringify({ received: true, ignored: true, reason: "missing_payment_id" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
 
-    const processed = await processMercadoPagoPaymentStatus(payment)
+    // Jamás confiar en status/orderId del body entrante: consultar siempre la fuente autoritativa (API de Mercado Pago)
+    const fetchedPayment = await getMercadoPagoPaymentStatus(targetPaymentId)
+    if (!fetchedPayment.status || !fetchedPayment.orderId) {
+      console.warn(`📡 No se pudo verificar el pago #${targetPaymentId} contra la API de Mercado Pago.`)
+      return new Response(
+        JSON.stringify({ error: "No se pudo consultar el pago en Mercado Pago." }),
+        { status: 502, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
+    console.log(
+      `📡 Webhook verificado -> Payment #${fetchedPayment.id || targetPaymentId} - Orden #${fetchedPayment.orderId} - Estado: ${fetchedPayment.status} - Monto: $${fetchedPayment.transactionAmount ?? "N/A"}`
+    )
+
+    const processed = await processMercadoPagoPaymentStatus(fetchedPayment)
 
     return new Response(JSON.stringify({ received: true, processed }), {
       status: 200,

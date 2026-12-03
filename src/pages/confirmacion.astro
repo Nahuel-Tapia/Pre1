@@ -3,7 +3,7 @@ import Layout from "@/layouts/Layout.astro"
 import { raffle } from "@/data/raffle"
 import { CheckCircle2, Mail, Home, Ticket, Printer, Share2 } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
-import { approveOrderAndTickets, rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
+import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
 import { db, initDB } from "@/lib/db"
 
@@ -12,9 +12,8 @@ export const prerender = false
 const rawDrawDate = await getDrawDate()
 const drawDate = formatDrawDateDisplay(rawDrawDate)
 
-// Auto-aprobación estricta en DB SOLO SI el pago fue aprobado por Mercado Pago
+// Verificación estricta contra la API de Mercado Pago (jamás aprobar por query params sin validar pago real)
 const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
-const status = Astro.url.searchParams.get("status") || Astro.url.searchParams.get("collection_status")
 const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
 
 let resolvedOrderId = orderIdParam || ""
@@ -25,40 +24,38 @@ if (paymentId && token) {
     const payment = await getMercadoPagoPaymentStatus(paymentId)
     const targetOrder = payment.orderId || orderIdParam
     if (targetOrder) resolvedOrderId = targetOrder
-    if (targetOrder && (payment.status === "approved" || status === "approved")) {
-      const res = await approveOrderAndTickets(targetOrder, paymentId, { ignoreExpiration: true })
-      if (!res.success) {
-        return Astro.redirect(`/pago-rechazado?orderId=${targetOrder}&reason=${res.expired ? "expired" : "failed"}`)
-      }
-    } else if (
-      targetOrder &&
-      (payment.status === "rejected" || payment.status === "cancelled" || status === "rejected" || status === "failure")
-    ) {
-      await rejectOrderAndReleaseTickets(targetOrder, paymentId)
-      return Astro.redirect(`/pago-rechazado?orderId=${targetOrder}`)
+
+    const result = await processMercadoPagoPaymentStatus(payment)
+    if (result === "rejected" && targetOrder) {
+      return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(targetOrder)}&payment_id=${encodeURIComponent(paymentId)}`)
+    }
+    if (result === "pending" && targetOrder) {
+      return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(targetOrder)}&payment_id=${encodeURIComponent(paymentId)}`)
     }
   } catch (error) {
     console.error("Error consultando API de Mercado Pago en confirmación:", error)
   }
-} else if (orderIdParam && status === "approved") {
-  try {
-    const res = await approveOrderAndTickets(orderIdParam, paymentId || undefined, { ignoreExpiration: true })
-    if (!res.success) {
-      return Astro.redirect(`/pago-rechazado?orderId=${orderIdParam}&reason=${res.expired ? "expired" : "failed"}`)
-    }
-  } catch (error) {
-    console.error("Error aprobando orden al retornar de MP:", error)
-  }
-} else if (orderIdParam && (status === "rejected" || status === "failure")) {
-  try {
-    await rejectOrderAndReleaseTickets(orderIdParam, paymentId || undefined)
-    return Astro.redirect(`/pago-rechazado?orderId=${orderIdParam}`)
-  } catch (error) {
-    console.error("Error rechazando orden al retornar de MP:", error)
-  }
 }
 
-// Cargar datos reales de la orden desde DB (funciona incluso sin localStorage / otro navegador)
+function parseSelectedNumbers(raw: unknown): string[] {
+  if (!raw) return []
+  const str = String(raw).trim()
+  if (!str) return []
+  if (str.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(str)
+      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean)
+    } catch {
+      // fallback a coma
+    }
+  }
+  return str
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+// Cargar datos reales de la orden desde DB y exigir estado 'approved' para mostrar el comprobante aprobado
 let serverOrder: {
   id: string
   buyerName: string
@@ -70,29 +67,36 @@ if (resolvedOrderId) {
   try {
     await initDB()
     const orderRes = await db.execute({
-      sql: "SELECT id, buyer_name, buyer_email, selected_numbers FROM orders WHERE id = ? LIMIT 1",
+      sql: "SELECT id, buyer_name, buyer_email, status, selected_numbers FROM orders WHERE id = ? LIMIT 1",
       args: [resolvedOrderId],
     })
     if (orderRes.rows.length > 0) {
       const row = orderRes.rows[0]
-      const ticketsRes = await db.execute({
-        sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
-        args: [resolvedOrderId],
-      })
-      let tickets = ticketsRes.rows.map((r) => String(r.number))
-      if (tickets.length === 0 && row.selected_numbers) {
-        try {
-          const parsed = JSON.parse(String(row.selected_numbers))
-          if (Array.isArray(parsed)) tickets = parsed.map(String)
-        } catch {
-          // ignore
-        }
+      const dbStatus = String(row.status || "")
+
+      if (dbStatus === "pending") {
+        return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(resolvedOrderId)}`)
       }
-      serverOrder = {
-        id: String(row.id),
-        buyerName: String(row.buyer_name || "-"),
-        buyerEmail: String(row.buyer_email || "-"),
-        tickets,
+      if (dbStatus === "rejected" || dbStatus === "expired" || dbStatus === "refunded") {
+        const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""
+        return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}${reasonParam}`)
+      }
+
+      if (dbStatus === "approved") {
+        const ticketsRes = await db.execute({
+          sql: "SELECT number FROM tickets WHERE order_id = ? AND status = 'paid' ORDER BY CAST(number AS INTEGER) ASC",
+          args: [resolvedOrderId],
+        })
+        let tickets = ticketsRes.rows.map((r) => String(r.number))
+        if (tickets.length === 0) {
+          tickets = parseSelectedNumbers(row.selected_numbers)
+        }
+        serverOrder = {
+          id: String(row.id),
+          buyerName: String(row.buyer_name || "-"),
+          buyerEmail: String(row.buyer_email || "-"),
+          tickets,
+        }
       }
     }
   } catch (error) {
@@ -225,48 +229,16 @@ const shareText = encodeURIComponent(
 </Layout>
 
 <script>
-  import { readCart, clearCart } from "@/lib/cart"
+  import { clearCart } from "@/lib/cart"
 
   function init() {
     const contentEl = document.getElementById("confirmation-content")
     const serverOrderId = contentEl?.getAttribute("data-server-order") || ""
-    const cart = readCart()
-    const urlParams = new URLSearchParams(window.location.search)
-    const urlOrderId = urlParams.get("external_reference") || urlParams.get("orderId")
 
-    const orderId = serverOrderId || urlOrderId || cart?.orderId
-
-    if (!orderId) {
+    if (!serverOrderId) {
       contentEl?.classList.add("hidden")
       document.getElementById("no-order")?.classList.remove("hidden")
       return
-    }
-
-    // Solo rellenar desde localStorage si el servidor no lo hidrató ya
-    if (!serverOrderId) {
-      const titleEl = document.getElementById("order-id-title")
-      const buyerNameEl = document.getElementById("buyer-name")
-      const buyerEmailEl = document.getElementById("buyer-email")
-      const gridEl = document.getElementById("tickets-grid")
-
-      if (titleEl) titleEl.textContent = `Orden #${orderId}`
-
-      if (cart?.buyer) {
-        if (buyerNameEl) buyerNameEl.textContent = cart.buyer.name
-        if (buyerEmailEl) buyerEmailEl.textContent = cart.buyer.email
-      }
-
-      if (cart?.ticketsList && Array.isArray(cart.ticketsList) && gridEl) {
-        gridEl.innerHTML = cart.ticketsList
-          .map(
-            (num: string) => `
-          <span class="rounded-xl bg-navy text-white px-3.5 py-1.5 font-display text-sm font-bold tabular-nums shadow-soft">
-            #${num}
-          </span>
-        `
-          )
-          .join("")
-      }
     }
 
     document.getElementById("btn-print-receipt")?.addEventListener("click", () => {

@@ -1,29 +1,56 @@
 ---
 import Layout from "@/layouts/Layout.astro"
 import { Clock, Home, Ticket } from "lucide-astro"
-import { getMercadoPagoPaymentStatus } from "@/lib/services/mercadopago"
+import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
+import { db, initDB } from "@/lib/db"
 
 export const prerender = false
 
-const paymentId = Astro.url.searchParams.get("payment_id")
-let processed: "approved" | "rejected" | "ignored" = "ignored"
+const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
+const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
+const token = getAccessToken()
 
-if (paymentId && process.env.MERCADOPAGO_ACCESS_TOKEN) {
+let resolvedOrderId = orderIdParam || ""
+let processed: "approved" | "rejected" | "pending" | "ignored" = "ignored"
+
+if (paymentId && token) {
   try {
     const payment = await getMercadoPagoPaymentStatus(paymentId)
+    if (payment.orderId) resolvedOrderId = payment.orderId
     processed = await processMercadoPagoPaymentStatus(payment)
   } catch (error) {
     console.error("Error sincronizando retorno pendiente de Mercado Pago:", error)
   }
 }
 
-if (processed === "approved") {
-  return Astro.redirect("/confirmacion")
+if (processed === "approved" && resolvedOrderId) {
+  return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(resolvedOrderId)}`)
 }
 
-if (processed === "rejected") {
-  return Astro.redirect("/pago-rechazado")
+if (processed === "rejected" && resolvedOrderId) {
+  return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}`)
+}
+
+// Verificar si el webhook ya actualizó el estado de la orden en DB mientras redirigía
+if (resolvedOrderId) {
+  try {
+    await initDB()
+    const orderRes = await db.execute({
+      sql: "SELECT status FROM orders WHERE id = ? LIMIT 1",
+      args: [resolvedOrderId],
+    })
+    const dbStatus = orderRes.rows[0]?.status ? String(orderRes.rows[0].status) : ""
+    if (dbStatus === "approved") {
+      return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(resolvedOrderId)}`)
+    }
+    if (dbStatus === "rejected" || dbStatus === "expired") {
+      const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""
+      return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}${reasonParam}`)
+    }
+  } catch (error) {
+    console.error("Error consultando estado de orden en pago-pendiente:", error)
+  }
 }
 ---
 

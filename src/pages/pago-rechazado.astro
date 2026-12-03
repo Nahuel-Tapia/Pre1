@@ -2,6 +2,7 @@
 import Layout from "@/layouts/Layout.astro"
 import { XCircle, Clock, Home, RefreshCw } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
+import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
 
 export const prerender = false
@@ -11,25 +12,24 @@ const orderId = Astro.url.searchParams.get("external_reference") || Astro.url.se
 const reason = Astro.url.searchParams.get("reason")
 const isExpired = reason === "expired"
 
-let processed = false
-
 const token = getAccessToken()
 
 if (paymentId && token) {
   try {
     const payment = await getMercadoPagoPaymentStatus(paymentId)
-    const targetOrder = payment.orderId || orderId
-    if (targetOrder) {
-      processed = await rejectOrderAndReleaseTickets(targetOrder, paymentId)
+    const result = await processMercadoPagoPaymentStatus(payment)
+    if (result === "approved" && (payment.orderId || orderId)) {
+      return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(payment.orderId || orderId || "")}`)
     }
   } catch (error) {
     console.error("Error sincronizando retorno rechazado de Mercado Pago:", error)
   }
-} else if (orderId) {
+} else if (!token && orderId) {
+  // En modo demo sin MP configurado, liberar la reserva al caer en pago-rechazado
   try {
-    processed = await rejectOrderAndReleaseTickets(orderId, paymentId || undefined)
+    await rejectOrderAndReleaseTickets(orderId, paymentId || undefined)
   } catch (error) {
-    console.error("Error al liberar reserva en pago-rechazado:", error)
+    console.error("Error al liberar reserva en pago-rechazado (demo):", error)
   }
 }
 ---

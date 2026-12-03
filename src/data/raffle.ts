@@ -9,6 +9,8 @@ export interface CarColor {
   hex: string
   glowRgba: string
   image: string
+  framesBasePath: string
+  frameCount: number
   video?: string | null
 }
 
@@ -77,6 +79,7 @@ export const raffle = {
   heroImage: "/portada.webp",
   ogImage: "/portada.png",
   interiorImage: "/premio-interior.webp",
+  interiorSideImage: "/premio-interior-lateral.webp",
   prizeSupplier: {
     name: "Valdivia Automotores",
     logo: "/valdivia-automotores.png",
@@ -121,7 +124,9 @@ export const raffle = {
       name: "Verde Lima",
       hex: "#C8D626",
       glowRgba: "rgba(200, 214, 38, 0.16)",
-      image: "/cars/dolphin-green.webp",
+      image: "/cars/360/green/00.webp",
+      framesBasePath: "/cars/360/green",
+      frameCount: 48,
       video: "/videos/360_verde.mp4",
     },
     {
@@ -129,7 +134,9 @@ export const raffle = {
       name: "Blanco Perla",
       hex: "#F5F0E8",
       glowRgba: "rgba(245, 240, 232, 0.25)",
-      image: "/cars/dolphin-white.webp",
+      image: "/cars/360/white/00.webp",
+      framesBasePath: "/cars/360/white",
+      frameCount: 48,
       video: "/videos/360_blanco.mp4",
     },
     {
@@ -137,7 +144,9 @@ export const raffle = {
       name: "Negro Azabache",
       hex: "#1A1A1A",
       glowRgba: "rgba(30, 37, 50, 0.14)",
-      image: "/cars/dolphin-black.webp",
+      image: "/cars/360/black/00.webp",
+      framesBasePath: "/cars/360/black",
+      frameCount: 48,
       video: "/videos/360_negro.mp4",
     },
     {
@@ -145,7 +154,9 @@ export const raffle = {
       name: "Celeste Cielo",
       hex: "#A3C4E0",
       glowRgba: "rgba(130, 175, 212, 0.20)",
-      image: "/cars/dolphin-blue.webp",
+      image: "/cars/360/blue/00.webp",
+      framesBasePath: "/cars/360/blue",
+      frameCount: 48,
       video: "/videos/360_celeste.mp4",
     },
   ] as CarColor[],

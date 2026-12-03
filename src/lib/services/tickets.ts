@@ -449,7 +449,11 @@ export async function approveOrderAndTickets(
 }
 
 /** Rechazar orden y liberar números */
-export async function rejectOrderAndReleaseTickets(orderId: string, mpPaymentId?: string): Promise<boolean> {
+export async function rejectOrderAndReleaseTickets(
+  orderId: string,
+  mpPaymentId?: string,
+  options?: { silent?: boolean }
+): Promise<boolean> {
   await initDB()
   const now = Date.now()
 
@@ -483,7 +487,7 @@ export async function rejectOrderAndReleaseTickets(orderId: string, mpPaymentId?
     "write"
   )
 
-  if (currentStatus === "pending") {
+  if (currentStatus === "pending" && !options?.silent) {
     await sendPaymentRejectedEmail({
       buyerName: String(orderData.buyer_name),
       buyerEmail: String(orderData.buyer_email),

@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro"
 import { raffle } from "@/data/raffle"
 import { db, initDB } from "@/lib/db"
-import { createOrderWithTicketsAtomic } from "@/lib/services/tickets"
+import { createOrderWithTicketsAtomic, rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
 import { createMPPreference } from "@/lib/services/mercadopago"
 import { getTicketPrice, getDrawDate } from "@/lib/services/settings"
 
@@ -98,18 +98,31 @@ export const POST: APIRoute = async ({ request }) => {
     const proto = request.headers.get("x-forwarded-proto") || (isLocalHost ? "http" : "https")
     const baseUrl = `${proto}://${host}`
 
-    // Crear Preferencia oficial de Mercado Pago
-    const mpRes = await createMPPreference({
-      orderId,
-      ticketCount: count,
-      unitPrice: ticketUnitPrice,
-      totalAmount: expectedAmount,
-      buyerName: nameStr,
-      buyerEmail: emailStr,
-      buyerDni: dniStr,
-      buyerPhone: phoneStr,
-      baseUrl,
-    })
+    // Crear Preferencia oficial de Mercado Pago (si falla en producción, liberar reserva y devolver error real)
+    let mpRes: { initPoint: string; preferenceId?: string; isDemo: boolean }
+    try {
+      mpRes = await createMPPreference({
+        orderId,
+        ticketCount: count,
+        unitPrice: ticketUnitPrice,
+        totalAmount: expectedAmount,
+        buyerName: nameStr,
+        buyerEmail: emailStr,
+        buyerDni: dniStr,
+        buyerPhone: phoneStr,
+        baseUrl,
+      })
+    } catch (mpError: any) {
+      console.error(`❌ Error creando preferencia en Mercado Pago para orden ${orderId}:`, mpError?.message || mpError)
+      await rejectOrderAndReleaseTickets(orderId, "MP-PREFERENCE-ERROR", { silent: true })
+      return new Response(
+        JSON.stringify({
+          error:
+            "No pudimos iniciar el pago con Mercado Pago en este momento. Tus números fueron liberados; intentá nuevamente en unos segundos.",
+        }),
+        { status: 502, headers: { "Content-Type": "application/json" } }
+      )
+    }
 
     return new Response(
       JSON.stringify({

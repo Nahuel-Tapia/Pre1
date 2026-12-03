@@ -1,11 +1,25 @@
 import crypto from "node:crypto"
 
-const SECRET_KEY = process.env.ADMIN_JWT_SECRET || process.env.RESEND_API_KEY || "huazihul-sorteo-sec-key-2026-v1"
+function getEnv(key: string): string | undefined {
+  try {
+    const metaVal = (import.meta as any).env?.[key]
+    if (metaVal) return String(metaVal)
+  } catch { /* ignorar */ }
+
+  if (typeof process !== "undefined" && process.env?.[key]) {
+    return process.env[key]
+  }
+  return undefined
+}
+
+function getSecretKey(): string {
+  return getEnv("ADMIN_JWT_SECRET") || getEnv("RESEND_API_KEY") || "huazihul-sorteo-sec-key-2026-v1"
+}
 
 export function generateAdminSessionToken(adminId: string, email: string): string {
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000 // 24 Horas de validez
   const payloadStr = `${adminId}:${email}:${expiresAt}`
-  const signature = crypto.createHmac("sha256", SECRET_KEY).update(payloadStr).digest("hex")
+  const signature = crypto.createHmac("sha256", getSecretKey()).update(payloadStr).digest("hex")
   const token = Buffer.from(`${payloadStr}:${signature}`).toString("base64url")
   return token
 }
@@ -25,9 +39,12 @@ export function isValidAdminToken(token: string | null | undefined): boolean {
     }
 
     const payloadStr = `${adminId}:${email}:${expiresAtStr}`
-    const expectedSignature = crypto.createHmac("sha256", SECRET_KEY).update(payloadStr).digest("hex")
+    const expectedSignature = crypto.createHmac("sha256", getSecretKey()).update(payloadStr).digest("hex")
 
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
+    const sigBuf = Buffer.from(signature)
+    const expBuf = Buffer.from(expectedSignature)
+    if (sigBuf.length !== expBuf.length) return false
+    return crypto.timingSafeEqual(sigBuf, expBuf)
   } catch {
     return false
   }

@@ -13,67 +13,83 @@ import {
   ZoomOut,
   Car,
   Armchair,
+  Bike,
+  Maximize2,
+  Minimize2,
+  MapPin,
 } from 'lucide-astro';
 
 const colors = raffle?.carColors || [];
 const hotspots = carHotspots || [];
+const exteriorHotspots = hotspots.filter((h) => h.viewMode === 'exterior' && h.orbitPin);
 const initialColor = colors[0];
 ---
 
-<section id="showroom" class="relative w-full py-12 sm:py-16 lg:py-20 overflow-hidden bg-white border-y border-navy/[0.07]">
-  <div class="container-app relative z-10">
+<section id="showroom" class="relative w-full py-12 sm:py-16 lg:py-20 bg-white border-y border-navy/[0.07]">
+  <div class="container-app relative">
 
     <!-- Section Header -->
     <div class="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
       <span class="section-eyebrow">
         <MoveHorizontal class="h-3.5 w-3.5" />
-        Showroom Interactivo 360°
+        Carrusel Showroom 3D Interactivo
       </span>
       <h2 class="mt-3 section-title">
-        Explorá el <span class="text-brand">BYD Dolphin Mini</span>
+        Explorá los premios en <span class="text-brand">360°</span>
       </h2>
       <p class="mt-2 text-sm sm:text-base text-muted leading-relaxed">
-        Deslizá con impulso para girarlo en 360°, cambiá de color o pasá a la vista interior de cabina.
+        Deslizá con impulso, tocá los puntos interactivos sobre el auto, explorá la cabina digital o pasá a ver las motos eléctricas.
       </p>
     </div>
 
-    <!-- Exterior / Interior Mode Switcher -->
+    <!-- 3-Prize Mode Carousel Switcher -->
     <div class="flex justify-center mb-4 sm:mb-5">
       <div
         role="tablist"
-        aria-label="Modo de visualización del vehículo"
-        class="inline-flex items-center rounded-full border border-navy/10 bg-cloud p-1 shadow-soft"
+        aria-label="Modo de visualización del showroom"
+        class="grid grid-cols-3 w-full max-w-md sm:w-auto sm:max-w-none sm:inline-flex items-center gap-1 rounded-full border border-navy/10 bg-cloud p-1 shadow-soft"
       >
         <button
           id="mode-exterior-btn"
           type="button"
           role="tab"
           aria-selected="true"
-          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-navy px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-soft transition-all"
+          class="mode-tab-btn inline-flex min-h-[38px] items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-navy px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold text-white shadow-soft transition-all whitespace-nowrap"
         >
-          <Car class="h-4 w-4" />
-          Exterior 360°
+          <Car class="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-none" />
+          <span>Auto 360°</span>
         </button>
         <button
           id="mode-interior-btn"
           type="button"
           role="tab"
           aria-selected="false"
-          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold text-muted hover:text-navy transition-all"
+          class="mode-tab-btn inline-flex min-h-[38px] items-center justify-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold text-muted hover:text-navy transition-all whitespace-nowrap"
         >
-          <Armchair class="h-4 w-4" />
-          Interior Cabina
+          <Armchair class="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-none" />
+          <span class="sm:hidden">Interior</span>
+          <span class="hidden sm:inline">Cabina Interior</span>
+        </button>
+        <button
+          id="mode-moto-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="mode-tab-btn inline-flex min-h-[38px] items-center justify-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold text-muted hover:text-navy transition-all whitespace-nowrap"
+        >
+          <Bike class="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-none" />
+          <span>2º y 3º Moto</span>
         </button>
       </div>
     </div>
 
-    <!-- MAIN 360 / INTERIOR VIEWER CARD -->
-    <div class="w-full mb-8 sm:mb-10">
+    <!-- MAIN 3D / CAROUSEL VIEWER STAGE -->
+    <div id="showroom-stage-shell" class="w-full mb-8 sm:mb-10 transition-all duration-300">
       <div
         id="showroom-360-card"
         tabindex="0"
-        aria-label="Visor 360 grados del BYD Dolphin Mini. Usá las flechas izquierda y derecha para girar."
-        class="relative w-full h-[360px] sm:h-[520px] lg:h-[600px] rounded-2xl sm:rounded-3xl overflow-hidden border border-navy/10 shadow-card select-none cursor-grab active:cursor-grabbing transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        aria-label="Visor interactivo 360 grados del BYD Dolphin Mini. Usá las flechas izquierda y derecha para girar."
+        class="relative w-full h-[380px] sm:h-[540px] lg:h-[620px] rounded-2xl sm:rounded-3xl overflow-hidden border border-navy/10 shadow-card select-none cursor-grab active:cursor-grabbing transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         style="background: linear-gradient(180deg, #ECEEF0 0%, #E3E5E9 45%, #D9DCE1 75%, #CFD2D8 100%);"
       >
         <!-- Adaptive Color Ambient Studio Glow -->
@@ -84,65 +100,85 @@ const initialColor = colors[0];
         ></div>
 
         <!-- Top Controls Bar -->
-        <div class="absolute inset-x-3 top-3 sm:inset-x-5 sm:top-5 z-30 flex items-center justify-between gap-2 pointer-events-none">
-          <!-- Left Status Pill (Angle + Drag hint) -->
-          <div class="flex items-center gap-2 pointer-events-auto">
+        <div class="absolute inset-x-2.5 top-2.5 sm:inset-x-5 sm:top-5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+          <!-- Left Status Pill (compact on 390px mobile to never collide with right toolbar) -->
+          <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
             <span
               id="drag-hint-pill"
-              class="inline-flex items-center gap-1.5 bg-navy/90 text-white text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold shadow-soft backdrop-blur-sm"
+              class="inline-flex items-center gap-1 sm:gap-1.5 bg-navy/90 text-white text-[11px] sm:text-xs px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full font-semibold shadow-soft backdrop-blur-sm"
             >
               <MoveHorizontal class="w-3.5 h-3.5 text-brand-light flex-none" />
-              <span class="sm:hidden">Deslizá 360°</span>
-              <span class="hidden sm:inline">Arrastrá con impulso</span>
-              <span id="angle-readout" class="ml-1 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white/90">
+              <span id="drag-hint-text" class="hidden sm:inline truncate">Deslizá 360°</span>
+              <span id="angle-readout" class="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white/95">
                 0°
               </span>
             </span>
 
-            <!-- Compact subtle loading chip (only visible when decoding new color) -->
+            <!-- Subtle Progressive Loading Indicator -->
             <span
               id="decoding-chip"
-              class="hidden items-center gap-1.5 bg-white/90 border border-navy/10 text-navy text-[11px] px-2.5 py-1.5 rounded-full font-semibold shadow-soft backdrop-blur-sm"
+              class="hidden items-center gap-1 bg-white/90 border border-navy/10 text-navy text-[10px] sm:text-[11px] px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full font-semibold shadow-soft backdrop-blur-sm"
             >
-              <span class="h-3 w-3 rounded-full border-2 border-brand/25 border-t-brand animate-spin"></span>
-              <span>360°</span>
+              <span class="h-2.5 w-2.5 rounded-full border-2 border-brand/25 border-t-brand animate-spin"></span>
+              <span id="decoding-progress">HD</span>
             </span>
           </div>
 
-          <!-- Right Controls (Auto-Spin, Zoom, Reset) -->
-          <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+          <!-- Right Controls (Pins, Auto-Spin, Zoom, Fullscreen, Reset) -->
+          <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto flex-none">
+            <button
+              id="toggle-pins-btn"
+              type="button"
+              aria-pressed="true"
+              title="Mostrar u ocultar puntos interactivos"
+              class="exterior-only inline-flex h-8 w-8 sm:h-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-brand/35 text-brand text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+            >
+              <MapPin class="w-3.5 h-3.5" />
+              <span class="hidden md:inline">Puntos</span>
+            </button>
+
             <button
               id="autospin-btn"
               type="button"
               aria-pressed="false"
               title="Activar o pausar giro automático"
-              class="inline-flex h-9 items-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs px-2.5 sm:px-3 rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+              class="exterior-only inline-flex h-8 w-8 sm:h-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
             >
               <Play id="icon-spin-play" class="w-3.5 h-3.5 text-brand" />
               <Pause id="icon-spin-pause" class="hidden w-3.5 h-3.5 text-brand" />
-              <span class="hidden sm:inline" id="autospin-label">Girar</span>
+              <span class="hidden md:inline" id="autospin-label">Girar</span>
             </button>
 
             <button
               id="zoom-view-btn"
               type="button"
               aria-pressed="false"
-              title="Acercar o alejar vista"
-              class="inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+              title="Acercar o alejar vista (con arrastre para inspeccionar)"
+              class="inline-flex h-8 w-8 sm:h-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
             >
               <ZoomIn id="icon-zoom-in" class="w-3.5 h-3.5 text-navy" />
               <ZoomOut id="icon-zoom-out" class="hidden w-3.5 h-3.5 text-brand" />
-              <span class="hidden md:inline" id="zoom-label">Zoom</span>
+              <span class="hidden lg:inline" id="zoom-label">Zoom</span>
+            </button>
+
+            <button
+              id="fullscreen-btn"
+              type="button"
+              aria-pressed="false"
+              title="Expandir visor en pantalla completa"
+              class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center bg-white/95 border border-navy/15 hover:border-brand text-navy rounded-full transition-all shadow-soft outline-none backdrop-blur-sm"
+            >
+              <Maximize2 id="icon-fs-open" class="w-3.5 h-3.5" />
+              <Minimize2 id="icon-fs-close" class="hidden w-3.5 h-3.5 text-brand" />
             </button>
 
             <button
               id="reset-view-btn"
               type="button"
-              title="Centrar vista"
-              class="inline-flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 bg-white/95 border border-navy/15 hover:border-brand text-navy text-[11px] sm:text-xs rounded-full font-semibold transition-all shadow-soft outline-none backdrop-blur-sm"
+              title="Reiniciar vista"
+              class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center bg-white/95 border border-navy/15 hover:border-brand text-navy rounded-full transition-all shadow-soft outline-none backdrop-blur-sm"
             >
               <RotateCcw class="w-3.5 h-3.5 text-brand" />
-              <span class="hidden md:inline">Centrar</span>
             </button>
           </div>
         </div>
@@ -166,25 +202,47 @@ const initialColor = colors[0];
           <ChevronRight class="h-5 w-5" />
         </button>
 
-        <!-- Zoomable Stage Content -->
-        <div id="stage-zoom-layer" class="w-full h-full relative transition-transform duration-500 ease-out origin-center">
-          <!-- EXTERIOR 360 LAYER -->
+        <!-- Zoomable & Pannable Stage Content -->
+        <div
+          id="stage-zoom-layer"
+          class="w-full h-full relative transition-transform duration-300 ease-out origin-center will-change-transform"
+        >
+          <!-- LAYER 1: EXTERIOR 360° (48 CLEAN WEBP FRAMES) -->
           <div id="exterior-stage" class="w-full h-full flex items-center justify-center relative">
-            <!-- Instant Crisp Preview Image Layer (shown immediately before/while frames decode) -->
+            <!-- Instant 12KB WebP Preview Layer -->
             <img
               id="instant-preview-img"
               src={initialColor?.image}
               alt={initialColor?.name || "BYD Dolphin Mini"}
-              class="absolute inset-0 w-full h-full object-contain p-8 sm:p-12 select-none pointer-events-none transition-opacity duration-300 drop-shadow-[0_18px_28px_rgba(20,26,36,0.2)]"
+              class="absolute inset-0 w-full h-full object-contain select-none pointer-events-none transition-opacity duration-200"
               loading="lazy"
             />
 
             <!-- Canvas 360 Renderer -->
-            <canvas id="canvas-360" class="w-full h-full relative z-10 opacity-0 transition-opacity duration-300"></canvas>
+            <canvas id="canvas-360" class="w-full h-full relative z-10 opacity-0 transition-opacity duration-200"></canvas>
+
+            <!-- 3D-Projected Floating Orbital Hotspot Pins -->
+            <div id="orbit-pins-layer" class="absolute inset-0 z-20 pointer-events-none">
+              {exteriorHotspots.map((h) => (
+                <button
+                  type="button"
+                  data-pin-hotspot={h.id}
+                  aria-label={`Ver detalle de ${h.label}`}
+                  class="orbit-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 group flex items-center gap-1.5 rounded-full border border-white/80 bg-navy/85 px-2 py-1 sm:px-2.5 sm:py-1.5 text-[11px] font-semibold text-white shadow-card backdrop-blur-md transition-opacity duration-150 hover:bg-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  style={`left:${h.posX}; top:${h.posY}; opacity:0;`}
+                >
+                  <span class="relative flex h-2.5 w-2.5 flex-none">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-light opacity-75"></span>
+                    <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-white"></span>
+                  </span>
+                  <span class="hidden sm:inline whitespace-nowrap">{h.label}</span>
+                </button>
+              ))}
+            </div>
 
             <!-- Subtle Orbital Floor Arc Cue -->
             <svg
-              class="pointer-events-none absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 w-[68%] max-w-[520px] h-8 opacity-45 z-20"
+              class="pointer-events-none absolute bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 w-[66%] max-w-[500px] h-8 opacity-40 z-10"
               viewBox="0 0 400 32"
               fill="none"
               aria-hidden="true"
@@ -192,71 +250,164 @@ const initialColor = colors[0];
               <path
                 d="M24 12 C 110 30, 290 30, 376 12"
                 stroke="#1E2532"
-                stroke-opacity="0.28"
+                stroke-opacity="0.32"
                 stroke-width="1.5"
                 stroke-dasharray="4 5"
                 stroke-linecap="round"
               />
             </svg>
 
-            <!-- Edge vignette to smoothly blend canvas floor -->
-            <div class="absolute inset-0 pointer-events-none z-20" style="box-shadow: inset 0 0 55px 18px #E3E5E9, inset 0 -28px 46px 6px #CFD2D8;"></div>
-
-            <!-- Superimposed Brand Logo (covers star watermark on 360 video) -->
-            <div
-              id="brand-watermark-logo"
-              class="hidden absolute z-20 pointer-events-none bg-[#D4D7DC] rounded-xl p-1 shadow-[0_0_20px_12px_#D4D7DC] items-center justify-center -translate-x-1/2 -translate-y-1/2 transition-all duration-300"
-            >
-              <img
-                src="/huazihul/logo-huazihul.png"
-                alt="Club Huazihul"
-                class="h-10 w-10 sm:h-12 sm:w-12 rounded-full object-cover select-none"
-              />
-            </div>
+            <!-- Edge vignette to blend seamlessly into card -->
+            <div class="absolute inset-0 pointer-events-none z-10" style="box-shadow: inset 0 0 48px 14px #E3E5E9, inset 0 -24px 40px 6px #CFD2D8;"></div>
           </div>
 
-          <!-- INTERIOR COCKPIT LAYER -->
+          <!-- LAYER 2: AUTHENTIC BYD DOLPHIN MINI GL CABIN INTERIOR (2 OFFICIAL ANGLES) -->
           <div
             id="interior-stage"
             class="hidden absolute inset-0 z-20 bg-navy flex items-center justify-center overflow-hidden"
           >
             <img
+              id="interior-parallax-img"
               src={raffle.interiorImage}
-              alt="Interior y cabina digital BYD Dolphin Mini con pantalla rotativa 10.1 pulgadas"
-              class="w-full h-full object-cover object-center select-none"
+              data-front-src={raffle.interiorImage}
+              data-side-src={raffle.interiorSideImage}
+              alt="Interior oficial BYD Dolphin Mini GL bitono negro y gris con pantalla rotativa de 10.1 pulgadas"
+              class="w-full h-full object-cover object-center select-none scale-[1.04] transition-transform duration-300 ease-out"
               loading="lazy"
             />
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-navy/85 via-navy/30 to-transparent"></div>
-            <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex flex-wrap items-end justify-between gap-3 text-white pointer-events-none">
-              <div>
-                <span class="inline-block rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-200 mb-1.5">
-                  Cabina 100% Digital
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-navy/90 via-navy/35 to-transparent"></div>
+
+            <!-- Interactive Interior Cockpit Pins (visible in frontal angle) -->
+            <div id="interior-front-pins" class="absolute inset-0 pointer-events-none">
+              <button
+                type="button"
+                data-interior-pin="screen"
+                data-hotspot-trigger="interior"
+                class="pointer-events-auto absolute left-[50%] top-[43%] -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border border-white/75 bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-white shadow-card backdrop-blur-md transition hover:bg-brand"
+              >
+                <span class="h-2 w-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                <span>Pantalla 10.1"</span>
+              </button>
+
+              <button
+                type="button"
+                data-interior-pin="cluster"
+                data-hotspot-trigger="interior"
+                class="pointer-events-auto hidden sm:inline-flex absolute left-[38%] top-[44%] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-white/75 bg-navy/85 px-2.5 py-1 text-[11px] font-semibold text-white shadow-card backdrop-blur-md transition hover:bg-brand"
+              >
+                <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+                <span>Cluster 7"</span>
+              </button>
+            </div>
+
+            <!-- Bottom Interior Caption + Angle Switcher -->
+            <div class="absolute bottom-3.5 left-3.5 right-3.5 sm:bottom-5 sm:left-6 sm:right-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2.5 text-white">
+              <div class="pointer-events-none">
+                <span class="inline-block rounded-full bg-white/15 backdrop-blur-md px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-emerald-200 mb-1">
+                  Cabina Oficial · BYD Dolphin Mini GL
                 </span>
-                <p class="font-display text-base sm:text-xl font-bold leading-tight">
-                  Pantalla táctil rotativa 10.1" · Apple CarPlay & Android Auto
+                <p class="font-display text-xs sm:text-lg font-bold leading-snug">
+                  Eco-cuero bitono · Pantalla 10.1" rotativa · USB-A & USB-C
+                </p>
+              </div>
+
+              <div class="inline-flex self-start sm:self-auto items-center gap-1 rounded-full border border-white/15 bg-navy/85 p-1 backdrop-blur-md shadow-soft">
+                <button
+                  type="button"
+                  id="interior-angle-front"
+                  aria-pressed="true"
+                  class="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-navy transition"
+                >
+                  Vista Frontal
+                </button>
+                <button
+                  type="button"
+                  id="interior-angle-side"
+                  aria-pressed="false"
+                  class="rounded-full px-3 py-1 text-[11px] font-semibold text-white/80 hover:text-white transition"
+                >
+                  Vista 3/4
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- LAYER 3: 2º & 3º PRIZE MOTOS ELÉCTRICAS 3D TILT SHOWCASE -->
+          <div
+            id="moto-stage"
+            class="hidden absolute inset-0 z-20 bg-gradient-to-br from-navy via-navy-dark to-navy text-white flex flex-col items-center justify-center pt-14 pb-5 px-4 sm:p-10 overflow-hidden"
+          >
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(61,155,142,0.18)_0%,transparent_68%)]"></div>
+
+            <div
+              id="moto-tilt-card"
+              class="relative z-10 flex flex-col items-center justify-center max-w-xl w-full transition-transform duration-200 ease-out"
+              style="transform-style: preserve-3d;"
+            >
+              <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-2.5 sm:mb-3">
+                <span class="rounded-full border border-emerald-300/30 bg-electric/25 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                  2º Premio · Moto
+                </span>
+                <span class="rounded-full border border-amber-300/30 bg-amber-400/20 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                  3º Premio · Moto
+                </span>
+              </div>
+
+              <img
+                src={raffle.secondPrize.image}
+                alt="2º y 3º Premio Motos Eléctricas BIKE MOTO"
+                class="w-full max-h-[155px] sm:max-h-[280px] object-contain rounded-2xl drop-shadow-[0_24px_34px_rgba(0,0,0,0.55)] select-none pointer-events-none"
+                loading="lazy"
+              />
+
+              <div class="mt-3 sm:mt-4 text-center">
+                <h3 class="font-display text-base sm:text-2xl font-extrabold text-white">
+                  2 Motos Eléctricas {raffle.secondPrize.name}
+                </h3>
+                <p class="mt-1 text-[11px] sm:text-sm text-white/75 leading-snug">
+                  Motor 499W · Tablero LCD · Bluetooth · 3 velocidades
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Bottom Color Selector + Active Color Name HUD (Exterior mode only) -->
-        <div class="exterior-only absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 bg-navy/95 text-white border border-white/10 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full flex items-center gap-2.5 sm:gap-3.5 z-30 shadow-card backdrop-blur-md max-w-[92%]">
-          <div class="flex items-center gap-2.5 sm:gap-3">
-            {colors.map((color, idx) => (
-              <button
-                type="button"
-                class={`color-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all duration-200 relative group outline-none flex-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand-light' : 'border-white/25 opacity-90 hover:opacity-100 hover:scale-105'}`}
-                style={`background-color: ${color.hex};`}
-                data-color-id={color.id}
-                aria-label={`Seleccionar color ${color.name}`}
-              />
-            ))}
+        <!-- Bottom HUD: Orbital Angle Scrubber + Color Selector (Exterior mode only) -->
+        <div class="exterior-only absolute bottom-2.5 sm:bottom-4 inset-x-2.5 sm:inset-x-5 z-30 flex flex-col items-center gap-1.5 sm:gap-2 pointer-events-none">
+          <!-- Orbital Scrubber Slider -->
+          <div class="pointer-events-auto flex items-center gap-2 w-full max-w-[290px] sm:max-w-sm rounded-full bg-white/85 border border-navy/10 px-3 py-1 sm:py-1.5 backdrop-blur-md shadow-soft">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted select-none">Frente</span>
+            <input
+              id="orbital-scrubber"
+              type="range"
+              min="0"
+              max="47"
+              step="1"
+              value="0"
+              aria-label="Control deslizante de rotación del vehículo"
+              class="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-navy/15 accent-brand"
+            />
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted select-none">Trasera</span>
           </div>
-          <span class="h-4 w-px bg-white/15"></span>
-          <span id="active-color-name" class="text-[11px] sm:text-xs font-semibold text-white/95 whitespace-nowrap truncate">
-            {initialColor?.name}
-          </span>
+
+          <!-- Color Selector Pill + Active Color Name -->
+          <div class="pointer-events-auto bg-navy/95 text-white border border-white/10 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full flex items-center gap-2 sm:gap-3.5 shadow-card backdrop-blur-md">
+            <div class="flex items-center gap-2 sm:gap-3">
+              {colors.map((color, idx) => (
+                <button
+                  type="button"
+                  class={`color-btn w-5 h-5 sm:w-7 sm:h-7 rounded-full border-2 transition-all duration-200 relative group outline-none flex-none ${idx === 0 ? 'border-white scale-110 shadow-md ring-2 ring-brand-light' : 'border-white/25 opacity-90 hover:opacity-100 hover:scale-105'}`}
+                  style={`background-color: ${color.hex};`}
+                  data-color-id={color.id}
+                  aria-label={`Seleccionar color ${color.name}`}
+                />
+              ))}
+            </div>
+            <span class="h-3.5 w-px bg-white/15"></span>
+            <span id="active-color-name" class="text-[11px] sm:text-xs font-semibold text-white/95 whitespace-nowrap">
+              {initialColor?.name}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -265,8 +416,8 @@ const initialColor = colors[0];
     <div class="w-full">
       <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-5">
         <div>
-          <h3 class="text-xl sm:text-2xl font-display font-bold text-navy">Características del Vehículo</h3>
-          <p class="text-sm text-muted">Tocá cualquier punto para girar el vehículo a ese ángulo y ver la ficha técnica.</p>
+          <h3 class="text-xl sm:text-2xl font-display font-bold text-navy">Características del BYD Dolphin Mini</h3>
+          <p class="text-sm text-muted">Tocá cualquier punto para girar el vehículo a ese ángulo y ver su ficha técnica.</p>
         </div>
       </div>
 
@@ -349,27 +500,41 @@ const initialColor = colors[0];
 
 <script>
   function initShowroom360() {
-    const canvas = document.getElementById('canvas-360') as HTMLCanvasElement | null;
-    const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
     const container = document.getElementById('showroom-360-card');
     if (!container || container.dataset.initialized === 'true') return;
     container.dataset.initialized = 'true';
 
+    const stageShell = document.getElementById('showroom-stage-shell');
+    const canvas = document.getElementById('canvas-360') as HTMLCanvasElement | null;
+    const ctx = canvas ? canvas.getContext('2d') : null;
     const instantPreview = document.getElementById('instant-preview-img') as HTMLImageElement | null;
     const decodingChip = document.getElementById('decoding-chip');
+    const decodingProgress = document.getElementById('decoding-progress');
     const studioGlow = document.getElementById('studio-ambient-glow');
-    const watermarkLogo = document.getElementById('brand-watermark-logo');
     const angleReadout = document.getElementById('angle-readout');
+    const dragHintText = document.getElementById('drag-hint-text');
+    const dragHintPill = document.getElementById('drag-hint-pill');
     const activeColorNameEl = document.getElementById('active-color-name');
     const stageZoomLayer = document.getElementById('stage-zoom-layer');
+    const orbitalScrubber = document.getElementById('orbital-scrubber') as HTMLInputElement | null;
+    const orbitPinsLayer = document.getElementById('orbit-pins-layer');
+    const orbitPinButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.orbit-pin'));
 
     const exteriorStage = document.getElementById('exterior-stage');
     const interiorStage = document.getElementById('interior-stage');
+    const motoStage = document.getElementById('moto-stage');
+    const interiorParallaxImg = document.getElementById('interior-parallax-img');
+    const motoTiltCard = document.getElementById('moto-tilt-card');
+
     const modeExteriorBtn = document.getElementById('mode-exterior-btn');
     const modeInteriorBtn = document.getElementById('mode-interior-btn');
+    const modeMotoBtn = document.getElementById('mode-moto-btn');
+    const interiorAngleFrontBtn = document.getElementById('interior-angle-front');
+    const interiorAngleSideBtn = document.getElementById('interior-angle-side');
+    const interiorFrontPins = document.getElementById('interior-front-pins');
     const exteriorOnlyEls = document.querySelectorAll<HTMLElement>('.exterior-only');
-    const dragHintPill = document.getElementById('drag-hint-pill');
 
+    const togglePinsBtn = document.getElementById('toggle-pins-btn');
     const resetBtn = document.getElementById('reset-view-btn');
     const autoSpinBtn = document.getElementById('autospin-btn');
     const iconSpinPlay = document.getElementById('icon-spin-play');
@@ -379,11 +544,15 @@ const initialColor = colors[0];
     const iconZoomIn = document.getElementById('icon-zoom-in');
     const iconZoomOut = document.getElementById('icon-zoom-out');
     const zoomLabel = document.getElementById('zoom-label');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const iconFsOpen = document.getElementById('icon-fs-open');
+    const iconFsClose = document.getElementById('icon-fs-close');
     const stepLeftBtn = document.getElementById('step-left-btn');
     const stepRightBtn = document.getElementById('step-right-btn');
 
     const colorBtns = document.querySelectorAll('.color-btn');
     const hotspotCards = document.querySelectorAll('.hotspot-card');
+    const interiorPins = document.querySelectorAll<HTMLButtonElement>('[data-hotspot-trigger]');
 
     const detailContainer = document.getElementById('hotspot-detail');
     const backBtn = document.getElementById('back-btn');
@@ -398,37 +567,65 @@ const initialColor = colors[0];
     const hotspotsDataEl = document.getElementById('hotspots-data');
     const hotspotsData: any[] = hotspotsDataEl ? JSON.parse(hotspotsDataEl.textContent || '[]') : [];
 
-    // ─── PHYSICS & CONFIG ───
-    const TOTAL_FRAMES = 36;
-    const LERP_FACTOR = 0.18;
+    // ─── PHYSICS & SEQUENCE CONFIG ───
+    const TOTAL_FRAMES = 48;
+    const MAX_FRAME = TOTAL_FRAMES - 1;
+    const LERP_FACTOR = 0.2;
     const FRICTION = 0.91;
-    const AUTO_SPIN_SPEED = 0.085;
-    const DRAG_SENSITIVITY = 6.5;
+    const AUTO_SPIN_SPEED = 0.14;
+    const DRAG_SENSITIVITY = 7.5;
+    const ZOOM_SCALE = 1.45;
+    const MAX_PAN_PCT = 16;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const framesMap: Record<string, ImageBitmap[]> = {};
-    const loadingPromises: Record<string, Promise<void>> = {};
+    // Sparse array of loaded HTMLImageElement per colorId
+    const imageFramesMap: Record<string, (HTMLImageElement | null)[]> = {};
+    const loadingState: Record<string, { started: boolean; loadedCount: number }> = {};
 
     let activeColorId = colorsData[0]?.id || 'green';
-    let viewMode: 'exterior' | 'interior' = 'exterior';
+    let viewMode: 'exterior' | 'interior' | 'moto' = 'exterior';
+    let showOrbitPins = true;
     let isZoomed = false;
+    let isFullscreen = false;
     let isAutoSpinning = false;
+    let autoSpinDirection = 1; // 1 = forward (0->47), -1 = reverse (47->0) for seamless ping-pong!
+
     let targetFrameIndex = 0;
     let currentFrameIndex = 0;
     let velocity = 0;
+    let panX = 0;
+    let panY = 0;
+
     let isDragging = false;
     let startX = 0;
     let startY = 0;
     let lastClientX = 0;
+    let lastClientY = 0;
     let startFrameIndex = 0;
+    let startPanX = 0;
+    let startPanY = 0;
     let touchAxisLock: 'none' | 'horizontal' | 'vertical' = 'none';
     let isAnimating = false;
 
-    const setDecodingVisible = (visible: boolean) => {
+    const clampFrame = (f: number) => Math.max(0, Math.min(MAX_FRAME, f));
+
+    const applyStageTransform = () => {
+      if (!stageZoomLayer) return;
+      if (isZoomed) {
+        stageZoomLayer.style.transform = `scale(${ZOOM_SCALE}) translate3d(${panX}%, ${panY}%, 0)`;
+      } else {
+        stageZoomLayer.style.transform = 'scale(1) translate3d(0, 0, 0)';
+      }
+    };
+
+    const setDecodingChip = (visible: boolean, pct?: number) => {
       if (!decodingChip) return;
       if (visible) {
         decodingChip.classList.remove('hidden');
         decodingChip.classList.add('inline-flex');
+        if (decodingProgress && typeof pct === 'number') {
+          decodingProgress.textContent = `${pct}%`;
+        }
       } else {
         decodingChip.classList.add('hidden');
         decodingChip.classList.remove('inline-flex');
@@ -456,39 +653,44 @@ const initialColor = colors[0];
       }
     };
 
-    const setViewMode = (mode: 'exterior' | 'interior') => {
+    const updateModeTabStyles = (active: 'exterior' | 'interior' | 'moto') => {
+      const pairs: [HTMLElement | null, 'exterior' | 'interior' | 'moto'][] = [
+        [modeExteriorBtn, 'exterior'],
+        [modeInteriorBtn, 'interior'],
+        [modeMotoBtn, 'moto'],
+      ];
+      pairs.forEach(([btn, mode]) => {
+        if (!btn) return;
+        const isActive = mode === active;
+        btn.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          btn.classList.add('bg-navy', 'text-white', 'shadow-soft');
+          btn.classList.remove('text-muted', 'hover:text-navy');
+        } else {
+          btn.classList.remove('bg-navy', 'text-white', 'shadow-soft');
+          btn.classList.add('text-muted', 'hover:text-navy');
+        }
+      });
+    };
+
+    const setViewMode = (mode: 'exterior' | 'interior' | 'moto') => {
       viewMode = mode;
-      if (mode === 'interior') {
+      updateModeTabStyles(mode);
+
+      exteriorStage?.classList.toggle('hidden', mode !== 'exterior');
+      interiorStage?.classList.toggle('hidden', mode !== 'interior');
+      motoStage?.classList.toggle('hidden', mode !== 'moto');
+
+      exteriorOnlyEls.forEach((el) => el.classList.toggle('hidden', mode !== 'exterior'));
+      dragHintPill?.classList.toggle('hidden', mode !== 'exterior');
+
+      if (mode !== 'exterior') {
         stopAutoSpin();
-        exteriorStage?.classList.add('hidden');
-        interiorStage?.classList.remove('hidden');
-        exteriorOnlyEls.forEach((el) => el.classList.add('hidden'));
-        dragHintPill?.classList.add('hidden');
-        autoSpinBtn?.classList.add('hidden');
         container.classList.remove('cursor-grab', 'active:cursor-grabbing');
-        container.classList.add('cursor-default');
-
-        modeInteriorBtn?.classList.add('bg-navy', 'text-white', 'shadow-soft');
-        modeInteriorBtn?.classList.remove('text-muted', 'hover:text-navy');
-        modeInteriorBtn?.setAttribute('aria-selected', 'true');
-        modeExteriorBtn?.classList.remove('bg-navy', 'text-white', 'shadow-soft');
-        modeExteriorBtn?.classList.add('text-muted', 'hover:text-navy');
-        modeExteriorBtn?.setAttribute('aria-selected', 'false');
+        container.classList.add(isZoomed ? 'cursor-move' : 'cursor-default');
       } else {
-        interiorStage?.classList.add('hidden');
-        exteriorStage?.classList.remove('hidden');
-        exteriorOnlyEls.forEach((el) => el.classList.remove('hidden'));
-        dragHintPill?.classList.remove('hidden');
-        autoSpinBtn?.classList.remove('hidden');
-        container.classList.add('cursor-grab', 'active:cursor-grabbing');
+        container.classList.add(isZoomed ? 'cursor-move' : 'cursor-grab');
         container.classList.remove('cursor-default');
-
-        modeExteriorBtn?.classList.add('bg-navy', 'text-white', 'shadow-soft');
-        modeExteriorBtn?.classList.remove('text-muted', 'hover:text-navy');
-        modeExteriorBtn?.setAttribute('aria-selected', 'true');
-        modeInteriorBtn?.classList.remove('bg-navy', 'text-white', 'shadow-soft');
-        modeInteriorBtn?.classList.add('text-muted', 'hover:text-navy');
-        modeInteriorBtn?.setAttribute('aria-selected', 'false');
         resizeCanvas();
       }
     };
@@ -496,104 +698,231 @@ const initialColor = colors[0];
     const toggleZoom = (force?: boolean) => {
       isZoomed = typeof force === 'boolean' ? force : !isZoomed;
       zoomBtn?.setAttribute('aria-pressed', String(isZoomed));
-      if (isZoomed) {
-        stageZoomLayer?.classList.add('scale-[1.32]');
-        iconZoomIn?.classList.add('hidden');
-        iconZoomOut?.classList.remove('hidden');
-        if (zoomLabel) zoomLabel.textContent = '1x';
+      if (!isZoomed) {
+        panX = 0;
+        panY = 0;
       } else {
-        stageZoomLayer?.classList.remove('scale-[1.32]');
-        iconZoomIn?.classList.remove('hidden');
-        iconZoomOut?.classList.add('hidden');
-        if (zoomLabel) zoomLabel.textContent = 'Zoom';
+        stopAutoSpin();
+      }
+      applyStageTransform();
+
+      iconZoomIn?.classList.toggle('hidden', isZoomed);
+      iconZoomOut?.classList.toggle('hidden', !isZoomed);
+      if (zoomLabel) zoomLabel.textContent = isZoomed ? '1x' : 'Zoom';
+      if (dragHintText) {
+        dragHintText.textContent = isZoomed ? 'Arrastrá para mover zoom' : 'Deslizá 360°';
       }
     };
 
+    const toggleFullscreen = (force?: boolean) => {
+      isFullscreen = typeof force === 'boolean' ? force : !isFullscreen;
+      fullscreenBtn?.setAttribute('aria-pressed', String(isFullscreen));
+      iconFsOpen?.classList.toggle('hidden', isFullscreen);
+      iconFsClose?.classList.toggle('hidden', !isFullscreen);
+
+      if (isFullscreen) {
+        stageShell?.classList.add('fixed', 'inset-0', 'z-[100]', 'bg-navy/90', 'backdrop-blur-md', 'p-3', 'sm:p-6', 'flex', 'items-center', 'justify-center', '!mb-0');
+        container.classList.add('!h-full', 'max-h-[92vh]', 'max-w-6xl');
+        document.body.style.overflow = 'hidden';
+      } else {
+        stageShell?.classList.remove('fixed', 'inset-0', 'z-[100]', 'bg-navy/90', 'backdrop-blur-md', 'p-3', 'sm:p-6', 'flex', 'items-center', 'justify-center', '!mb-0');
+        container.classList.remove('!h-full', 'max-h-[92vh]', 'max-w-6xl');
+        document.body.style.overflow = '';
+      }
+      setTimeout(resizeCanvas, 60);
+    };
+
+    // ─── UPDATE 3D-PROJECTED ORBITAL HOTSPOT PINS ───
+    function updateOrbitPins(frameFloat: number) {
+      if (!orbitPinsLayer) return;
+      if (!showOrbitPins || isZoomed) {
+        orbitPinsLayer.classList.add('hidden');
+        return;
+      }
+      orbitPinsLayer.classList.remove('hidden');
+
+      orbitPinButtons.forEach((pinBtn) => {
+        const hid = pinBtn.getAttribute('data-pin-hotspot');
+        const h = hotspotsData.find((item: any) => item.id === hid);
+        if (!h || !h.orbitPin) return;
+
+        const cfg = h.orbitPin;
+        const delta = frameFloat - cfg.anchorFrame;
+        const absDelta = Math.abs(delta);
+
+        if (absDelta > cfg.visibleSpan) {
+          pinBtn.style.opacity = '0';
+          pinBtn.style.pointerEvents = 'none';
+          return;
+        }
+
+        const visibility = Math.max(0, 1 - absDelta / cfg.visibleSpan);
+        const smoothOpacity = Math.pow(visibility, 0.75);
+        const xPct = Math.max(14, Math.min(86, cfg.baseX + delta * cfg.driftX));
+        const yPct = cfg.baseY + Math.sin((delta / cfg.visibleSpan) * Math.PI * 0.5) * 1.5;
+        const scale = 0.86 + smoothOpacity * 0.14;
+
+        pinBtn.style.left = `${xPct.toFixed(2)}%`;
+        pinBtn.style.top = `${yPct.toFixed(2)}%`;
+        pinBtn.style.opacity = smoothOpacity.toFixed(3);
+        pinBtn.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        pinBtn.style.pointerEvents = smoothOpacity > 0.25 ? 'auto' : 'none';
+      });
+    }
+
+    // ─── CANVAS RESIZE & NEAREST-FRAME RENDERING ───
     let resizeTimeout: ReturnType<typeof setTimeout>;
     function resizeCanvas() {
       if (!canvas || !container) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = container.clientWidth * dpr;
-      canvas.height = container.clientHeight * dpr;
+      canvas.width = Math.max(1, Math.round(container.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.round(container.clientHeight * dpr));
       renderFrame();
     }
 
     function debouncedResize() {
       clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(resizeCanvas, 150);
+      resizeTimeout = setTimeout(resizeCanvas, 120);
     }
 
-    function updateAngleDisplay(frameIndex: number, total: number) {
-      if (!angleReadout || total <= 0) return;
-      let normalized = ((frameIndex % total) + total) % total;
-      const deg = Math.round((normalized / total) * 360) % 360;
-      angleReadout.textContent = `${deg}°`;
+    function findNearestLoadedFrame(frames: (HTMLImageElement | null)[], desiredIdx: number): HTMLImageElement | null {
+      if (frames[desiredIdx]) return frames[desiredIdx];
+      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+        if (desiredIdx - offset >= 0 && frames[desiredIdx - offset]) return frames[desiredIdx - offset];
+        if (desiredIdx + offset < TOTAL_FRAMES && frames[desiredIdx + offset]) return frames[desiredIdx + offset];
+      }
+      return null;
     }
 
     function renderFrame() {
       if (!ctx || !canvas) return;
-      const activeFrames = framesMap[activeColorId];
-      if (!activeFrames || activeFrames.length === 0) return;
+      const frames = imageFramesMap[activeColorId];
+      const clamped = clampFrame(currentFrameIndex);
+      const roundedIdx = Math.round(clamped);
+
+      // Update live orbital angle readout (0°..240° true studio orbit) & scrubber
+      if (angleReadout) {
+        const deg = Math.round((clamped / MAX_FRAME) * 240);
+        angleReadout.textContent = `${deg}°`;
+      }
+      if (orbitalScrubber && document.activeElement !== orbitalScrubber) {
+        orbitalScrubber.value = String(roundedIdx);
+      }
+
+      updateOrbitPins(clamped);
+
+      if (!frames) return;
+      const img = findNearestLoadedFrame(frames, roundedIdx);
+      if (!img || !img.complete || img.naturalWidth === 0) return;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      let frameIdx = Math.floor(currentFrameIndex) % activeFrames.length;
-      if (frameIdx < 0) frameIdx += activeFrames.length;
-      const frame = activeFrames[frameIdx];
+      // Fit cleanly inside stage while preserving aspect ratio
+      const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * 0.98;
+      const drawW = img.naturalWidth * scale;
+      const drawH = img.naturalHeight * scale;
+      const x = (canvas.width - drawW) / 2;
+      const y = (canvas.height - drawH) / 2;
+      ctx.drawImage(img, x, y, drawW, drawH);
 
-      if (frame) {
-        const scale = Math.min(canvas.width / frame.width, canvas.height / frame.height) * 0.95;
-        const drawW = frame.width * scale;
-        const drawH = frame.height * scale;
-        const x = (canvas.width - drawW) / 2;
-        const y = (canvas.height - drawH) / 2;
-        ctx.drawImage(frame, x, y, drawW, drawH);
-
-        // Reveal canvas smoothly and hide static placeholder once live canvas renders
-        if (canvas.classList.contains('opacity-0')) {
-          canvas.classList.remove('opacity-0');
-          instantPreview?.classList.add('opacity-0');
-        }
-
-        updateAngleDisplay(currentFrameIndex, activeFrames.length);
-
-        // Dynamically position Huazihul emblem over source watermark
-        if (watermarkLogo) {
-          watermarkLogo.classList.remove('hidden');
-          watermarkLogo.classList.add('flex');
-          const logoImg = watermarkLogo.querySelector('img');
-          const cssWidth = canvas.clientWidth;
-          const cssHeight = canvas.clientHeight;
-          const cssScale = Math.min(cssWidth / frame.width, cssHeight / frame.height) * 0.95;
-          const cssDrawW = frame.width * cssScale;
-          const cssDrawH = frame.height * cssScale;
-          const cssX = (cssWidth - cssDrawW) / 2;
-          const cssY = (cssHeight - cssDrawH) / 2;
-
-          watermarkLogo.style.left = `${cssX + cssDrawW * 0.90}px`;
-          watermarkLogo.style.top = `${cssY + cssDrawH * 0.82}px`;
-
-          if (logoImg) {
-            const computedHeight = Math.max(26, cssDrawH * 0.10);
-            logoImg.style.height = `${computedHeight}px`;
-            logoImg.style.width = `${computedHeight}px`;
-          }
-        }
+      if (canvas.classList.contains('opacity-0')) {
+        canvas.classList.remove('opacity-0');
+        instantPreview?.classList.add('opacity-0');
       }
     }
 
-    // ─── PHYSICS ANIMATION LOOP (Inertia + Auto-spin + Smooth Target) ───
+    // ─── PROGRESSIVE 2-WAVE WEBP LOADER (Zero MP4, 100% iOS Safari Safe!) ───
+    function loadSingleFrame(colorObj: any, idx: number): Promise<void> {
+      return new Promise((resolve) => {
+        const frames = imageFramesMap[colorObj.id];
+        if (!frames || frames[idx]) {
+          resolve();
+          return;
+        }
+        const img = new Image();
+        img.decoding = 'async';
+        const padded = String(idx).padStart(2, '0');
+        img.src = `${colorObj.framesBasePath}/${padded}.webp`;
+        img.onload = () => {
+          frames[idx] = img;
+          const st = loadingState[colorObj.id];
+          if (st) {
+            st.loadedCount++;
+            if (colorObj.id === activeColorId) {
+              const pct = Math.round((st.loadedCount / TOTAL_FRAMES) * 100);
+              setDecodingChip(st.loadedCount < TOTAL_FRAMES, pct);
+              renderFrame();
+            }
+          }
+          resolve();
+        };
+        img.onerror = () => resolve();
+      });
+    }
+
+    async function loadColorSequence(colorObj: any): Promise<void> {
+      if (!colorObj || !colorObj.framesBasePath) return;
+      if (loadingState[colorObj.id]?.started) {
+        const st = loadingState[colorObj.id];
+        if (colorObj.id === activeColorId) {
+          setDecodingChip(st.loadedCount < TOTAL_FRAMES, Math.round((st.loadedCount / TOTAL_FRAMES) * 100));
+        }
+        return;
+      }
+
+      imageFramesMap[colorObj.id] = new Array(TOTAL_FRAMES).fill(null);
+      loadingState[colorObj.id] = { started: true, loadedCount: 0 };
+
+      if (colorObj.id === activeColorId) setDecodingChip(true, 0);
+
+      // Wave 1: 12 key frames spaced every 4 frames (~185 KB total) -> instant smooth spin!
+      const wave1Indices: number[] = [];
+      for (let i = 0; i < TOTAL_FRAMES; i += 4) wave1Indices.push(i);
+      wave1Indices.push(MAX_FRAME);
+
+      await Promise.all(wave1Indices.map((idx) => loadSingleFrame(colorObj, idx)));
+
+      // Wave 2: remaining 35 frames loaded cleanly in small batches of 6
+      const wave1Set = new Set(wave1Indices);
+      const remaining: number[] = [];
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (!wave1Set.has(i)) remaining.push(i);
+      }
+
+      for (let start = 0; start < remaining.length; start += 6) {
+        const chunk = remaining.slice(start, start + 6);
+        await Promise.all(chunk.map((idx) => loadSingleFrame(colorObj, idx)));
+      }
+
+      if (colorObj.id === activeColorId) {
+        setDecodingChip(false);
+        renderFrame();
+      }
+    }
+
+    // ─── PHYSICS ANIMATION LOOP (Seamless Ping-Pong Auto-Orbit + Momentum Inertia) ───
     function animate() {
       let needsNextFrame = false;
 
       if (viewMode === 'exterior') {
-        if (isAutoSpinning && !isDragging) {
-          targetFrameIndex += AUTO_SPIN_SPEED;
+        if (isAutoSpinning && !isDragging && !isZoomed) {
+          targetFrameIndex += AUTO_SPIN_SPEED * autoSpinDirection;
+          if (targetFrameIndex >= MAX_FRAME) {
+            targetFrameIndex = MAX_FRAME;
+            autoSpinDirection = -1;
+          } else if (targetFrameIndex <= 0) {
+            targetFrameIndex = 0;
+            autoSpinDirection = 1;
+          }
           needsNextFrame = true;
         } else if (!isDragging && Math.abs(velocity) > 0.015) {
-          targetFrameIndex += velocity;
+          targetFrameIndex = clampFrame(targetFrameIndex + velocity);
           velocity *= FRICTION;
-          needsNextFrame = true;
+          if (targetFrameIndex === 0 || targetFrameIndex === MAX_FRAME) {
+            velocity = 0;
+          } else {
+            needsNextFrame = true;
+          }
         } else if (!isDragging) {
           velocity = 0;
         }
@@ -620,211 +949,19 @@ const initialColor = colors[0];
       }
     }
 
-    // Smoothly rotate shortest path to a target frame (0..35)
     function rotateToFrame(desiredFrame: number) {
       stopAutoSpin();
       velocity = 0;
-      const currentMod = ((targetFrameIndex % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
-      let delta = desiredFrame - currentMod;
-      if (delta > TOTAL_FRAMES / 2) delta -= TOTAL_FRAMES;
-      if (delta < -TOTAL_FRAMES / 2) delta += TOTAL_FRAMES;
-      targetFrameIndex += delta;
+      targetFrameIndex = clampFrame(desiredFrame);
       startAnimation();
     }
 
-    // ─── INDEXEDDB CACHE (Huazihul namespace) ───
-    const DB_NAME = 'huazihul_360_cache_v5';
-    const STORE_NAME = 'frames';
-
-    function openIDB(): Promise<IDBDatabase> {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function getCachedFrames(colorId: string): Promise<ImageBitmap[] | null> {
-      try {
-        const db = await openIDB();
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.get(colorId);
-        const blobs: Blob[] = await new Promise((resolve) => {
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-
-        if (!blobs || !Array.isArray(blobs) || blobs.length === 0) return null;
-        return await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
-      } catch {
-        return null;
-      }
-    }
-
-    async function saveCachedFrames(colorId: string, offCanvasArray: HTMLCanvasElement[]): Promise<void> {
-      try {
-        const blobs: Blob[] = await Promise.all(
-          offCanvasArray.map(
-            (c) => new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/webp', 0.82))
-          )
-        );
-        const db = await openIDB();
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(blobs, colorId);
-      } catch {
-        // Ignore storage quota errors silently
-      }
-    }
-
-    const seekVideoFrame = (v: HTMLVideoElement, targetTime: number): Promise<void> => {
-      return new Promise((resolve) => {
-        let isDone = false;
-        const handleSeeked = () => {
-          if (!isDone) {
-            isDone = true;
-            v.removeEventListener('seeked', handleSeeked);
-            resolve();
-          }
-        };
-        v.addEventListener('seeked', handleSeeked);
-        v.currentTime = targetTime;
-
-        setTimeout(() => {
-          if (!isDone) {
-            isDone = true;
-            v.removeEventListener('seeked', handleSeeked);
-            resolve();
-          }
-        }, 600);
-      });
-    };
-
-    async function extractFramesForColor(colorObj: any): Promise<void> {
-      if (!colorObj || !colorObj.video) return;
-      if (framesMap[colorObj.id]) return;
-
-      if (colorObj.id === activeColorId) setDecodingVisible(true);
-
-      const cachedBitmaps = await getCachedFrames(colorObj.id);
-      if (cachedBitmaps && cachedBitmaps.length > 0) {
-        framesMap[colorObj.id] = cachedBitmaps;
-        if (colorObj.id === activeColorId) {
-          setDecodingVisible(false);
-          renderFrame();
-        }
-        return;
-      }
-
-      const tempVideo = document.createElement('video');
-      tempVideo.src = colorObj.video;
-      tempVideo.muted = true;
-      tempVideo.playsInline = true;
-      tempVideo.setAttribute('muted', 'true');
-      tempVideo.setAttribute('playsinline', 'true');
-      tempVideo.setAttribute('webkit-playsinline', 'true');
-      tempVideo.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;';
-      document.body.appendChild(tempVideo);
-
-      try {
-        tempVideo.load();
-
-        await Promise.race([
-          new Promise<void>((resolve, reject) => {
-            tempVideo.onloadeddata = () => resolve();
-            tempVideo.onerror = () => reject(new Error(`Failed to load ${colorObj.video}`));
-          }),
-          new Promise<void>((_, reject) => setTimeout(() => reject(new Error('Video load timeout')), 4500)),
-        ]);
-
-        const duration = tempVideo.duration || 2;
-        const rawW = tempVideo.videoWidth || 1280;
-        const rawH = tempVideo.videoHeight || 720;
-
-        // Viewport-aware max resolution (saves ~60% RAM & decode time on mobile)
-        const maxDecodeW = window.innerWidth < 768 ? 960 : 1440;
-        const scaleFactor = Math.min(1, maxDecodeW / rawW);
-        const vw = Math.round(rawW * scaleFactor);
-        const vh = Math.round(rawH * scaleFactor);
-
-        const offCanvas = document.createElement('canvas');
-        offCanvas.width = vw;
-        offCanvas.height = vh;
-        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true })!;
-
-        const frames: ImageBitmap[] = [];
-        const canvasStore: HTMLCanvasElement[] = [];
-
-        await seekVideoFrame(tempVideo, 0);
-        offCtx.clearRect(0, 0, vw, vh);
-        offCtx.drawImage(tempVideo, 0, 0, vw, vh);
-
-        const frame0Canvas = document.createElement('canvas');
-        frame0Canvas.width = vw;
-        frame0Canvas.height = vh;
-        frame0Canvas.getContext('2d')!.drawImage(offCanvas, 0, 0);
-        canvasStore.push(frame0Canvas);
-
-        frames.push(await createImageBitmap(offCanvas));
-        framesMap[colorObj.id] = frames;
-
-        if (colorObj.id === activeColorId) {
-          renderFrame();
-        }
-
-        for (let i = 1; i < TOTAL_FRAMES; i++) {
-          const frameTime = (i / TOTAL_FRAMES) * duration;
-          await seekVideoFrame(tempVideo, frameTime);
-
-          offCtx.clearRect(0, 0, vw, vh);
-          offCtx.drawImage(tempVideo, 0, 0, vw, vh);
-
-          const frameCanvas = document.createElement('canvas');
-          frameCanvas.width = vw;
-          frameCanvas.height = vh;
-          frameCanvas.getContext('2d')!.drawImage(offCanvas, 0, 0);
-          canvasStore.push(frameCanvas);
-
-          frames.push(await createImageBitmap(offCanvas));
-        }
-
-        if (colorObj.id === activeColorId) {
-          setDecodingVisible(false);
-          renderFrame();
-        }
-        saveCachedFrames(colorObj.id, canvasStore);
-      } catch {
-        // Instant static WebP preview remains cleanly visible if video decoding is unavailable
-        if (colorObj.id === activeColorId) {
-          setDecodingVisible(false);
-          canvas?.classList.add('opacity-0');
-          instantPreview?.classList.remove('opacity-0');
-        }
-      } finally {
-        if (tempVideo.parentNode) tempVideo.parentNode.removeChild(tempVideo);
-      }
-    }
-
-    function loadColorVideo(colorObj: any): Promise<void> {
-      if (!colorObj || !colorObj.video) return Promise.resolve();
-      if (!loadingPromises[colorObj.id]) {
-        loadingPromises[colorObj.id] = extractFramesForColor(colorObj);
-      }
-      return loadingPromises[colorObj.id];
-    }
-
-    // ─── ON-DEMAND LAZY INIT + WELCOME AUTO-SPIN ───
+    // ─── LAZY INIT ON SCROLL INTO VIEW ───
     let hasStartedWelcomeSpin = false;
     async function initOnEnter() {
       const primaryColor = colorsData.find((c: any) => c.id === activeColorId) || colorsData[0];
       if (primaryColor) {
-        await loadColorVideo(primaryColor);
+        await loadColorSequence(primaryColor);
         if (!prefersReducedMotion && !hasStartedWelcomeSpin && viewMode === 'exterior') {
           hasStartedWelcomeSpin = true;
           isAutoSpinning = true;
@@ -834,12 +971,15 @@ const initialColor = colors[0];
       }
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        initOnEnter();
-        observer.disconnect();
-      }
-    }, { rootMargin: '220px' });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          initOnEnter();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
     observer.observe(container);
 
     window.addEventListener('resize', debouncedResize);
@@ -848,10 +988,55 @@ const initialColor = colors[0];
     // ─── CONTROLS ───
     modeExteriorBtn?.addEventListener('click', () => setViewMode('exterior'));
     modeInteriorBtn?.addEventListener('click', () => setViewMode('interior'));
+    modeMotoBtn?.addEventListener('click', () => setViewMode('moto'));
+
+    const setInteriorAngle = (angle: 'front' | 'side') => {
+      const imgEl = interiorParallaxImg as HTMLImageElement | null;
+      if (!imgEl) return;
+      const targetSrc = angle === 'side' ? imgEl.dataset.sideSrc : imgEl.dataset.frontSrc;
+      if (targetSrc) imgEl.src = targetSrc;
+      interiorFrontPins?.classList.toggle('hidden', angle !== 'front');
+
+      interiorAngleFrontBtn?.setAttribute('aria-pressed', String(angle === 'front'));
+      interiorAngleSideBtn?.setAttribute('aria-pressed', String(angle === 'side'));
+
+      if (angle === 'front') {
+        interiorAngleFrontBtn?.classList.add('bg-white', 'text-navy');
+        interiorAngleFrontBtn?.classList.remove('text-white/80', 'hover:text-white');
+        interiorAngleSideBtn?.classList.remove('bg-white', 'text-navy');
+        interiorAngleSideBtn?.classList.add('text-white/80', 'hover:text-white');
+      } else {
+        interiorAngleSideBtn?.classList.add('bg-white', 'text-navy');
+        interiorAngleSideBtn?.classList.remove('text-white/80', 'hover:text-white');
+        interiorAngleFrontBtn?.classList.remove('bg-white', 'text-navy');
+        interiorAngleFrontBtn?.classList.add('text-white/80', 'hover:text-white');
+      }
+    };
+
+    interiorAngleFrontBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setInteriorAngle('front');
+    });
+    interiorAngleSideBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setInteriorAngle('side');
+    });
+
+    togglePinsBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showOrbitPins = !showOrbitPins;
+      togglePinsBtn.setAttribute('aria-pressed', String(showOrbitPins));
+      togglePinsBtn.classList.toggle('border-brand/35', showOrbitPins);
+      togglePinsBtn.classList.toggle('text-brand', showOrbitPins);
+      togglePinsBtn.classList.toggle('border-navy/15', !showOrbitPins);
+      togglePinsBtn.classList.toggle('text-navy', !showOrbitPins);
+      updateOrbitPins(currentFrameIndex);
+    });
 
     autoSpinBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (viewMode !== 'exterior') return;
+      if (isZoomed) toggleZoom(false);
       isAutoSpinning = !isAutoSpinning;
       velocity = 0;
       updateAutoSpinUI();
@@ -863,12 +1048,15 @@ const initialColor = colors[0];
       toggleZoom();
     });
 
+    fullscreenBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFullscreen();
+    });
+
     resetBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleZoom(false);
-      if (viewMode === 'interior') {
-        setViewMode('exterior');
-      }
+      if (viewMode !== 'exterior') setViewMode('exterior');
       rotateToFrame(0);
     });
 
@@ -876,7 +1064,7 @@ const initialColor = colors[0];
       e.stopPropagation();
       stopAutoSpin();
       velocity = 0;
-      targetFrameIndex -= 3;
+      targetFrameIndex = clampFrame(targetFrameIndex - 4);
       startAnimation();
     });
 
@@ -884,22 +1072,33 @@ const initialColor = colors[0];
       e.stopPropagation();
       stopAutoSpin();
       velocity = 0;
-      targetFrameIndex += 3;
+      targetFrameIndex = clampFrame(targetFrameIndex + 4);
       startAnimation();
     });
 
-    // Keyboard navigation when focused
+    orbitalScrubber?.addEventListener('input', () => {
+      stopAutoSpin();
+      velocity = 0;
+      targetFrameIndex = clampFrame(Number(orbitalScrubber.value));
+      startAnimation();
+    });
+
+    // Keyboard shortcuts
     container.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isFullscreen) {
+        toggleFullscreen(false);
+        return;
+      }
       if (viewMode !== 'exterior') return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stopAutoSpin();
-        targetFrameIndex -= 2;
+        targetFrameIndex = clampFrame(targetFrameIndex - 3);
         startAnimation();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         stopAutoSpin();
-        targetFrameIndex += 2;
+        targetFrameIndex = clampFrame(targetFrameIndex + 3);
         startAnimation();
       } else if (e.key === ' ') {
         e.preventDefault();
@@ -909,32 +1108,71 @@ const initialColor = colors[0];
       }
     });
 
-    // ─── DRAG & TOUCH WITH AXIS LOCK + MOMENTUM INERTIA ───
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isFullscreen) {
+        toggleFullscreen(false);
+      }
+    });
+
+    // ─── INTERACTIVE MOUSE PARALLAX FOR INTERIOR & 3D TILT FOR MOTO ───
+    container.addEventListener('mousemove', (e) => {
+      if (isDragging || prefersReducedMotion) return;
+      const rect = container.getBoundingClientRect();
+      const normX = (e.clientX - rect.left) / rect.width - 0.5;
+      const normY = (e.clientY - rect.top) / rect.height - 0.5;
+
+      if (viewMode === 'interior' && interiorParallaxImg && !isZoomed) {
+        interiorParallaxImg.style.transform = `scale(1.06) translate3d(${(-normX * 18).toFixed(1)}px, ${(-normY * 10).toFixed(1)}px, 0)`;
+      } else if (viewMode === 'moto' && motoTiltCard && !isZoomed) {
+        motoTiltCard.style.transform = `perspective(900px) rotateY(${(normX * 14).toFixed(1)}deg) rotateX(${(-normY * 10).toFixed(1)}deg)`;
+      }
+    });
+
+    container.addEventListener('mouseleave', () => {
+      if (interiorParallaxImg) interiorParallaxImg.style.transform = 'scale(1.04) translate3d(0,0,0)';
+      if (motoTiltCard) motoTiltCard.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg)';
+    });
+
+    // ─── DRAG & TOUCH (Orbit when 1x, Pan when Zoomed 1.45x) ───
     const handleStart = (clientX: number, clientY: number) => {
-      if (viewMode !== 'exterior') return;
+      if (viewMode !== 'exterior' && !isZoomed) return;
       stopAutoSpin();
       isDragging = true;
       velocity = 0;
       startX = clientX;
       startY = clientY;
       lastClientX = clientX;
+      lastClientY = clientY;
       startFrameIndex = targetFrameIndex;
+      startPanX = panX;
+      startPanY = panY;
       touchAxisLock = 'none';
     };
 
-    const handleMove = (clientX: number) => {
-      if (!isDragging || viewMode !== 'exterior') return;
+    const handleMove = (clientX: number, clientY: number) => {
+      if (!isDragging) return;
+
+      if (isZoomed) {
+        const dxPct = ((clientX - startX) / container.clientWidth) * 100;
+        const dyPct = ((clientY - startY) / container.clientHeight) * 100;
+        panX = Math.max(-MAX_PAN_PCT, Math.min(MAX_PAN_PCT, startPanX + dxPct * 0.7));
+        panY = Math.max(-MAX_PAN_PCT, Math.min(MAX_PAN_PCT, startPanY + dyPct * 0.7));
+        applyStageTransform();
+        return;
+      }
+
+      if (viewMode !== 'exterior') return;
+
       const stepDelta = clientX - lastClientX;
       lastClientX = clientX;
+      lastClientY = clientY;
 
-      // Exponential smoothing for buttery flick velocity
       const instantVelocity = -stepDelta / DRAG_SENSITIVITY;
       velocity = velocity * 0.55 + instantVelocity * 0.45;
-      // Cap extreme velocity spikes
-      velocity = Math.max(-2.6, Math.min(2.6, velocity));
+      velocity = Math.max(-2.4, Math.min(2.4, velocity));
 
       const totalDeltaX = clientX - startX;
-      targetFrameIndex = startFrameIndex - totalDeltaX / DRAG_SENSITIVITY;
+      targetFrameIndex = clampFrame(startFrameIndex - totalDeltaX / DRAG_SENSITIVITY);
       startAnimation();
     };
 
@@ -942,52 +1180,66 @@ const initialColor = colors[0];
       if (!isDragging) return;
       isDragging = false;
       touchAxisLock = 'none';
-      if (Math.abs(velocity) > 0.05) {
+      if (!isZoomed && Math.abs(velocity) > 0.05) {
         startAnimation();
       }
     };
 
     container.addEventListener('mousedown', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
+      if ((e.target as HTMLElement).closest('button, input')) return;
       handleStart(e.clientX, e.clientY);
     });
     window.addEventListener('mousemove', (e) => {
-      if (isDragging) handleMove(e.clientX);
+      if (isDragging) handleMove(e.clientX, e.clientY);
     });
     window.addEventListener('mouseup', handleEnd);
 
-    container.addEventListener('touchstart', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
-      if (e.touches.length === 1) {
-        handleStart(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    container.addEventListener('touchmove', (e) => {
-      if (!isDragging || e.touches.length !== 1) return;
-      const tx = e.touches[0].clientX;
-      const ty = e.touches[0].clientY;
-
-      if (touchAxisLock === 'none') {
-        const dx = Math.abs(tx - startX);
-        const dy = Math.abs(ty - startY);
-        if (dx > 6 || dy > 6) {
-          touchAxisLock = dx >= dy ? 'horizontal' : 'vertical';
+    container.addEventListener(
+      'touchstart',
+      (e) => {
+        if ((e.target as HTMLElement).closest('button, input')) return;
+        if (e.touches.length === 1) {
+          handleStart(e.touches[0].clientX, e.touches[0].clientY);
         }
-      }
+      },
+      { passive: true }
+    );
 
-      if (touchAxisLock === 'horizontal') {
-        e.preventDefault();
-        handleMove(tx);
-      } else if (touchAxisLock === 'vertical') {
-        isDragging = false;
-      }
-    }, { passive: false });
+    container.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const tx = e.touches[0].clientX;
+        const ty = e.touches[0].clientY;
+
+        if (isZoomed) {
+          e.preventDefault();
+          handleMove(tx, ty);
+          return;
+        }
+
+        if (touchAxisLock === 'none') {
+          const dx = Math.abs(tx - startX);
+          const dy = Math.abs(ty - startY);
+          if (dx > 6 || dy > 6) {
+            touchAxisLock = dx >= dy ? 'horizontal' : 'vertical';
+          }
+        }
+
+        if (touchAxisLock === 'horizontal') {
+          e.preventDefault();
+          handleMove(tx, ty);
+        } else if (touchAxisLock === 'vertical') {
+          isDragging = false;
+        }
+      },
+      { passive: false }
+    );
 
     window.addEventListener('touchend', handleEnd);
     window.addEventListener('touchcancel', handleEnd);
 
-    // ─── COLOR SWITCHER (ON-DEMAND LOADING + INSTANT PREVIEW) ───
+    // ─── COLOR SWITCHER (INSTANT PREVIEW + PROGRESSIVE WEBP LOAD) ───
     colorBtns.forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1008,31 +1260,23 @@ const initialColor = colors[0];
           studioGlow.style.background = `radial-gradient(ellipse, ${colorData.glowRgba} 0%, transparent 72%)`;
         }
 
-        // Immediately show lightweight WebP preview if frames aren't ready yet
-        if (!framesMap[activeColorId]) {
+        const existing = imageFramesMap[activeColorId];
+        if (!existing || !findNearestLoadedFrame(existing, Math.round(currentFrameIndex))) {
           if (instantPreview) {
             instantPreview.src = colorData.image;
             instantPreview.alt = colorData.name;
             instantPreview.classList.remove('opacity-0');
           }
           canvas?.classList.add('opacity-0');
-          watermarkLogo?.classList.add('hidden');
         } else {
           renderFrame();
         }
 
-        if (colorData.video) {
-          loadColorVideo(colorData).then(() => {
-            if (activeColorId === colorData.id) {
-              renderFrame();
-              startAnimation();
-            }
-          });
-        }
+        loadColorSequence(colorData);
       });
     });
 
-    // ─── HOTSPOTS SYNCED WITH 360° ANGLE & INTERIOR VIEW ───
+    // ─── HOTSPOTS & ORBITAL PINS SYNCED WITH 3D STAGE ───
     const activateHotspot = (hotspotId: string | null) => {
       const data = hotspotsData.find((h: any) => h.id === hotspotId);
       if (!data) return;
@@ -1043,6 +1287,8 @@ const initialColor = colors[0];
         card.classList.toggle('bg-white', isSelected);
         card.classList.toggle('shadow-card', isSelected);
       });
+
+      if (isZoomed) toggleZoom(false);
 
       if (data.viewMode === 'interior') {
         setViewMode('interior');
@@ -1072,14 +1318,26 @@ const initialColor = colors[0];
           .join('');
       }
 
-      if (detailContainer) {
-        detailContainer.classList.remove('hidden');
-      }
+      detailContainer?.classList.remove('hidden');
     };
 
     hotspotCards.forEach((card) => {
       card.addEventListener('click', () => {
         activateHotspot(card.getAttribute('data-hotspot-id'));
+      });
+    });
+
+    orbitPinButtons.forEach((pinBtn) => {
+      pinBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activateHotspot(pinBtn.getAttribute('data-pin-hotspot'));
+      });
+    });
+
+    interiorPins.forEach((pinBtn) => {
+      pinBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activateHotspot(pinBtn.getAttribute('data-hotspot-trigger'));
       });
     });
 

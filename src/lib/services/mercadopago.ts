@@ -1,3 +1,4 @@
+import crypto from "node:crypto"
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago"
 import { raffle } from "@/data/raffle"
 
@@ -14,7 +15,11 @@ function getEnv(key: string): string | undefined {
 }
 
 export function getAccessToken(): string {
-  return getEnv("MERCADOPAGO_ACCESS_TOKEN") || ""
+  return (getEnv("MERCADOPAGO_ACCESS_TOKEN") || "").trim()
+}
+
+export function getWebhookSecret(): string {
+  return (getEnv("MERCADOPAGO_WEBHOOK_SECRET") || "").trim()
 }
 
 export function getPaymentGatewayMode(): {
@@ -25,6 +30,83 @@ export function getPaymentGatewayMode(): {
   if (!token) return { mode: "demo", configured: false }
   if (token.startsWith("TEST-")) return { mode: "sandbox", configured: true }
   return { mode: "production", configured: true }
+}
+
+/**
+ * Valida la firma HMAC-SHA256 del header `x-signature` enviada por Mercado Pago Webhooks.
+ * Formato oficial: `ts=<timestamp>,v1=<hmac_hex>` sobre `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`.
+ */
+export function verifyMercadoPagoWebhookSignature(
+  request: Request,
+  dataId?: string
+): { valid: boolean; skipped: boolean; reason?: string } {
+  const secret = getWebhookSecret()
+  if (!secret) {
+    return { valid: true, skipped: true }
+  }
+
+  const xSignature = request.headers.get("x-signature") || ""
+  const xRequestId = request.headers.get("x-request-id") || ""
+
+  if (!xSignature) {
+    return { valid: false, skipped: false, reason: "Falta header x-signature" }
+  }
+
+  let ts = ""
+  let v1 = ""
+  for (const part of xSignature.split(",")) {
+    const [rawKey, rawVal] = part.split("=", 2)
+    const key = rawKey?.trim()
+    const val = rawVal?.trim()
+    if (key === "ts" && val) ts = val
+    if (key === "v1" && val) v1 = val
+  }
+
+  if (!ts || !v1) {
+    return { valid: false, skipped: false, reason: "Formato inválido en x-signature" }
+  }
+
+  const normalizedId = dataId ? dataId.toLowerCase() : ""
+  const manifestParts: string[] = []
+  if (normalizedId) manifestParts.push(`id:${normalizedId}`)
+  if (xRequestId) manifestParts.push(`request-id:${xRequestId}`)
+  manifestParts.push(`ts:${ts}`)
+  const manifest = `${manifestParts.join(";")};`
+
+  const expectedHash = crypto.createHmac("sha256", secret).update(manifest).digest("hex")
+
+  try {
+    const receivedBuf = Buffer.from(v1, "hex")
+    const expectedBuf = Buffer.from(expectedHash, "hex")
+    if (receivedBuf.length !== expectedBuf.length) {
+      return { valid: false, skipped: false, reason: "Longitud de firma no coincide" }
+    }
+    const valid = crypto.timingSafeEqual(receivedBuf, expectedBuf)
+    return { valid, skipped: false, reason: valid ? undefined : "Firma HMAC inválida" }
+  } catch {
+    return { valid: false, skipped: false, reason: "Error al decodificar firma" }
+  }
+}
+
+function normalizeArgentinePhone(rawPhone: string): { area_code?: string; number: string } {
+  let digits = rawPhone.replace(/\D/g, "")
+  if (digits.startsWith("549") && digits.length >= 12) {
+    digits = digits.slice(3)
+  } else if (digits.startsWith("54") && digits.length >= 11) {
+    digits = digits.slice(2)
+  }
+  if (digits.startsWith("0") && digits.length >= 10) {
+    digits = digits.slice(1)
+  }
+
+  if (digits.length === 10) {
+    if (digits.startsWith("11")) {
+      return { area_code: "11", number: digits.slice(2) }
+    }
+    return { area_code: digits.slice(0, 3), number: digits.slice(3) }
+  }
+
+  return { number: digits }
 }
 
 function getMPClient(): { client: MercadoPagoConfig | null; token: string } {
@@ -50,11 +132,14 @@ export interface MercadoPagoPaymentStatus {
   id?: string
   orderId?: string
   status?: string
+  transactionAmount?: number
+  currencyId?: string
 }
 
 /**
  * Crea una Preferencia de Mercado Pago Checkout Pro optimizada para 100/100 Calidad de Integración.
  * Si MERCADOPAGO_ACCESS_TOKEN no está configurado, utiliza el simulador local/demo en el mismo host.
+ * Si MERCADOPAGO_ACCESS_TOKEN SÍ está configurado y falla la API, lanza error (jamás cae en modo demo).
  */
 export async function createMPPreference(params: CreatePreferenceParams): Promise<{
   initPoint: string
@@ -82,97 +167,83 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
     }
   }
 
-  try {
-    console.log(`🛒 Creando preferencia optimizada para orden ${orderId}: ${ticketCount} boletos x $${unitPrice}`)
-    const preference = new Preference(client)
+  console.log(`🛒 Creando preferencia optimizada para orden ${orderId}: ${ticketCount} boletos x $${unitPrice}`)
+  const preference = new Preference(client)
 
-    const isLocalhost = baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")
+  const isLocalhost = baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")
 
-    const nameParts = buyerName.trim().split(" ")
-    const firstName = nameParts[0] || buyerName
-    const lastName = nameParts.slice(1).join(" ") || buyerName
+  const nameParts = buyerName.trim().split(/\s+/)
+  const firstName = nameParts[0] || buyerName
+  const lastName = nameParts.slice(1).join(" ") || buyerName
+  const parsedPhone = normalizeArgentinePhone(buyerPhone)
 
-    const preferenceBody: any = {
-      external_reference: orderId,
-      statement_descriptor: "HUAZIHUL SORTEO",
-      binary_mode: true,
-      items: [
-        {
-          id: `boletos-${orderId}`,
-          title: `${ticketCount} Bono${ticketCount > 1 ? "s" : ""} - ${raffle.title}`,
-          description: `Bonos contribución para el sorteo solidario del ${raffle.prizeName} - ${raffle.brand}`,
-          quantity: ticketCount,
-          unit_price: unitPrice,
-          currency_id: "ARS",
-        },
-      ],
-      payer: {
-        name: firstName,
-        surname: lastName,
-        email: buyerEmail,
-        phone: {
-          area_code: "264",
-          number: buyerPhone,
-        },
-        identification: {
-          type: "DNI",
-          number: buyerDni,
-        },
+  const preferenceBody: any = {
+    external_reference: orderId,
+    statement_descriptor: "HUAZIHUL SORTEO",
+    binary_mode: true,
+    items: [
+      {
+        id: `boletos-${orderId}`,
+        title: `${ticketCount} Bono${ticketCount > 1 ? "s" : ""} - ${raffle.title}`,
+        description: `Bonos contribución para el sorteo solidario del ${raffle.prizeName} - ${raffle.brand}`,
+        quantity: ticketCount,
+        unit_price: unitPrice,
+        currency_id: "ARS",
       },
-    }
+    ],
+    payer: {
+      name: firstName,
+      surname: lastName,
+      email: buyerEmail,
+      phone: parsedPhone,
+      identification: {
+        type: "DNI",
+        number: buyerDni,
+      },
+    },
+  }
 
-    // URL base pública para webhooks y retorno de Mercado Pago
-    const configuredSiteUrl =
-      getEnv("SITE_URL") ||
-      getEnv("PUBLIC_SITE_URL") ||
-      (getEnv("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${getEnv("VERCEL_PROJECT_PRODUCTION_URL")}` : undefined) ||
-      (getEnv("VERCEL_URL") ? `https://${getEnv("VERCEL_URL")}` : undefined)
+  // URL base pública para webhooks y retorno de Mercado Pago
+  const configuredSiteUrl =
+    getEnv("SITE_URL") ||
+    getEnv("PUBLIC_SITE_URL") ||
+    (getEnv("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${getEnv("VERCEL_PROJECT_PRODUCTION_URL")}` : undefined) ||
+    (getEnv("VERCEL_URL") ? `https://${getEnv("VERCEL_URL")}` : undefined)
 
-    const effectiveBaseUrl = isLocalhost && configuredSiteUrl ? configuredSiteUrl : baseUrl
+  const effectiveBaseUrl = (isLocalhost && configuredSiteUrl ? configuredSiteUrl : baseUrl).replace(/\/+$/, "")
 
-    if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
-      preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago`
-    }
+  if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
+    preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago`
+  }
 
-    preferenceBody.back_urls = {
-      success: `${effectiveBaseUrl}/confirmacion?orderId=${orderId}`,
-      failure: `${effectiveBaseUrl}/pago-rechazado?orderId=${orderId}`,
-      pending: `${effectiveBaseUrl}/confirmacion?orderId=${orderId}`,
-    }
+  preferenceBody.back_urls = {
+    success: `${effectiveBaseUrl}/confirmacion?orderId=${orderId}`,
+    failure: `${effectiveBaseUrl}/pago-rechazado?orderId=${orderId}`,
+    pending: `${effectiveBaseUrl}/pago-pendiente?orderId=${orderId}`,
+  }
 
-    if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
-      preferenceBody.auto_return = "approved"
-    }
+  if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
+    preferenceBody.auto_return = "approved"
+  }
 
-    console.log("📤 Enviando preferencia a la API de Mercado Pago...")
-    const response = await preference.create({ body: preferenceBody })
+  console.log("📤 Enviando preferencia a la API de Mercado Pago...")
+  const response = await preference.create({ body: preferenceBody })
 
-    const isTestToken = token.startsWith("TEST-")
-    const initPoint = isTestToken
-      ? (response.sandbox_init_point || response.init_point)
-      : (response.init_point || response.sandbox_init_point)
+  const isTestToken = token.startsWith("TEST-")
+  const initPoint = isTestToken
+    ? (response.sandbox_init_point || response.init_point)
+    : (response.init_point || response.sandbox_init_point)
 
-    if (!initPoint) {
-      console.error("❌ Mercado Pago no devolvió ninguna URL de pago.")
-      return {
-        initPoint: `${baseUrl}/api/simulate-payment?orderId=${orderId}`,
-        isDemo: true,
-      }
-    }
+  if (!initPoint) {
+    throw new Error("Mercado Pago no devolvió una URL de pago válida (init_point vacío).")
+  }
 
-    console.log(`✅ Preferencia 100% Calidad creada (${isTestToken ? "Sandbox" : "Producción"}): ${initPoint}`)
+  console.log(`✅ Preferencia 100% Calidad creada (${isTestToken ? "Sandbox" : "Producción"}): ${initPoint}`)
 
-    return {
-      initPoint,
-      preferenceId: response.id,
-      isDemo: false,
-    }
-  } catch (error: any) {
-    console.error("❌ ERROR creando preferencia en Mercado Pago:", error?.message || error)
-    return {
-      initPoint: `${baseUrl}/api/simulate-payment?orderId=${orderId}`,
-      isDemo: true,
-    }
+  return {
+    initPoint,
+    preferenceId: response.id,
+    isDemo: false,
   }
 }
 
@@ -183,7 +254,7 @@ export async function getMercadoPagoPaymentStatus(paymentId: string): Promise<Me
   const { client, token } = getMPClient()
 
   if (!client || !token) {
-    return { id: paymentId, status: "approved" }
+    return { id: paymentId, status: undefined }
   }
 
   try {
@@ -194,6 +265,8 @@ export async function getMercadoPagoPaymentStatus(paymentId: string): Promise<Me
       id: String(res.id),
       orderId: res.external_reference ? String(res.external_reference) : undefined,
       status: res.status ? String(res.status) : undefined,
+      transactionAmount: typeof res.transaction_amount === "number" ? res.transaction_amount : undefined,
+      currencyId: res.currency_id ? String(res.currency_id) : undefined,
     }
   } catch (error) {
     console.error(`Error consultando pago #${paymentId} en Mercado Pago:`, error)
