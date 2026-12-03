@@ -236,8 +236,11 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   console.log("📤 Enviando preferencia a la API de Mercado Pago...")
   const response = await preference.create({ body: preferenceBody })
 
-  const isTestToken = isSandboxMode()
-  const initPoint = isTestToken
+  const isSandbox = isSandboxMode()
+  // En las credenciales de prueba modernas (APP_USR- de test_user), Mercado Pago depreca sandbox_init_point y usa init_point.
+  // Solo los tokens legacy TEST- requieren sandbox_init_point.
+  const useLegacySandboxUrl = token.startsWith("TEST-")
+  const initPoint = useLegacySandboxUrl
     ? (response.sandbox_init_point || response.init_point)
     : (response.init_point || response.sandbox_init_point)
 
@@ -245,7 +248,7 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
     throw new Error("Mercado Pago no devolvió una URL de pago válida (init_point vacío).")
   }
 
-  console.log(`✅ Preferencia 100% Calidad creada (${isTestToken ? "Sandbox" : "Producción"}): ${initPoint}`)
+  console.log(`✅ Preferencia 100% Calidad creada (${isSandbox ? "Sandbox" : "Producción"}): ${initPoint}`)
 
   return {
     initPoint,
