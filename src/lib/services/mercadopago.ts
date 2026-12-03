@@ -183,6 +183,22 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   const firstName = nameParts[0] || buyerName
   const lastName = nameParts.slice(1).join(" ") || buyerName
   const parsedPhone = normalizeArgentinePhone(buyerPhone)
+  const isSandbox = isSandboxMode()
+
+  // En Sandbox, enviar un email asociado a una cuenta real de Mercado Pago provoca:
+  // "Una de las partes con la que intentás hacer el pago es de prueba".
+  const mpPayer: Record<string, unknown> = {
+    name: firstName,
+    surname: lastName,
+    phone: parsedPhone,
+    identification: {
+      type: "DNI",
+      number: buyerDni,
+    },
+  }
+  if (!isSandbox || buyerEmail.toLowerCase().endsWith("@testuser.com")) {
+    mpPayer.email = buyerEmail
+  }
 
   const preferenceBody: any = {
     external_reference: orderId,
@@ -198,16 +214,7 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
         currency_id: "ARS",
       },
     ],
-    payer: {
-      name: firstName,
-      surname: lastName,
-      email: buyerEmail,
-      phone: parsedPhone,
-      identification: {
-        type: "DNI",
-        number: buyerDni,
-      },
-    },
+    payer: mpPayer,
   }
 
   // URL base pública para webhooks y retorno de Mercado Pago
@@ -236,7 +243,6 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   console.log("📤 Enviando preferencia a la API de Mercado Pago...")
   const response = await preference.create({ body: preferenceBody })
 
-  const isSandbox = isSandboxMode()
   // En las credenciales de prueba modernas (APP_USR- de test_user), Mercado Pago depreca sandbox_init_point y usa init_point.
   // Solo los tokens legacy TEST- requieren sandbox_init_point.
   const useLegacySandboxUrl = token.startsWith("TEST-")
