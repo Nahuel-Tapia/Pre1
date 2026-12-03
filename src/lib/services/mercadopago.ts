@@ -185,21 +185,6 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   const parsedPhone = normalizeArgentinePhone(buyerPhone)
   const isSandbox = isSandboxMode()
 
-  // En Sandbox, enviar un email asociado a una cuenta real de Mercado Pago provoca:
-  // "Una de las partes con la que intentás hacer el pago es de prueba".
-  const mpPayer: Record<string, unknown> = {
-    name: firstName,
-    surname: lastName,
-    phone: parsedPhone,
-    identification: {
-      type: "DNI",
-      number: buyerDni,
-    },
-  }
-  if (!isSandbox || buyerEmail.toLowerCase().endsWith("@testuser.com")) {
-    mpPayer.email = buyerEmail
-  }
-
   const preferenceBody: any = {
     external_reference: orderId,
     statement_descriptor: "HUAZIHUL SORTEO",
@@ -214,7 +199,26 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
         currency_id: "ARS",
       },
     ],
-    payer: mpPayer,
+  }
+
+  // En producción enviamos todos los datos de payer para 100/100 calidad de integración.
+  // En Sandbox, enviar email/DNI/teléfono de una persona real registrada en Mercado Pago provoca:
+  // "Una de las partes con la que intentás hacer el pago es de prueba".
+  if (!isSandbox) {
+    preferenceBody.payer = {
+      name: firstName,
+      surname: lastName,
+      email: buyerEmail,
+      phone: parsedPhone,
+      identification: {
+        type: "DNI",
+        number: buyerDni,
+      },
+    }
+  } else if (buyerEmail.toLowerCase().endsWith("@testuser.com")) {
+    preferenceBody.payer = {
+      email: buyerEmail,
+    }
   }
 
   // URL base pública para webhooks y retorno de Mercado Pago
