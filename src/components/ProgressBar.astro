@@ -5,11 +5,15 @@ import { getTicketCount } from "@/lib/services/settings"
 import { Hammer, ArrowRight, CalendarCheck2 } from "lucide-astro"
 
 let paidTickets = 0
-const totalTickets = await getTicketCount()
+let totalTickets = raffle.totalNumbers || 2000
 
 try {
   await initDB()
-  const res = await db.execute("SELECT COUNT(*) as paidCount FROM tickets WHERE status = 'paid'")
+  const [countVal, res] = await Promise.all([
+    getTicketCount(),
+    db.execute("SELECT COUNT(*) as paidCount FROM tickets WHERE status = 'paid'"),
+  ])
+  totalTickets = countVal
   paidTickets = Number(res.rows[0]?.paidCount || 0)
 } catch (error) {
   console.error("Error consultando conteo de boletos vendidos para ProgressBar:", error)

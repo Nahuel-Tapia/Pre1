@@ -1,7 +1,16 @@
 import { db, initDB } from "@/lib/db"
 import { raffle, getScheduledTicketPrice } from "@/data/raffle"
 
+const SETTINGS_TTL_MS = 30_000
+const settingsCache = new Map<string, { value: string | null; expiresAt: number }>()
+
 export async function getSetting(key: string, defaultValue: string): Promise<string> {
+  const now = Date.now()
+  const cached = settingsCache.get(key)
+  if (cached && cached.expiresAt > now) {
+    return cached.value !== null ? cached.value : defaultValue
+  }
+
   await initDB()
   try {
     const res = await db.execute({
@@ -9,8 +18,11 @@ export async function getSetting(key: string, defaultValue: string): Promise<str
       args: [key],
     })
     if (res.rows.length > 0 && res.rows[0].value !== undefined && res.rows[0].value !== null) {
-      return String(res.rows[0].value)
+      const val = String(res.rows[0].value)
+      settingsCache.set(key, { value: val, expiresAt: now + SETTINGS_TTL_MS })
+      return val
     }
+    settingsCache.set(key, { value: null, expiresAt: now + SETTINGS_TTL_MS })
   } catch (error) {
     console.error(`Error reading setting '${key}':`, error)
   }
@@ -31,6 +43,7 @@ export async function setSetting(key: string, value: string): Promise<boolean> {
       `,
       args: [key, value, now],
     })
+    settingsCache.set(key, { value, expiresAt: now + SETTINGS_TTL_MS })
     return true
   } catch (error) {
     console.error(`Error saving setting '${key}':`, error)

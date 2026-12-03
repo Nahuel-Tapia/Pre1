@@ -7,27 +7,42 @@ interface Props {
 
 const { targetDate } = Astro.props
 const drawDate = targetDate || (await getDrawDate())
+
+// Pre-calcular valores iniciales en SSR para evitar el parpadeo "00 00 00 00"
+const targetMs = new Date(drawDate).getTime()
+const initialDiff = isNaN(targetMs) ? 0 : targetMs - Date.now()
+const isInitiallyFinished = !isNaN(targetMs) && initialDiff <= 0
+const totalSec = Math.max(0, Math.floor(initialDiff / 1000))
+const pad = (n: number) => String(Math.max(0, n)).padStart(2, "0")
+const initialValues = {
+  days: pad(Math.floor(totalSec / 86400)),
+  hours: pad(Math.floor((totalSec % 86400) / 3600)),
+  minutes: pad(Math.floor((totalSec % 3600) / 60)),
+  seconds: pad(totalSec % 60),
+}
 ---
 
 <div data-countdown-wrapper data-target={drawDate}>
   <div
-    class="grid grid-cols-4 gap-2 sm:gap-3"
+    class:list={["grid grid-cols-4 gap-2 sm:gap-3", isInitiallyFinished && "hidden"]}
     data-countdown
     data-target={drawDate}
   >
     {
-      [
-        ["days", "Días"],
-        ["hours", "Horas"],
-        ["minutes", "Min"],
-        ["seconds", "Seg"],
-      ].map(([key, label]) => (
+      (
+        [
+          ["days", "Días", initialValues.days],
+          ["hours", "Horas", initialValues.hours],
+          ["minutes", "Min", initialValues.minutes],
+          ["seconds", "Seg", initialValues.seconds],
+        ] as const
+      ).map(([key, label, initVal]) => (
         <div class="flex flex-col items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.06] px-2 py-2.5 sm:px-3 sm:py-3">
           <span
             class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums text-white leading-none"
             data-unit={key}
           >
-            00
+            {initVal}
           </span>
           <span class="mt-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">
             {label}
@@ -40,7 +55,10 @@ const drawDate = targetDate || (await getDrawDate())
   <!-- Banner de Venta Finalizada (se muestra automáticamente cuando el contador llega a 0) -->
   <div
     data-countdown-finished
-    class="hidden rounded-xl border border-white/15 bg-white/[0.06] p-4 sm:p-5 text-center space-y-2.5"
+    class:list={[
+      "rounded-xl border border-white/15 bg-white/[0.06] p-4 sm:p-5 text-center space-y-2.5",
+      !isInitiallyFinished && "hidden",
+    ]}
   >
     <div class="inline-flex items-center justify-center gap-2 rounded-full bg-brand-light/20 border border-brand-light/30 px-3.5 py-1 text-xs font-display font-bold uppercase tracking-wider text-white">
       <span>Venta de números finalizada</span>
@@ -60,6 +78,9 @@ const drawDate = targetDate || (await getDrawDate())
   function initCountdowns() {
     const wrappers = document.querySelectorAll<HTMLElement>("[data-countdown-wrapper]")
     wrappers.forEach((wrapper) => {
+      if (wrapper.dataset.initialized === "true") return
+      wrapper.dataset.initialized = "true"
+
       const target = new Date(wrapper.dataset.target ?? "").getTime()
       const timerGrid = wrapper.querySelector<HTMLElement>("[data-countdown]")
       const finishedBanner = wrapper.querySelector<HTMLElement>("[data-countdown-finished]")

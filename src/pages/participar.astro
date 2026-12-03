@@ -7,12 +7,28 @@ import { getDBTickets } from "@/lib/services/tickets"
 import { getTicketPrice, getTicketCount, getDrawDate } from "@/lib/services/settings"
 import { ArrowRight, Search, Clock, Ticket, Shuffle, Filter } from "lucide-astro"
 
-const ticketUnitPrice = await getTicketPrice()
-const totalTicketsCount = await getTicketCount()
-const rawDrawDate = await getDrawDate()
+// Paralelizar todas las lecturas SSR para mínimo TTFB
+const [ticketUnitPrice, totalTicketsCount, rawDrawDate] = await Promise.all([
+  getTicketPrice(),
+  getTicketCount(),
+  getDrawDate(),
+])
 const initialTickets = await getDBTickets("", "all", totalTicketsCount)
 const allNumbers = initialTickets.map((t) => t.number)
 const earlyBird = isEarlyBirdActive()
+
+// Mapa inicial SSR de estados (elimina el parpadeo verde -> tachado al cargar)
+const initialStatuses: Record<string, { status: "occupied" | "paid"; reservedUntil?: number }> = {}
+let initialAvailableCount = 0
+for (const t of initialTickets) {
+  if (t.status === "paid") {
+    initialStatuses[t.number] = { status: "paid" }
+  } else if (t.status === "reserved") {
+    initialStatuses[t.number] = { status: "occupied", reservedUntil: t.reservedUntil ?? undefined }
+  } else {
+    initialAvailableCount++
+  }
+}
 
 // Construir bloques de 200 números (ej. 0001-0200, 0201-0400, ..., 1801-2000)
 const BLOCK_SIZE = 200
@@ -116,7 +132,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
             id="available-counter-badge"
             class="inline-flex items-center gap-1.5 rounded-full border border-electric/20 bg-emerald-50 px-3 py-1 text-xs font-semibold text-electric tabular-nums"
           >
-            {allNumbers.length.toLocaleString("es-AR")} disponibles
+            {initialAvailableCount.toLocaleString("es-AR")} disponibles
           </span>
         </div>
 
@@ -195,7 +211,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
         </div>
       </div>
 
-      <!-- Grilla Interactiva con Selector de Bloques (200 por vista para fluidez total en mobile) -->
+      <!-- Grilla Interactiva con Selector de Bloques (render inicial SSR ya hidratado sin parpadeo) -->
       <div class="card p-4 sm:p-6 space-y-4 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -241,16 +257,24 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
 
         <div id="grid-container" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5">
           {
-            allNumbers.slice(0, BLOCK_SIZE).map((num) => (
-              <button
-                type="button"
-                data-number={num}
-                data-status="available"
-                class="seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-bold tabular-nums transition-all duration-150 border-emerald-500/35 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 active:scale-95"
-              >
-                <span class="seat-num">{num}</span>
-              </button>
-            ))
+            allNumbers.slice(0, BLOCK_SIZE).map((num) => {
+              const occupied = Boolean(initialStatuses[num])
+              return (
+                <button
+                  type="button"
+                  data-number={num}
+                  data-status={occupied ? "occupied" : "available"}
+                  disabled={occupied}
+                  class={
+                    occupied
+                      ? "seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-medium tabular-nums transition-all duration-150 border-navy/[0.08] bg-mist text-muted/45 cursor-not-allowed line-through"
+                      : "seat-btn group relative min-h-[46px] rounded-xl border py-2.5 text-center font-display text-xs font-bold tabular-nums transition-all duration-150 border-emerald-500/35 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 active:scale-95 cursor-pointer"
+                  }
+                >
+                  <span class="seat-num">{num}</span>
+                </button>
+              )
+            })
           }
         </div>
 
@@ -334,9 +358,10 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
     </aside>
   </div>
 
-  <!-- Full 2,000 numbers JSON data island -->
+  <!-- SSR Hydrated JSON Data Islands -->
   <script type="application/json" id="all-numbers-data" set:html={JSON.stringify(allNumbers)}></script>
   <script type="application/json" id="blocks-data" set:html={JSON.stringify(blocks)}></script>
+  <script type="application/json" id="initial-statuses-data" set:html={JSON.stringify(initialStatuses)}></script>
 </Layout>
 
 <script>
@@ -350,10 +375,14 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
 
     const allNumbersEl = document.getElementById("all-numbers-data")
     const blocksEl = document.getElementById("blocks-data")
+    const initialStatusesEl = document.getElementById("initial-statuses-data")
     const allNumbers: string[] = allNumbersEl ? JSON.parse(allNumbersEl.textContent || "[]") : []
     const blocks: { index: number; start: number; end: number; label: string }[] = blocksEl
       ? JSON.parse(blocksEl.textContent || "[]")
       : []
+
+    type SeatStatusMap = Record<string, { status: "mine" | "occupied" | "paid"; reservedUntil?: number }>
+    let liveStatuses: SeatStatusMap = initialStatusesEl ? JSON.parse(initialStatusesEl.textContent || "{}") : {}
 
     const drawDateAttr = headerEl.getAttribute("data-draw-date")
     const drawTargetMs = drawDateAttr ? new Date(drawDateAttr).getTime() : NaN
@@ -377,7 +406,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
         toast.style.opacity = "0"
         toast.style.transition = "opacity 220ms ease"
         setTimeout(() => toast.remove(), 240)
-      }, 3200)
+      }, 3000)
     }
 
     const checkSalesClosed = (): boolean => {
@@ -394,7 +423,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
     }
 
     if (checkSalesClosed()) return
-    setInterval(checkSalesClosed, 1000)
+    setInterval(checkSalesClosed, 5000)
 
     let sessionId = localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id")
     if (!sessionId) {
@@ -404,7 +433,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
     localStorage.setItem("valdivia_session_id", sessionId)
 
     const baseAttr = document.getElementById("sum-unit")?.getAttribute("data-unit-price")
-    const base = baseAttr ? Number(baseAttr) : raffle.ticketBasePrice || 15000
+    const base = baseAttr ? Number(baseAttr) : raffle.ticketBasePrice || 150000
 
     const gridContainer = document.getElementById("grid-container")
     const gridRangeTitle = document.getElementById("grid-range-title")
@@ -433,13 +462,15 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
     const emptyFilterMsg = document.getElementById("empty-filter-msg")
     const randomPickBtns = Array.from(document.querySelectorAll<HTMLButtonElement>(".random-pick-btn"))
 
-    let liveStatuses: Record<string, { status: "mine" | "occupied" | "paid"; reservedUntil?: number }> = {}
     let selectedNumbers: string[] = []
     let earliestExpiry: number | null = null
     let timerInterval: any = null
     let activeBlockIndex = 0
     let onlyAvailable = false
     let isBulkPicking = false
+    let isFetchingLive = false
+    let pendingLocks = new Set<string>()
+    let lastStatusSignature = JSON.stringify(liveStatuses)
 
     const seatClassForStatus = (st: "available" | "mine" | "occupied") => {
       if (st === "mine") {
@@ -457,6 +488,19 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
       return info.status === "mine" ? "mine" : "occupied"
     }
 
+    // Surgical update of a single rendered button (ZERO innerHTML rebuild!)
+    const updateSingleSeatDOM = (num: string) => {
+      if (!gridContainer) return
+      const btn = gridContainer.querySelector<HTMLButtonElement>(`button[data-number="${num}"]`)
+      if (!btn) return
+      const st = getStatusOf(num)
+      if (btn.dataset.status === st) return
+      btn.dataset.status = st
+      btn.disabled = st === "occupied"
+      btn.className = seatClassForStatus(st)
+    }
+
+    // Full grid render ONLY when block / search / onlyAvailable filter changes
     const renderGrid = () => {
       if (!gridContainer) return
       const searchVal = (searchInput?.value || "").trim()
@@ -506,14 +550,94 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
         .join("")
     }
 
-    const toggleSeat = async (num: string, btn?: HTMLButtonElement) => {
-      const isMine = selectedNumbers.includes(num)
+    // Recompute summary & derived counts from liveStatuses (no DOM destruction)
+    const recomputeDerivedState = () => {
+      selectedNumbers = []
+      earliestExpiry = null
+      let availableCount = 0
+
+      for (const num of allNumbers) {
+        const info = liveStatuses[num]
+        if (!info) {
+          availableCount++
+        } else if (info.status === "mine") {
+          selectedNumbers.push(num)
+          if (info.reservedUntil && (!earliestExpiry || info.reservedUntil < earliestExpiry)) {
+            earliestExpiry = info.reservedUntil
+          }
+        }
+      }
+
+      if (availableCounterBadge) {
+        availableCounterBadge.textContent = `${availableCount.toLocaleString("es-AR")} disponibles`
+      }
+
+      renderSummary()
+      startCountdownTimer()
+    }
+
+    // Patch ONLY changed buttons in place (ZERO flicker during live polling!)
+    const syncRenderedSeatsInPlace = () => {
+      if (!gridContainer) return
+      if (onlyAvailable) {
+        // When filtering only available, check if any visible seat became occupied
+        const visibleBtns = Array.from(gridContainer.querySelectorAll<HTMLButtonElement>(".seat-btn"))
+        let needsRefilter = false
+        for (const btn of visibleBtns) {
+          const num = btn.dataset.number
+          if (!num) continue
+          const st = getStatusOf(num)
+          if (st === "occupied") {
+            needsRefilter = true
+            break
+          }
+          if (btn.dataset.status !== st) {
+            btn.dataset.status = st
+            btn.disabled = false
+            btn.className = seatClassForStatus(st)
+          }
+        }
+        if (needsRefilter) renderGrid()
+        return
+      }
+
+      const visibleBtns = gridContainer.querySelectorAll<HTMLButtonElement>(".seat-btn")
+      visibleBtns.forEach((btn) => {
+        const num = btn.dataset.number
+        if (!num) return
+        const st = getStatusOf(num)
+        if (btn.dataset.status !== st) {
+          btn.dataset.status = st
+          btn.disabled = st === "occupied"
+          btn.className = seatClassForStatus(st)
+        }
+      })
+    }
+
+    // Optimistic 0ms seat toggle!
+    const toggleSeatOptimistic = async (num: string): Promise<boolean> => {
+      if (pendingLocks.has(num)) return false
+
+      const prevInfo = liveStatuses[num] ? { ...liveStatuses[num] } : undefined
+      const isMine = prevInfo?.status === "mine"
+
       if (!isMine && selectedNumbers.length >= 5) {
         showToast("Podés reservar un máximo de 5 números por compra.", "warn")
         return false
       }
 
-      if (btn) btn.style.opacity = "0.5"
+      // 1. Optimistic immediate UI update (0ms perceived latency)
+      pendingLocks.add(num)
+      if (isMine) {
+        delete liveStatuses[num]
+      } else {
+        liveStatuses[num] = { status: "mine", reservedUntil: Date.now() + 10 * 60 * 1000 }
+      }
+      lastStatusSignature = JSON.stringify(liveStatuses)
+      updateSingleSeatDOM(num)
+      recomputeDerivedState()
+
+      // 2. Confirm asynchronously with backend (single round-trip, no second live-status fetch!)
       try {
         const res = await fetch("/api/tickets/seat-lock", {
           method: "POST",
@@ -523,32 +647,60 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
 
         const data = await res.json()
         if (!res.ok || !data.success) {
+          // Revert optimistic change smoothly on conflict/error
+          if (prevInfo) {
+            liveStatuses[num] = prevInfo
+          } else {
+            delete liveStatuses[num]
+          }
+          if (res.status === 409) {
+            // Occupied by another buyer -> mark occupied immediately
+            liveStatuses[num] = { status: "occupied" }
+          }
+          lastStatusSignature = JSON.stringify(liveStatuses)
+          updateSingleSeatDOM(num)
+          recomputeDerivedState()
           showToast(data.error || "No se pudo modificar la reserva.", "warn")
           return false
         }
+
+        if (data.action === "locked" && data.reservedUntil) {
+          liveStatuses[num] = { status: "mine", reservedUntil: data.reservedUntil }
+          lastStatusSignature = JSON.stringify(liveStatuses)
+          recomputeDerivedState()
+        }
         return true
       } catch {
+        // Revert on network failure
+        if (prevInfo) {
+          liveStatuses[num] = prevInfo
+        } else {
+          delete liveStatuses[num]
+        }
+        lastStatusSignature = JSON.stringify(liveStatuses)
+        updateSingleSeatDOM(num)
+        recomputeDerivedState()
         showToast("Error de red al intentar reservar el número.", "warn")
         return false
       } finally {
-        if (btn) btn.style.opacity = "1"
+        pendingLocks.delete(num)
       }
     }
 
-    // Event delegation on grid container (fast & clean across block changes)
-    gridContainer?.addEventListener("click", async (e) => {
+    // Event delegation on grid container
+    gridContainer?.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".seat-btn")
       if (!btn || btn.disabled) return
       const num = btn.dataset.number
       if (!num) return
-      await toggleSeat(num, btn)
-      await fetchLiveStatus()
+      toggleSeatOptimistic(num)
     })
 
     // Block tab switching
     rangeTabBtns.forEach((tabBtn) => {
       tabBtn.addEventListener("click", () => {
         const idx = Number(tabBtn.dataset.blockIndex || 0)
+        if (idx === activeBlockIndex && !(searchInput && searchInput.value)) return
         activeBlockIndex = idx
         if (searchInput && searchInput.value) searchInput.value = ""
 
@@ -564,6 +716,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
       })
     })
 
+    let lastChipsKey = ""
     const renderSummary = () => {
       const count = selectedNumbers.length
       const totalAmount = count * base
@@ -573,6 +726,10 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
 
       if (mobileSumQty) mobileSumQty.textContent = String(count)
       if (mobileSumTotal) mobileSumTotal.textContent = formatARS(totalAmount)
+
+      const chipsKey = selectedNumbers.join(",")
+      if (chipsKey === lastChipsKey) return
+      lastChipsKey = chipsKey
 
       if (selectedNumbers.length > 0) {
         timerBar?.classList.remove("hidden")
@@ -595,15 +752,6 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
             `
             )
             .join("")
-
-          chipsList.querySelectorAll<HTMLButtonElement>(".remove-chip-btn").forEach((chipBtn) => {
-            chipBtn.addEventListener("click", async () => {
-              const targetNum = chipBtn.dataset.removeNum
-              if (!targetNum) return
-              await toggleSeat(targetNum)
-              await fetchLiveStatus()
-            })
-          })
         }
 
         if (mobileChipsPreview) {
@@ -625,34 +773,14 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
       }
     }
 
-    const applyStatuses = (statuses: Record<string, { status: "mine" | "occupied" | "paid"; reservedUntil?: number }>) => {
-      liveStatuses = statuses
-      selectedNumbers = []
-      earliestExpiry = null
-      let availableCount = 0
+    // Delegated click handler on chipsList (never re-binds listeners)
+    chipsList?.addEventListener("click", (e) => {
+      const chipBtn = (e.target as HTMLElement).closest<HTMLButtonElement>(".remove-chip-btn")
+      const targetNum = chipBtn?.dataset.removeNum
+      if (targetNum) toggleSeatOptimistic(targetNum)
+    })
 
-      allNumbers.forEach((num) => {
-        const info = statuses[num]
-        if (!info) {
-          availableCount++
-        } else if (info.status === "mine") {
-          selectedNumbers.push(num)
-          if (info.reservedUntil && (!earliestExpiry || info.reservedUntil < earliestExpiry)) {
-            earliestExpiry = info.reservedUntil
-          }
-        }
-      })
-
-      if (availableCounterBadge) {
-        availableCounterBadge.textContent = `${availableCount.toLocaleString("es-AR")} disponibles`
-      }
-
-      renderGrid()
-      renderSummary()
-      startCountdownTimer()
-    }
-
-    // Random quick-pick across ALL 2,000 available numbers
+    // Random quick-pick across ALL 2,000 available numbers (runs in parallel!)
     randomPickBtns.forEach((rBtn) => {
       rBtn.addEventListener("click", async () => {
         if (isBulkPicking) return
@@ -676,16 +804,15 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
         rBtn.disabled = true
 
         const pool = [...availablePool]
-        const picked: string[] = []
+        const candidates: string[] = []
         for (let i = 0; i < Math.min(toPickCount, pool.length); i++) {
           const randIdx = i + Math.floor(Math.random() * (pool.length - i))
           ;[pool[i], pool[randIdx]] = [pool[randIdx], pool[i]]
-          const num = pool[i]
-          const ok = await toggleSeat(num)
-          if (ok) picked.push(num)
+          candidates.push(pool[i])
         }
 
-        await fetchLiveStatus()
+        const results = await Promise.all(candidates.map((num) => toggleSeatOptimistic(num)))
+        const picked = candidates.filter((_, idx) => results[idx])
         if (picked.length > 0) {
           showToast(`Reservamos al azar: ${picked.map((n) => "#" + n).join(", ")}`, "success")
         }
@@ -706,15 +833,27 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
 
     searchInput?.addEventListener("input", renderGrid)
 
+    // Smart diffing live-status fetch (0 DOM mutations if nothing changed!)
     const fetchLiveStatus = async () => {
+      if (isFetchingLive || pendingLocks.size > 0 || document.hidden) return
+      isFetchingLive = true
       try {
-        const res = await fetch(`/api/tickets/live-status?sessionId=${sessionId}`)
+        const res = await fetch(`/api/tickets/live-status?sessionId=${encodeURIComponent(sessionId!)}`)
         const data = await res.json()
-        if (data.success) {
-          applyStatuses(data.statuses || {})
-        }
-      } catch (err) {
-        console.error("Error sincronizando butacas:", err)
+        if (!data.success) return
+
+        const incoming: SeatStatusMap = data.statuses || {}
+        const signature = JSON.stringify(incoming)
+        if (signature === lastStatusSignature) return // ZERO DOM work!
+
+        lastStatusSignature = signature
+        liveStatuses = incoming
+        syncRenderedSeatsInPlace()
+        recomputeDerivedState()
+      } catch {
+        // Silent retry on next poll
+      } finally {
+        isFetchingLive = false
       }
     }
 
@@ -760,8 +899,12 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
     document.getElementById("btn-submit-checkout")?.addEventListener("click", handleCheckoutRedirect)
     document.getElementById("btn-submit-checkout-mobile")?.addEventListener("click", handleCheckoutRedirect)
 
+    // Sync session's own reserved seats once on mount without rebuilding untouched DOM
     fetchLiveStatus()
-    setInterval(fetchLiveStatus, 3000)
+    setInterval(fetchLiveStatus, 5000)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) fetchLiveStatus()
+    })
   }
 
   initCinemaGrid()

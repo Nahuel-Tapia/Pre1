@@ -12,7 +12,13 @@ export const GET: APIRoute = async ({ request }) => {
 
     return new Response(
       JSON.stringify({ success: true, statuses }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
     )
   } catch (error) {
     console.error("Error en live-status API:", error)

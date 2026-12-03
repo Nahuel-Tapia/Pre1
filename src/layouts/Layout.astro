@@ -7,11 +7,13 @@ import { raffle } from "@/data/raffle"
 interface Props {
   title?: string
   description?: string
+  preloadHero?: boolean
 }
 
 const {
   title = "Club Huazihul | Gran Sorteo Solidario BYD Dolphin Mini 0km",
   description = "Participá del Gran Sorteo Solidario de un BYD Dolphin Mini 0km a beneficio del Club Huazihul (Huazihul San Juan Rugby Club) para la reconstrucción de nuestras canchas e instalaciones afectadas por las inundaciones.",
+  preloadHero = false,
 } = Astro.props
 
 const canonicalUrl = Astro.url.href
@@ -40,12 +42,12 @@ const ogImageUrl = new URL(raffle.ogImage || raffle.heroImage, Astro.url.origin)
 
     <link rel="icon" type="image/png" href="/logo-huazihul.png" />
 
-    <!-- Pre-conectividad de Fuentes y Pre-carga de Imagen Principal WebP -->
+    <!-- Pre-conectividad de Fuentes y Pre-carga condicional del Hero solo en Inicio -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="preload" as="image" href={raffle.heroImage} type="image/webp" fetchpriority="high" />
+    {preloadHero && <link rel="preload" as="image" href={raffle.heroImage} type="image/webp" fetchpriority="high" />}
 
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"

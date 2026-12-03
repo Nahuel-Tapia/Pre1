@@ -8,6 +8,9 @@ export default defineConfig({
   adapter: vercel({
     imageService: true,
   }),
+  prefetch: {
+    defaultStrategy: "hover",
+  },
   integrations: [tailwind()],
   server: {
     host: true,

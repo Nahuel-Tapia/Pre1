@@ -6,7 +6,11 @@ export const prerender = false
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const rawDrawDate = await getDrawDate()
+    const [rawDrawDate, totalTickets, body] = await Promise.all([
+      getDrawDate(),
+      getTicketCount(),
+      request.json(),
+    ])
     const drawTimestamp = new Date(rawDrawDate).getTime()
     if (!isNaN(drawTimestamp) && Date.now() >= drawTimestamp) {
       return new Response(
@@ -15,9 +19,7 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    const { number, sessionId } = await request.json()
-
-    const totalTickets = await getTicketCount()
+    const { number, sessionId } = body
     const padLen = totalTickets > 999 ? 4 : 3
     const numStr = String(number ?? "").padStart(padLen, "0")
     const sessStr = String(sessionId ?? "").trim()

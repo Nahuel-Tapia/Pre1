@@ -19,11 +19,17 @@ const DEFAULT_ADMIN_EMAIL = (getEnv("ADMIN_EMAIL") || "admin@clubhuazihul.com").
 const DEFAULT_ADMIN_PASSWORD = (getEnv("ADMIN_PASSWORD") || "huazihul1927").trim()
 
 async function syncDefaultAdmin() {
-  const adminHash = await bcrypt.hash(DEFAULT_ADMIN_PASSWORD, 10)
   const existingAdmin = await db.execute({
-    sql: "SELECT id FROM admins WHERE id = ? OR email = ? LIMIT 1",
+    sql: "SELECT id, email FROM admins WHERE id = ? OR email = ? LIMIT 1",
     args: ["admin-1", DEFAULT_ADMIN_EMAIL],
   })
+
+  // Evita ejecutar bcrypt.hash (~150ms CPU) en cada cold start si el admin ya existe con el mismo email
+  if (existingAdmin.rows.length > 0 && String(existingAdmin.rows[0].email) === DEFAULT_ADMIN_EMAIL && !getEnv("ADMIN_PASSWORD")) {
+    return
+  }
+
+  const adminHash = await bcrypt.hash(DEFAULT_ADMIN_PASSWORD, 10)
 
   if (existingAdmin.rows.length > 0) {
     await db.execute({
@@ -71,35 +77,56 @@ export const db = createClient({
 })
 
 let isInitialized = false
+let initPromise: Promise<void> | null = null
 
 export async function initDB() {
   if (isInitialized) return
-  try {
-    // 1. Crear tabla de administradores
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS admins (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      );
-    `)
+  if (initPromise) return initPromise
 
-    // 2. Crear tabla de órdenes
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS orders (
-        id TEXT PRIMARY KEY,
-        buyer_name TEXT NOT NULL,
-        buyer_email TEXT NOT NULL,
-        buyer_dni TEXT NOT NULL,
-        buyer_phone TEXT NOT NULL,
-        ticket_count INTEGER NOT NULL,
-        total_amount REAL NOT NULL,
-        status TEXT NOT NULL,
-        payment_method TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      );
-    `)
+  initPromise = (async () => {
+  try {
+    // 1. Crear tablas e índices en un único batch para acelerar cold starts
+    await db.batch(
+      [
+        `CREATE TABLE IF NOT EXISTS admins (
+          id TEXT PRIMARY KEY,
+          email TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );`,
+        `CREATE TABLE IF NOT EXISTS orders (
+          id TEXT PRIMARY KEY,
+          buyer_name TEXT NOT NULL,
+          buyer_email TEXT NOT NULL,
+          buyer_dni TEXT NOT NULL,
+          buyer_phone TEXT NOT NULL,
+          ticket_count INTEGER NOT NULL,
+          total_amount REAL NOT NULL,
+          status TEXT NOT NULL,
+          payment_method TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );`,
+        `CREATE TABLE IF NOT EXISTS tickets (
+          number TEXT PRIMARY KEY,
+          status TEXT NOT NULL,
+          order_id TEXT,
+          session_id TEXT,
+          reserved_until INTEGER,
+          updated_at INTEGER NOT NULL,
+          FOREIGN KEY (order_id) REFERENCES orders(id)
+        );`,
+        `CREATE TABLE IF NOT EXISTS settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        );`,
+        `CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);`,
+        `CREATE INDEX IF NOT EXISTS idx_tickets_session_status ON tickets(session_id, status);`,
+        `CREATE INDEX IF NOT EXISTS idx_tickets_order ON tickets(order_id);`,
+        `CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);`,
+      ],
+      "write"
+    )
 
     try {
       await db.execute("ALTER TABLE orders ADD COLUMN mp_payment_id TEXT;")
@@ -108,28 +135,6 @@ export async function initDB() {
     try {
       await db.execute("ALTER TABLE orders ADD COLUMN selected_numbers TEXT;")
     } catch { /* ignore */ }
-
-    // 3. Crear tabla de tickets
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS tickets (
-        number TEXT PRIMARY KEY,
-        status TEXT NOT NULL,
-        order_id TEXT,
-        session_id TEXT,
-        reserved_until INTEGER,
-        updated_at INTEGER NOT NULL,
-        FOREIGN KEY (order_id) REFERENCES orders(id)
-      );
-    `)
-
-    // 4. Crear tabla de configuraciones
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      );
-    `)
 
     await syncDefaultAdmin()
 
@@ -297,6 +302,10 @@ export async function initDB() {
 
     isInitialized = true
   } catch (error) {
+    initPromise = null
     console.error("Error al inicializar la base de datos:", error)
   }
+  })()
+
+  return initPromise
 }

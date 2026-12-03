@@ -12,9 +12,16 @@ export interface TicketDBItem {
 const RESERVATION_MINUTES = 10
 
 /** Limpia reservas expiradas que no fueron pagadas dentro del tiempo límite */
-export async function cleanupExpiredReservations() {
+const CLEANUP_THROTTLE_MS = 20_000
+let lastCleanupAt = 0
+
+export async function cleanupExpiredReservations(force = false) {
   await initDB()
   const now = Date.now()
+  if (!force && now - lastCleanupAt < CLEANUP_THROTTLE_MS) {
+    return
+  }
+  lastCleanupAt = now
   const expirationThreshold = now - RESERVATION_MINUTES * 60 * 1000
 
   // 1. Marcar como 'expired' las órdenes en estado 'pending' creadas hace más de 10 minutos

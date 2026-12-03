@@ -4,8 +4,10 @@ import { getTicketPrice, getDrawDate, formatDrawDateDisplay } from "@/lib/servic
 import Countdown from "@/components/Countdown.astro"
 import { Ticket, ShieldCheck, Calendar, HeartHandshake, Zap, ChevronRight, Award } from "lucide-astro"
 
-const ticketUnitPrice = await getTicketPrice()
-const rawDrawDate = await getDrawDate()
+const [ticketUnitPrice, rawDrawDate] = await Promise.all([
+  getTicketPrice(),
+  getDrawDate(),
+])
 const formattedDrawDate = formatDrawDateDisplay(rawDrawDate)
 const earlyBird = isEarlyBirdActive()
 ---
@@ -17,8 +19,8 @@ const earlyBird = isEarlyBirdActive()
   <div class="pointer-events-none absolute bottom-0 -left-24 h-72 w-72 rounded-full bg-electric/[0.05] blur-3xl"></div>
 
   <div class="container-app relative z-10 grid items-center gap-8 py-8 sm:gap-10 sm:py-12 lg:grid-cols-12 lg:py-16">
-    <!-- Left Column: Copy & CTAs -->
-    <div class="animate-fade-up lg:col-span-6">
+    <!-- Left Column: Copy & CTAs (pintado inmediato sin opacity:0 para mejor LCP) -->
+    <div class="lg:col-span-6">
       <!-- Calm Club & Solidarity Eyebrow -->
       <div class="flex flex-wrap items-center gap-2 mb-4 sm:mb-5">
         <span class="section-eyebrow">
@@ -94,7 +96,7 @@ const earlyBird = isEarlyBirdActive()
     </div>
 
     <!-- Right Column: Studio Vehicle Showcase + 2nd & 3rd Prize + Countdown -->
-    <div class="animate-fade-up lg:col-span-6" style="animation-delay: 0.1s">
+    <div class="lg:col-span-6">
       <div class="flex flex-col gap-4">
         <!-- Studio Vehicle Stage Card -->
         <div class="card overflow-hidden p-4 sm:p-6 bg-gradient-to-b from-white to-mist/60">

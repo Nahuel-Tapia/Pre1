@@ -8,9 +8,12 @@ import HowItWorks from "@/components/HowItWorks.astro"
 import FAQ from "@/components/FAQ.astro"
 import Bases from "@/components/Bases.astro"
 import FloatingSupport from "@/components/FloatingSupport.astro"
+
+// Caché Edge SWR: respuesta en <50ms desde CDN de Vercel revalidando cada 15s
+Astro.response.headers.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60")
 ---
 
-<Layout>
+<Layout preloadHero={true}>
   <Hero />
   <ProgressBar />
   <Prize />
