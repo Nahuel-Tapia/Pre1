@@ -1,16 +1,28 @@
 ---
-import { MessageCircle } from "lucide-astro"
+import { MessageCircle, Instagram } from "lucide-astro"
+import { raffle } from "@/data/raffle"
+
+const hasWhatsApp = Boolean(raffle.whatsappNumber && raffle.whatsappNumber.replace(/\D/g, "").length >= 10)
+const cleanWa = raffle.whatsappNumber ? raffle.whatsappNumber.replace(/\D/g, "") : ""
+const href = hasWhatsApp
+  ? `https://wa.me/${cleanWa}?text=Hola%20Club%20Huazihul,%20quiero%20consultar%20por%20el%20Sorteo%20Solidario%20BYD%20Dolphin%20Mini`
+  : raffle.instagramUrl
+const label = hasWhatsApp ? "Consultas WhatsApp" : `Consultas ${raffle.instagramHandle}`
 ---
 
 <div class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
   <a
-    href="https://wa.me/5492645555555?text=Hola%20Club%20Huazihul,%20quiero%20colaborar%20comprando%20n%C3%BAmeros%20del%20Sorteo%20Solidario%20BYD%20Dolphin%20Mini"
+    href={href}
     target="_blank"
     rel="noopener noreferrer"
-    aria-label="Consultar por WhatsApp al Club Huazihul"
-    class="group flex h-12 w-12 sm:h-auto sm:w-auto items-center justify-center sm:gap-2.5 rounded-full bg-electric sm:px-4 sm:py-3 text-white shadow-card-hover transition-all duration-200 hover:bg-electric-dim hover:-translate-y-0.5 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2"
+    aria-label={hasWhatsApp ? "Consultar por WhatsApp al Club Huazihul" : "Consultar por Instagram al Club Huazihul"}
+    class={`group flex h-12 w-12 sm:h-auto sm:w-auto items-center justify-center sm:gap-2.5 rounded-full sm:px-4 sm:py-3 text-white shadow-card-hover transition-all duration-200 hover:-translate-y-0.5 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+      hasWhatsApp
+        ? "bg-electric hover:bg-electric-dim focus-visible:ring-electric"
+        : "bg-navy hover:bg-brand focus-visible:ring-brand"
+    }`}
   >
-    <MessageCircle class="h-5 w-5 flex-none" />
-    <span class="hidden sm:inline text-sm font-semibold">Consultas WhatsApp</span>
+    {hasWhatsApp ? <MessageCircle class="h-5 w-5 flex-none" /> : <Instagram class="h-5 w-5 flex-none" />}
+    <span class="hidden sm:inline text-sm font-semibold">{label}</span>
   </a>
 </div>
