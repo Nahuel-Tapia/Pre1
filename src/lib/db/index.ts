@@ -165,7 +165,7 @@ export async function initDB() {
 
     await syncDefaultAdmin()
 
-    // 5. Seed de 2000 Tickets (0001 a 2000) y órdenes demo si la tabla está vacía
+    // 5. Seed limpio de 2000 Tickets (0001 a 2000) disponibles si la tabla está vacía (sin órdenes demo)
     const ticketCheck = await db.execute("SELECT COUNT(*) as count FROM tickets")
     const existingTicketCount = Number(ticketCheck.rows[0].count)
 
@@ -185,91 +185,6 @@ export async function initDB() {
           })
         }
         await db.batch(batchStatements, "write")
-      }
-
-      // Solo precargar órdenes demo en entorno sin Turso ni Mercado Pago real (o si ENABLE_DEMO_SEED=true)
-      const hasProductionConfig = Boolean(getEnv("TURSO_DATABASE_URL") || getEnv("MERCADOPAGO_ACCESS_TOKEN"))
-      const shouldSeedDemoOrders =
-        getEnv("ENABLE_DEMO_SEED") === "true" || (!hasProductionConfig && getEnv("ENABLE_DEMO_SEED") !== "false")
-
-      if (shouldSeedDemoOrders) {
-        // Órdenes de demostración de socios de Club Huazihul ($150.000 c/u)
-        const demoOrders = [
-          {
-            id: "ORD-HUA-001",
-            name: "Martín Gómez (Socio Vitalicio)",
-            email: "martin.gomez@sanjuan.com",
-            dni: "28450112",
-            phone: "2644123456",
-            numbers: ["0007", "0014", "0027", "0099"],
-            amount: 600000,
-            method: "mercadopago",
-            status: "approved",
-          },
-          {
-            id: "ORD-HUA-002",
-            name: "Lucía Fernández (Plantel Hockey)",
-            email: "lucia.hockey@huazihul.com",
-            dni: "36912340",
-            phone: "2645234567",
-            numbers: ["0010", "0015", "0022"],
-            amount: 450000,
-            method: "mercadopago",
-            status: "approved",
-          },
-          {
-            id: "ORD-HUA-003",
-            name: "Facundo Quiroga (Primera Rugby)",
-            email: "facu.quiroga@sanjuan.com",
-            dni: "39112233",
-            phone: "2645889900",
-            numbers: ["0001", "0005", "0019", "0033", "0045"],
-            amount: 750000,
-            method: "efectivo",
-            status: "approved",
-          },
-          {
-            id: "ORD-HUA-004",
-            name: "Familia Rodríguez (Rugby Infantil M10)",
-            email: "rodriguez.familia@gmail.com",
-            dni: "31220445",
-            phone: "2644990011",
-            numbers: ["0050", "0077", "0127"],
-            amount: 450000,
-            method: "mercadopago",
-            status: "approved",
-          },
-        ]
-
-        const orderStatements = []
-        for (const ord of demoOrders) {
-          orderStatements.push({
-            sql: `INSERT INTO orders (id, buyer_name, buyer_email, buyer_dni, buyer_phone, ticket_count, total_amount, status, payment_method, selected_numbers, created_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [
-              ord.id,
-              ord.name,
-              ord.email,
-              ord.dni,
-              ord.phone,
-              ord.numbers.length,
-              ord.amount,
-              ord.status,
-              ord.method,
-              JSON.stringify(ord.numbers),
-              now - 3600000,
-            ],
-          })
-
-          for (const num of ord.numbers) {
-            orderStatements.push({
-              sql: "UPDATE tickets SET status = 'paid', order_id = ?, updated_at = ? WHERE number = ?",
-              args: [ord.id, now, num],
-            })
-          }
-        }
-
-        await db.batch(orderStatements, "write")
       }
     } else if (existingTicketCount === 200) {
       // Migración automática desde el esquema anterior de 200 números (3 dígitos) a 2000 números (4 dígitos)
