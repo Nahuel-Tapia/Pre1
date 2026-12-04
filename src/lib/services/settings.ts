@@ -161,14 +161,14 @@ export async function getBankTransferConfig(): Promise<BankTransferConfig> {
   const [enabled, mpEnabled, alias, cbu, accountHolder, bankName, cuit, instructions] = await Promise.all([
     getSetting("bank_transfer_enabled", "true"),
     getSetting("mercadopago_checkout_enabled", "false"),
-    getSetting("bank_alias", "CLUB.HUAZIHUL.SORTEO"),
-    getSetting("bank_cbu", ""),
+    getSetting("bank_alias", "tiendahuazi1927"),
+    getSetting("bank_cbu", "0000003100072189221026"),
     getSetting("bank_holder", "Huazihul San Juan Rugby Club"),
     getSetting("bank_name", "Cuenta Oficial Club Huazihul"),
     getSetting("bank_cuit", ""),
     getSetting(
       "bank_instructions",
-      "Transferí el monto exacto al Alias o CBU indicado y adjuntá la captura o PDF del comprobante. Un administrador del club verificará la acreditación y confirmará tus números."
+      "Transferí el monto exacto al Alias o CVU indicado y adjuntá la captura o PDF del comprobante. Un administrador del club verificará la acreditación y confirmará tus números."
     ),
   ])
 
