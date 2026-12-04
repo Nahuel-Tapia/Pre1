@@ -57,8 +57,9 @@ export const raffle = {
   motto: "Cacique desde 1927",
   instagramUrl: "https://www.instagram.com/clubhuazihul",
   instagramHandle: "@clubhuazihul",
-  // Número oficial de WhatsApp del club (con código de país sin +, ej. "5492644123456"). Si está vacío, el botón flotante deriva a Instagram oficial.
-  whatsappNumber: "",
+  // Número oficial de WhatsApp de soporte del club (formato internacional sin +)
+  whatsappNumber: "5492645771409",
+  whatsappDisplay: "264 577-1409",
   title: "Gran Sorteo Solidario Club Huazihul · BYD Dolphin Mini 0km + 2 Motos Eléctricas",
   prizeName: "BYD Dolphin Mini GL",
   prizeYear: 2026,

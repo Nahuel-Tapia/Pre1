@@ -1,7 +1,8 @@
 ---
 import { raffle } from "@/data/raffle"
-import { ShieldCheck, Lock, Instagram, HeartHandshake } from "lucide-astro"
+import { ShieldCheck, Lock, Instagram, HeartHandshake, MessageCircle } from "lucide-astro"
 const year = new Date().getFullYear()
+const whatsappHref = `https://wa.me/${raffle.whatsappNumber}?text=Hola%20Club%20Huazihul,%20quiero%20consultar%20por%20el%20Sorteo%20Solidario%20BYD%20Dolphin%20Mini`
 ---
 
 <footer class="mt-16 sm:mt-24 border-t border-navy/10 bg-navy text-white">
@@ -24,15 +25,26 @@ const year = new Date().getFullYear()
       <p class="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
         {raffle.fullClubName} organiza este sorteo solidario oficial con total transparencia para la reconstrucción de las instalaciones dañadas por las inundaciones.
       </p>
-      <a
-        href={raffle.instagramUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10"
-      >
-        <Instagram class="h-4 w-4 text-brand-light" />
-        Seguinos en {raffle.instagramHandle}
-      </a>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-electric/30 bg-electric/15 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-electric/25"
+        >
+          <MessageCircle class="h-4 w-4 text-electric-light" />
+          Soporte WhatsApp · {raffle.whatsappDisplay}
+        </a>
+        <a
+          href={raffle.instagramUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white/90 transition hover:bg-white/10"
+        >
+          <Instagram class="h-4 w-4 text-brand-light" />
+          Seguinos en {raffle.instagramHandle}
+        </a>
+      </div>
     </div>
 
     <!-- Links -->
