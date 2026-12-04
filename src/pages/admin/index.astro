@@ -37,6 +37,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           <Download class="h-4 w-4" />
           Exportar CSV
         </button>
+        <button id="btn-reset-db" class="hidden btn-secondary text-xs py-2 px-3 bg-red-600/25 border-red-400/50 text-red-100 hover:bg-red-700 hover:text-white">
+          <RotateCcw class="h-4 w-4" />
+          Vaciar BD
+        </button>
         <button id="btn-logout" class="hidden btn-secondary text-xs py-2 px-3 bg-white/10 border-white/20 text-white hover:bg-white/20">
           <LogOut class="h-4 w-4" />
           Cerrar Sesión
@@ -989,6 +993,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const form = document.getElementById("admin-login-form") as HTMLFormElement | null
     const logoutBtn = document.getElementById("btn-logout")
     const exportBtn = document.getElementById("btn-export-csv")
+    const resetDbBtn = document.getElementById("btn-reset-db") as HTMLButtonElement | null
     const searchInput = document.getElementById("search-orders") as HTMLInputElement | null
     const refreshBtn = document.getElementById("btn-refresh-orders")
     
@@ -1095,6 +1100,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       dashSec?.classList.add("hidden")
       logoutBtn?.classList.add("hidden")
       exportBtn?.classList.add("hidden")
+      resetDbBtn?.classList.add("hidden")
       btnCashSale?.classList.add("hidden")
       editBankBtn?.classList.add("hidden")
       editPriceBtn?.classList.add("hidden")
@@ -1160,6 +1166,42 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
     refreshBtn?.addEventListener("click", () => {
       showDashboard()
+    })
+
+    resetDbBtn?.addEventListener("click", async () => {
+      const confirmation = window.prompt(
+        "⚠️ ATENCIÓN: Esta acción eliminará TODAS las órdenes, comprobantes y liberará los 2.000 números dejándolos en cero (conserva tu usuario admin y datos bancarios).\n\nPara confirmar, escribí exactamente: VACIAR"
+      )
+      if (!confirmation || confirmation.trim().toUpperCase() !== "VACIAR") {
+        if (confirmation !== null) {
+          alert("Confirmación cancelada. Tenés que escribir exactamente VACIAR.")
+        }
+        return
+      }
+
+      const prevText = resetDbBtn.innerHTML
+      resetDbBtn.disabled = true
+      resetDbBtn.textContent = "Vaciando..."
+      try {
+        const res = await fetch("/api/admin/reset-db", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: buildAdminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ force: true, confirm: "VACIAR" }),
+        })
+        const data = await res.json()
+        if (!res.ok || !data.success) {
+          alert(data.error || "No se pudo vaciar la base de datos.")
+          return
+        }
+        alert("✅ " + (data.message || "Base de datos vaciada exitosamente."))
+        showDashboard()
+      } catch {
+        alert("Error de conexión al intentar vaciar la base de datos.")
+      } finally {
+        resetDbBtn.disabled = false
+        resetDbBtn.innerHTML = prevText
+      }
     })
 
     exportBtn?.addEventListener("click", async () => {
@@ -1835,6 +1877,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       editCountBtn?.classList.remove("hidden")
       logoutBtn?.classList.remove("hidden")
       exportBtn?.classList.remove("hidden")
+      resetDbBtn?.classList.remove("hidden")
 
       loadSettings()
 
