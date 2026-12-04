@@ -4,6 +4,7 @@ import { cleanupExpiredReservations } from "@/lib/services/tickets"
 import { verifyAdminRequest } from "@/lib/services/auth"
 import { getPaymentGatewayMode } from "@/lib/services/mercadopago"
 import { getEmailProviderStatus } from "@/lib/services/email"
+import { getBankTransferConfig } from "@/lib/services/settings"
 
 export const prerender = false
 
@@ -38,14 +39,18 @@ export const GET: APIRoute = async ({ request }) => {
 
     const ticketStats = ticketsCountRes.rows[0]
 
-    // 2. Total Recaudado desde las órdenes aprobadas (con discriminación Efectivo vs. Digital)
+    // 2. Total Recaudado desde las órdenes aprobadas (con discriminación Efectivo vs. Transferencia vs. Mercado Pago)
     const revenueRes = await db.execute(`
       SELECT 
         SUM(total_amount) as totalRevenue,
         COUNT(*) as approvedOrders,
         SUM(CASE WHEN payment_method = 'efectivo' THEN total_amount ELSE 0 END) as cashRevenue,
+        SUM(CASE WHEN payment_method = 'transferencia' THEN total_amount ELSE 0 END) as transferRevenue,
+        SUM(CASE WHEN payment_method NOT IN ('efectivo', 'transferencia') THEN total_amount ELSE 0 END) as mpRevenue,
         SUM(CASE WHEN payment_method != 'efectivo' THEN total_amount ELSE 0 END) as digitalRevenue,
         SUM(CASE WHEN payment_method = 'efectivo' THEN 1 ELSE 0 END) as cashOrders,
+        SUM(CASE WHEN payment_method = 'transferencia' THEN 1 ELSE 0 END) as transferOrders,
+        SUM(CASE WHEN payment_method NOT IN ('efectivo', 'transferencia') THEN 1 ELSE 0 END) as mpOrders,
         SUM(CASE WHEN payment_method != 'efectivo' THEN 1 ELSE 0 END) as digitalOrders
       FROM orders
       WHERE status = 'approved'
@@ -53,7 +58,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     const revenueStats = revenueRes.rows[0]
 
-    // 3. Historial completo de órdenes registradas con sus números asignados
+    // 3. Historial completo de órdenes registradas con sus números asignados y bandera de comprobante
     const recentOrdersRes = await db.execute(`
       SELECT 
         o.id, 
@@ -68,11 +73,13 @@ export const GET: APIRoute = async ({ request }) => {
         o.mp_payment_id as mpPaymentId,
         o.selected_numbers as selectedNumbers,
         o.created_at as createdAt,
-        GROUP_CONCAT(t.number, ',') as ticketNumbers
+        GROUP_CONCAT(t.number, ',') as ticketNumbers,
+        CASE WHEN pr.order_id IS NOT NULL THEN 1 ELSE 0 END as hasReceipt
       FROM orders o
       LEFT JOIN tickets t ON t.order_id = o.id
+      LEFT JOIN payment_receipts pr ON pr.order_id = o.id
       GROUP BY o.id
-      ORDER BY o.created_at DESC
+      ORDER BY CASE WHEN o.status = 'pending_review' THEN 0 ELSE 1 END, o.created_at DESC
     `)
 
     const ordersWithTickets = recentOrdersRes.rows.map((r) => ({
@@ -88,6 +95,7 @@ export const GET: APIRoute = async ({ request }) => {
       mpPaymentId: r.mpPaymentId ? String(r.mpPaymentId) : null,
       selectedNumbers: r.selectedNumbers ? String(r.selectedNumbers) : null,
       createdAt: Number(r.createdAt || 0),
+      hasReceipt: Number(r.hasReceipt || 0) === 1,
       tickets: r.ticketNumbers
         ? String(r.ticketNumbers)
             .split(",")
@@ -96,9 +104,11 @@ export const GET: APIRoute = async ({ request }) => {
         : [],
     }))
 
+    const pendingReviewCount = ordersWithTickets.filter((o) => o.status === "pending_review").length
     const paymentGateway = getPaymentGatewayMode()
     const emailProvider = getEmailProviderStatus()
     const tursoConnected = hasTursoConfigured()
+    const bankConfig = await getBankTransferConfig()
 
     return new Response(
       JSON.stringify({
@@ -111,14 +121,22 @@ export const GET: APIRoute = async ({ request }) => {
           totalRevenue: Number(revenueStats.totalRevenue || 0),
           approvedOrders: Number(revenueStats.approvedOrders || 0),
           cashRevenue: Number(revenueStats.cashRevenue || 0),
+          transferRevenue: Number(revenueStats.transferRevenue || 0),
+          mpRevenue: Number(revenueStats.mpRevenue || 0),
           digitalRevenue: Number(revenueStats.digitalRevenue || 0),
           cashOrders: Number(revenueStats.cashOrders || 0),
+          transferOrders: Number(revenueStats.transferOrders || 0),
+          mpOrders: Number(revenueStats.mpOrders || 0),
           digitalOrders: Number(revenueStats.digitalOrders || 0),
+          pendingReviewCount,
         },
         integrations: {
           database: tursoConnected ? "turso" : "sqlite_local",
           payments: paymentGateway.mode,
           email: emailProvider.provider,
+          transferEnabled: bankConfig.enabled,
+          mercadoPagoEnabled: bankConfig.mercadoPagoEnabled,
+          bankAlias: bankConfig.alias,
         },
         recentOrders: ordersWithTickets,
       }),

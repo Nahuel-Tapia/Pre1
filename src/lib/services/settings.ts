@@ -145,3 +145,75 @@ export async function setTicketCount(newCount: number): Promise<{ success: boole
   await setSetting("total_tickets", String(newCount))
   return { success: true }
 }
+
+export interface BankTransferConfig {
+  enabled: boolean
+  mercadoPagoEnabled: boolean
+  alias: string
+  cbu: string
+  accountHolder: string
+  bankName: string
+  cuit: string
+  instructions: string
+}
+
+export async function getBankTransferConfig(): Promise<BankTransferConfig> {
+  const [enabled, mpEnabled, alias, cbu, accountHolder, bankName, cuit, instructions] = await Promise.all([
+    getSetting("bank_transfer_enabled", "true"),
+    getSetting("mercadopago_checkout_enabled", "false"),
+    getSetting("bank_alias", "CLUB.HUAZIHUL.SORTEO"),
+    getSetting("bank_cbu", ""),
+    getSetting("bank_holder", "Huazihul San Juan Rugby Club"),
+    getSetting("bank_name", "Cuenta Oficial Club Huazihul"),
+    getSetting("bank_cuit", ""),
+    getSetting(
+      "bank_instructions",
+      "Transferí el monto exacto al Alias o CBU indicado y adjuntá la captura o PDF del comprobante. Un administrador del club verificará la acreditación y confirmará tus números."
+    ),
+  ])
+
+  return {
+    enabled: enabled !== "false",
+    mercadoPagoEnabled: mpEnabled === "true",
+    alias: alias.trim(),
+    cbu: cbu.trim(),
+    accountHolder: accountHolder.trim(),
+    bankName: bankName.trim(),
+    cuit: cuit.trim(),
+    instructions: instructions.trim(),
+  }
+}
+
+export async function setBankTransferConfig(
+  updates: Partial<BankTransferConfig>
+): Promise<BankTransferConfig> {
+  const ops: Promise<boolean>[] = []
+  if (typeof updates.enabled === "boolean") {
+    ops.push(setSetting("bank_transfer_enabled", updates.enabled ? "true" : "false"))
+  }
+  if (typeof updates.mercadoPagoEnabled === "boolean") {
+    ops.push(setSetting("mercadopago_checkout_enabled", updates.mercadoPagoEnabled ? "true" : "false"))
+  }
+  if (typeof updates.alias === "string") {
+    ops.push(setSetting("bank_alias", updates.alias.trim()))
+  }
+  if (typeof updates.cbu === "string") {
+    ops.push(setSetting("bank_cbu", updates.cbu.trim()))
+  }
+  if (typeof updates.accountHolder === "string") {
+    ops.push(setSetting("bank_holder", updates.accountHolder.trim()))
+  }
+  if (typeof updates.bankName === "string") {
+    ops.push(setSetting("bank_name", updates.bankName.trim()))
+  }
+  if (typeof updates.cuit === "string") {
+    ops.push(setSetting("bank_cuit", updates.cuit.trim()))
+  }
+  if (typeof updates.instructions === "string") {
+    ops.push(setSetting("bank_instructions", updates.instructions.trim()))
+  }
+  if (ops.length > 0) {
+    await Promise.all(ops)
+  }
+  return await getBankTransferConfig()
+}

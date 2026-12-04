@@ -122,6 +122,15 @@ export async function initDB() {
           value TEXT NOT NULL,
           updated_at INTEGER NOT NULL
         );`,
+        `CREATE TABLE IF NOT EXISTS payment_receipts (
+          order_id TEXT PRIMARY KEY,
+          mime_type TEXT NOT NULL,
+          file_name TEXT NOT NULL,
+          file_data TEXT NOT NULL,
+          transfer_reference TEXT,
+          uploaded_at INTEGER NOT NULL,
+          FOREIGN KEY (order_id) REFERENCES orders(id)
+        );`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_session_status ON tickets(session_id, status);`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_order ON tickets(order_id);`,

@@ -113,9 +113,23 @@ import { Search } from "lucide-astro"
                   ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                   : "bg-amber-50 text-amber-800 border border-amber-200"
               }">
-                ${o.status === "approved" ? "Compra confirmada" : "Pago pendiente"}
+                ${
+                  o.status === "approved"
+                    ? "Compra confirmada"
+                    : o.status === "pending_review"
+                    ? "Transferencia en verificación"
+                    : "Pago pendiente"
+                }
               </span>
             </div>
+
+            ${
+              o.status === "pending_review"
+                ? `<div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
+                    <strong>Comprobante recibido:</strong> tus números están reservados a tu nombre mientras la administración del club verifica la transferencia.
+                  </div>`
+                : ""
+            }
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
               <div>

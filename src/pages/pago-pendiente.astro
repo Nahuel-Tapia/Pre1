@@ -1,14 +1,16 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import { Clock, Home, Ticket } from "lucide-astro"
+import { Clock, Home, Ticket, CheckCircle2, ShieldCheck } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { db, initDB } from "@/lib/db"
+import { formatCurrency } from "@/data/raffle"
 
 export const prerender = false
 
 const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
 const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
+const methodParam = Astro.url.searchParams.get("method") || ""
 const token = getAccessToken()
 
 let resolvedOrderId = orderIdParam || ""
@@ -32,45 +34,162 @@ if (processed === "rejected" && resolvedOrderId) {
   return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}`)
 }
 
-// Verificar si el webhook ya actualizó el estado de la orden en DB mientras redirigía
+let pendingOrder: {
+  id: string
+  buyerName: string
+  buyerEmail: string
+  totalAmount: number
+  paymentMethod: string
+  status: string
+  tickets: string[]
+} | null = null
+
+// Verificar estado actual en DB (y cargar detalle si es transferencia en verificación)
 if (resolvedOrderId) {
   try {
     await initDB()
     const orderRes = await db.execute({
-      sql: "SELECT status FROM orders WHERE id = ? LIMIT 1",
+      sql: "SELECT id, buyer_name, buyer_email, total_amount, payment_method, status, selected_numbers FROM orders WHERE id = ? LIMIT 1",
       args: [resolvedOrderId],
     })
-    const dbStatus = orderRes.rows[0]?.status ? String(orderRes.rows[0].status) : ""
-    if (dbStatus === "approved") {
-      return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(resolvedOrderId)}`)
-    }
-    if (dbStatus === "rejected" || dbStatus === "expired") {
-      const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""
-      return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}${reasonParam}`)
+    if (orderRes.rows.length > 0) {
+      const row = orderRes.rows[0]
+      const dbStatus = String(row.status || "")
+      if (dbStatus === "approved") {
+        return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(resolvedOrderId)}`)
+      }
+      if (dbStatus === "rejected" || dbStatus === "expired") {
+        const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""
+        return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}${reasonParam}`)
+      }
+
+      const ticketsRes = await db.execute({
+        sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
+        args: [resolvedOrderId],
+      })
+      let tickets = ticketsRes.rows.map((r) => String(r.number))
+      if (tickets.length === 0 && row.selected_numbers) {
+        tickets = String(row.selected_numbers)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      }
+
+      pendingOrder = {
+        id: String(row.id),
+        buyerName: String(row.buyer_name || "-"),
+        buyerEmail: String(row.buyer_email || "-"),
+        totalAmount: Number(row.total_amount || 0),
+        paymentMethod: String(row.payment_method || ""),
+        status: dbStatus,
+        tickets,
+      }
     }
   } catch (error) {
     console.error("Error consultando estado de orden en pago-pendiente:", error)
   }
 }
+
+const isTransferReview =
+  pendingOrder?.paymentMethod === "transferencia" ||
+  pendingOrder?.status === "pending_review" ||
+  methodParam === "transferencia"
 ---
 
-<Layout title="Pago pendiente | Club Huazihul">
+<Layout title={isTransferReview ? "Comprobante recibido | Club Huazihul" : "Pago pendiente | Club Huazihul"}>
   <section class="container-app py-12 sm:py-16">
-    <div class="mx-auto max-w-xl card p-6 sm:p-10 text-center">
-      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700">
-        <Clock class="h-8 w-8" />
-      </span>
-      <span class="mt-5 block text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">Pago pendiente</span>
-      <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-navy">
-        Estamos esperando la confirmación
-      </h1>
-      <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
-        Mercado Pago todavía no informó un resultado final. Te vamos a avisar por correo electrónico apenas se confirme.
-      </p>
-      <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+    <div class="mx-auto max-w-xl card p-6 sm:p-10 text-center space-y-6">
+      {
+        isTransferReview ? (
+          <>
+            <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+              <CheckCircle2 class="h-8 w-8" />
+            </span>
+            <div>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-amber-800">
+                <Clock class="h-3.5 w-3.5" />
+                Transferencia en verificación
+              </span>
+              <h1 class="mt-3 font-display text-2xl sm:text-3xl font-extrabold text-navy">
+                ¡Recibimos tu comprobante!
+              </h1>
+              <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
+                Tus números ya quedaron <strong class="font-semibold text-navy">reservados a tu nombre</strong>. La administración del Club Huazihul verificará la acreditación de tu transferencia y confirmará tu orden a la brevedad.
+              </p>
+            </div>
+
+            {pendingOrder && (
+              <div class="rounded-2xl border border-navy/[0.08] bg-cloud p-4 sm:p-5 text-left space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-navy/[0.08] pb-3">
+                  <div>
+                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-brand">Número de Orden</span>
+                    <strong class="font-display text-lg font-extrabold text-navy">#{pendingOrder.id}</strong>
+                  </div>
+                  <div class="text-right">
+                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted">Monto transferido</span>
+                    <strong class="font-display text-lg font-extrabold text-brand">
+                      {formatCurrency(pendingOrder.totalAmount)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div>
+                    <span class="block text-xs text-muted">Titular</span>
+                    <strong class="text-navy font-semibold">{pendingOrder.buyerName}</strong>
+                  </div>
+                  <div>
+                    <span class="block text-xs text-muted">Correo</span>
+                    <strong class="text-navy font-semibold break-all">{pendingOrder.buyerEmail}</strong>
+                  </div>
+                </div>
+
+                {pendingOrder.tickets.length > 0 && (
+                  <div class="pt-2 border-t border-navy/[0.08]">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-muted mb-2">
+                      Tus números reservados:
+                    </span>
+                    <div class="flex flex-wrap gap-2">
+                      {pendingOrder.tickets.map((num) => (
+                        <span class="rounded-xl bg-navy text-white px-3 py-1.5 font-display text-sm font-bold tabular-nums shadow-soft">
+                          #{num}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div class="flex items-start gap-2.5 rounded-xl border border-navy/[0.08] bg-white p-3.5 text-left text-xs text-muted">
+              <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
+              <p class="leading-relaxed">
+                Cuando el administrador apruebe tu transferencia, tus números pasarán a estado <strong>Confirmado</strong> y podrás consultarlo en cualquier momento en <strong>«Mis números»</strong> con tu DNI.
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700">
+              <Clock class="h-8 w-8" />
+            </span>
+            <div>
+              <span class="block text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">Pago pendiente</span>
+              <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-navy">
+                Estamos esperando la confirmación
+              </h1>
+              <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+                Todavía no recibimos la confirmación final del pago. Te vamos a avisar por correo electrónico apenas se acredite.
+              </p>
+            </div>
+          </>
+        )
+      }
+
+      <div class="pt-2 flex flex-col justify-center gap-3 sm:flex-row">
         <a href="/mis-boletos" class="btn-primary w-full sm:w-auto">
           <Ticket class="h-4 w-4" />
-          Ver mis números
+          Consultar mis números
         </a>
         <a href="/" class="btn-secondary w-full sm:w-auto">
           <Home class="h-4 w-4" />
@@ -80,3 +199,8 @@ if (resolvedOrderId) {
     </div>
   </section>
 </Layout>
+
+<script>
+  import { clearCart } from "@/lib/cart"
+  clearCart()
+</script>

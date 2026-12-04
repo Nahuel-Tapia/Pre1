@@ -1,12 +1,34 @@
 ---
+export const prerender = false
+
 import Layout from "@/layouts/Layout.astro"
-import { Lock, ArrowRight, ArrowLeft, Wallet, ShieldCheck, FileText, Trophy, Clock, AlertCircle } from "lucide-astro"
+import {
+  Lock,
+  ArrowRight,
+  ArrowLeft,
+  Wallet,
+  ShieldCheck,
+  FileText,
+  Trophy,
+  Clock,
+  AlertCircle,
+  Landmark,
+  Copy,
+  Check,
+  Upload,
+  X,
+} from "lucide-astro"
 import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
+import { getBankTransferConfig } from "@/lib/services/settings"
+
+const bankConfig = await getBankTransferConfig()
+const transferEnabled = bankConfig.enabled
+const mpEnabled = bankConfig.mercadoPagoEnabled
+const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
 ---
 
 <Layout title="Finalizar Compra | Club Huazihul">
-  <!-- SDK de Mercado Pago cargado solo en Checkout -->
-  <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>
+  {mpEnabled && <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>}
 
   <section class="border-b border-navy/[0.08] bg-white py-8 sm:py-10">
     <div class="container-app">
@@ -27,7 +49,11 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       </h1>
       <p class="mt-2 flex items-center gap-2 text-sm text-muted">
         <Lock class="h-4 w-4 text-electric flex-none" />
-        Pago protegido y encriptado a través de Mercado Pago
+        {
+          transferEnabled && !mpEnabled
+            ? "Aboná por transferencia bancaria oficial del Club Huazihul y adjuntá tu comprobante"
+            : "Elegí tu medio de pago oficial del Club Huazihul"
+        }
       </p>
     </div>
   </section>
@@ -55,7 +81,12 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     </div>
   </div>
 
-  <form id="checkout-form" class="container-app grid gap-6 lg:gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_360px]" novalidate>
+  <form
+    id="checkout-form"
+    data-default-method={defaultMethod}
+    class="container-app grid gap-6 lg:gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_360px]"
+    novalidate
+  >
     <div class="space-y-6">
       <!-- Inline Server Error Banner -->
       <div
@@ -67,108 +98,357 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         <span id="checkout-error-text"></span>
       </div>
 
-      <!-- Datos del comprador -->
+      <!-- 1. Datos del comprador -->
       <div class="card p-5 sm:p-7">
         <fieldset>
           <legend class="sr-only">Tus datos personales</legend>
-          <h2 class="font-display text-base sm:text-lg font-bold text-navy">Tus datos personales</h2>
-          <p class="mt-1 text-xs sm:text-sm text-muted">Usaremos estos datos para registrar oficialmente tus números y enviarte el comprobante.</p>
+          <h2 class="font-display text-base sm:text-lg font-bold text-navy">1. Tus datos personales</h2>
+          <p class="mt-1 text-xs sm:text-sm text-muted">
+            Usaremos estos datos para registrar oficialmente tus números y enviarte el comprobante.
+          </p>
 
           <div class="mt-5 grid gap-4 sm:grid-cols-2">
-          <!-- Nombre Completo -->
-          <label class="block">
-            <span class="text-xs sm:text-sm font-semibold text-navy/80">Nombre completo</span>
-            <input
-              required
-              id="input-name"
-              name="name"
-              type="text"
-              maxlength="80"
-              autocomplete="name"
-              aria-describedby="err-name"
-              class="input"
-              placeholder="Ej: Juan Carlos Pérez"
-            />
-            <span id="err-name" class="mt-1 hidden text-xs font-medium text-brand">Solo se permiten letras (máximo 80 caracteres)</span>
-          </label>
+            <!-- Nombre Completo -->
+            <label class="block">
+              <span class="text-xs sm:text-sm font-semibold text-navy/80">Nombre completo</span>
+              <input
+                required
+                id="input-name"
+                name="name"
+                type="text"
+                maxlength="80"
+                autocomplete="name"
+                aria-describedby="err-name"
+                class="input"
+                placeholder="Ej: Juan Carlos Pérez"
+              />
+              <span id="err-name" class="mt-1 hidden text-xs font-medium text-brand">
+                Solo se permiten letras (máximo 80 caracteres)
+              </span>
+            </label>
 
-          <!-- DNI (7 u 8 dígitos) -->
-          <label class="block">
-            <span class="text-xs sm:text-sm font-semibold text-navy/80">DNI (7 u 8 números)</span>
-            <input
-              required
-              id="input-dni"
-              name="dni"
-              type="text"
-              inputmode="numeric"
-              maxlength="8"
-              minlength="7"
-              aria-describedby="err-dni"
-              class="input"
-              placeholder="Ej: 40123456"
-            />
-            <span id="err-dni" class="mt-1 hidden text-xs font-medium text-brand">El DNI debe tener 7 u 8 números</span>
-          </label>
+            <!-- DNI (7 u 8 dígitos) -->
+            <label class="block">
+              <span class="text-xs sm:text-sm font-semibold text-navy/80">DNI (7 u 8 números)</span>
+              <input
+                required
+                id="input-dni"
+                name="dni"
+                type="text"
+                inputmode="numeric"
+                maxlength="8"
+                minlength="7"
+                aria-describedby="err-dni"
+                class="input"
+                placeholder="Ej: 40123456"
+              />
+              <span id="err-dni" class="mt-1 hidden text-xs font-medium text-brand">
+                El DNI debe tener 7 u 8 números
+              </span>
+            </label>
 
-          <!-- Email -->
-          <label class="block">
-            <span class="text-xs sm:text-sm font-semibold text-navy/80">Correo electrónico</span>
-            <input
-              required
-              id="input-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              aria-describedby="err-email"
-              class="input"
-              placeholder="Ej: juan.perez@gmail.com"
-            />
-            <span id="err-email" class="mt-1 hidden text-xs font-medium text-brand">Ingresá un correo electrónico válido</span>
-          </label>
+            <!-- Email -->
+            <label class="block">
+              <span class="text-xs sm:text-sm font-semibold text-navy/80">Correo electrónico</span>
+              <input
+                required
+                id="input-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                aria-describedby="err-email"
+                class="input"
+                placeholder="Ej: juan.perez@gmail.com"
+              />
+              <span id="err-email" class="mt-1 hidden text-xs font-medium text-brand">
+                Ingresá un correo electrónico válido
+              </span>
+            </label>
 
-          <!-- Teléfono -->
-          <label class="block">
-            <span class="text-xs sm:text-sm font-semibold text-navy/80">Teléfono (9 a 11 números)</span>
-            <input
-              required
-              id="input-phone"
-              name="phone"
-              type="tel"
-              inputmode="numeric"
-              maxlength="11"
-              minlength="9"
-              autocomplete="tel"
-              aria-describedby="err-phone"
-              class="input"
-              placeholder="Ej: 2645554444"
-            />
-            <span id="err-phone" class="mt-1 hidden text-xs font-medium text-brand">Debe contener entre 9 y 11 números</span>
-          </label>
+            <!-- Teléfono -->
+            <label class="block">
+              <span class="text-xs sm:text-sm font-semibold text-navy/80">Teléfono / WhatsApp (9 a 11 números)</span>
+              <input
+                required
+                id="input-phone"
+                name="phone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="11"
+                minlength="9"
+                autocomplete="tel"
+                aria-describedby="err-phone"
+                class="input"
+                placeholder="Ej: 2645554444"
+              />
+              <span id="err-phone" class="mt-1 hidden text-xs font-medium text-brand">
+                Debe contener entre 9 y 11 números
+              </span>
+            </label>
           </div>
         </fieldset>
       </div>
 
-      <!-- Método de pago -->
-      <div class="card p-5 sm:p-7">
+      <!-- 2. Método de pago -->
+      <div class="card p-5 sm:p-7 space-y-5">
         <fieldset>
-          <legend class="sr-only">Pasarela de pago oficial</legend>
-          <h2 class="font-display text-base sm:text-lg font-bold text-navy">Pasarela de pago oficial</h2>
-          <input type="hidden" name="pay" value="mercadopago" />
-          <div class="mt-4 flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft/50 p-4">
-            <div class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-white text-brand shadow-soft border border-navy/[0.06]">
-              <Wallet class="h-5 w-5" />
-            </div>
-            <span class="flex-1 min-w-0">
-              <span class="block font-bold text-navy text-sm sm:text-base">Mercado Pago</span>
-              <span class="block text-xs sm:text-sm text-muted">Dinero en cuenta, tarjetas de crédito/débito y efectivo</span>
-            </span>
-            <span class="rounded-lg bg-[#009ee3] px-2.5 py-1 text-xs font-bold text-white flex-none">MP</span>
-          </div>
+          <legend class="sr-only">Medio de pago oficial</legend>
+          <h2 class="font-display text-base sm:text-lg font-bold text-navy">2. Medio de pago oficial</h2>
+          <input type="hidden" id="selected-payment-method" name="pay" value={defaultMethod} />
 
-          <p class="mt-4 flex items-start gap-2 text-xs text-muted">
-            <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
-            <span>Procesamiento cifrado con certificado SSL y protección al comprador.</span>
-          </p>
+          {
+            transferEnabled && mpEnabled && (
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  data-method-choice="transferencia"
+                  class="payment-choice-btn flex items-center gap-3 rounded-xl border-2 border-brand bg-brand-soft/60 p-3.5 text-left transition"
+                >
+                  <div class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-white text-brand shadow-soft border border-navy/[0.06]">
+                    <Landmark class="h-5 w-5" />
+                  </div>
+                  <span class="min-w-0">
+                    <span class="block font-bold text-navy text-sm">Transferencia Bancaria</span>
+                    <span class="block text-xs text-muted">Por Alias / CBU con comprobante</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-method-choice="mercadopago"
+                  class="payment-choice-btn flex items-center gap-3 rounded-xl border border-navy/15 bg-white p-3.5 text-left transition hover:border-navy/30"
+                >
+                  <div class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-cloud text-[#009ee3] border border-navy/[0.06]">
+                    <Wallet class="h-5 w-5" />
+                  </div>
+                  <span class="min-w-0">
+                    <span class="block font-bold text-navy text-sm">Mercado Pago</span>
+                    <span class="block text-xs text-muted">Tarjetas y dinero en cuenta</span>
+                  </span>
+                </button>
+              </div>
+            )
+          }
+
+          <!-- PANEL TRANSFERENCIA BANCARIA -->
+          {
+            transferEnabled && (
+              <div id="panel-transferencia" class={`mt-4 space-y-5 ${defaultMethod === "transferencia" ? "" : "hidden"}`}>
+                <!-- Datos Bancarios Oficiales -->
+                <div class="rounded-2xl border border-navy/15 bg-cloud/80 p-4 sm:p-5 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-navy/10 pb-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white shadow-soft">
+                        <Landmark class="h-4 w-4" />
+                      </span>
+                      <div>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-brand">
+                          Datos Oficiales para Transferir
+                        </span>
+                        <span class="block font-display text-sm font-bold text-navy">
+                          {bankConfig.bankName || "Cuenta Oficial Club Huazihul"}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="rounded-xl bg-brand-soft border border-brand/20 px-3 py-1.5 text-right">
+                      <span class="block text-[10px] font-semibold uppercase tracking-wider text-brand">
+                        Monto exacto
+                      </span>
+                      <span id="transfer-exact-amount" class="font-display text-base font-extrabold text-brand tabular-nums">
+                        -
+                      </span>
+                    </div>
+                  </div>
+
+                  <p class="text-xs sm:text-sm text-muted leading-relaxed">
+                    {bankConfig.instructions}
+                  </p>
+
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    <!-- Alias con botón copiar -->
+                    <div class="rounded-xl border border-navy/10 bg-white p-3.5 flex items-center justify-between gap-2 sm:col-span-2">
+                      <div class="min-w-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-muted">Alias</span>
+                        <strong
+                          id="bank-alias-value"
+                          class="block font-display text-base sm:text-lg font-extrabold text-navy tracking-wide break-all"
+                        >
+                          {bankConfig.alias || "CLUB.HUAZIHUL.SORTEO"}
+                        </strong>
+                      </div>
+                      <button
+                        type="button"
+                        data-copy-target="bank-alias-value"
+                        class="btn-copy-bank inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-navy px-3 py-2 text-xs font-bold text-white hover:bg-brand transition"
+                      >
+                        <Copy class="h-3.5 w-3.5" />
+                        <span>Copiar Alias</span>
+                      </button>
+                    </div>
+
+                    {bankConfig.cbu && (
+                      <div class="rounded-xl border border-navy/10 bg-white p-3.5 flex items-center justify-between gap-2 sm:col-span-2">
+                        <div class="min-w-0">
+                          <span class="block text-[10px] font-bold uppercase tracking-wider text-muted">CBU / CVU</span>
+                          <strong
+                            id="bank-cbu-value"
+                            class="block font-mono text-xs sm:text-sm font-bold text-navy break-all"
+                          >
+                            {bankConfig.cbu}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          data-copy-target="bank-cbu-value"
+                          class="btn-copy-bank inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-navy/15 bg-cloud px-3 py-2 text-xs font-bold text-navy hover:bg-navy hover:text-white transition"
+                        >
+                          <Copy class="h-3.5 w-3.5" />
+                          <span>Copiar CBU</span>
+                        </button>
+                      </div>
+                    )}
+
+                    <div class="rounded-xl border border-navy/10 bg-white p-3">
+                      <span class="block text-[10px] font-bold uppercase tracking-wider text-muted">Titular</span>
+                      <strong class="block text-xs sm:text-sm font-bold text-navy mt-0.5">
+                        {bankConfig.accountHolder || "Huazihul San Juan Rugby Club"}
+                      </strong>
+                    </div>
+
+                    {bankConfig.cuit && (
+                      <div class="rounded-xl border border-navy/10 bg-white p-3">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-muted">CUIT</span>
+                        <strong class="block text-xs sm:text-sm font-bold text-navy mt-0.5 tabular-nums">
+                          {bankConfig.cuit}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <!-- Carga de Comprobante Obligatoria -->
+                <div class="space-y-3">
+                  <div>
+                    <span class="block text-xs sm:text-sm font-bold text-navy">
+                      Adjuntá tu comprobante de transferencia <span class="text-brand">*</span>
+                    </span>
+                    <p class="text-xs text-muted mt-0.5">
+                      Subí una captura de pantalla, foto o PDF del comprobante emitido por tu banco o billetera virtual.
+                    </p>
+                  </div>
+
+                  <label
+                    id="receipt-dropzone"
+                    for="input-receipt-file"
+                    class="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-navy/20 bg-cloud/50 p-6 text-center cursor-pointer transition hover:border-brand/50 hover:bg-brand-soft/30"
+                  >
+                    <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-soft border border-navy/[0.08]">
+                      <Upload class="h-5 w-5" />
+                    </span>
+                    <span class="font-display text-sm font-bold text-navy">
+                      Tocá para subir el comprobante
+                    </span>
+                    <span class="text-xs text-muted">
+                      Formatos aceptados: JPG, PNG, WEBP o PDF (máx. 2.5 MB)
+                    </span>
+                    <input
+                      id="input-receipt-file"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      class="sr-only"
+                    />
+                  </label>
+
+                  <!-- Vista previa del archivo cargado -->
+                  <div
+                    id="receipt-preview-box"
+                    class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-3"
+                  >
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                          <Check class="h-4 w-4" />
+                        </span>
+                        <div class="min-w-0">
+                          <span id="receipt-file-name" class="block truncate text-xs sm:text-sm font-bold text-navy">
+                            comprobante.jpg
+                          </span>
+                          <span id="receipt-file-meta" class="block text-[11px] text-emerald-800 font-medium">
+                            Listo para enviar
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        id="btn-remove-receipt"
+                        class="inline-flex items-center gap-1 rounded-lg bg-white border border-navy/10 px-2.5 py-1.5 text-xs font-semibold text-navy/70 hover:text-brand hover:border-brand/30 transition"
+                      >
+                        <X class="h-3.5 w-3.5" />
+                        Cambiar
+                      </button>
+                    </div>
+                    <img
+                      id="receipt-image-preview"
+                      src=""
+                      alt="Vista previa del comprobante"
+                      class="hidden max-h-56 w-auto mx-auto rounded-xl border border-navy/10 shadow-soft object-contain bg-white"
+                    />
+                  </div>
+
+                  <span id="err-receipt" class="hidden text-xs font-semibold text-brand">
+                    Por favor adjuntá el comprobante de tu transferencia para continuar.
+                  </span>
+
+                  <!-- Referencia opcional -->
+                  <label class="block pt-1">
+                    <span class="text-xs font-semibold text-navy/80">
+                      Titular de la cuenta desde donde transferiste o N° de operación{" "}
+                      <span class="font-normal text-muted">(opcional, acelera la aprobación)</span>
+                    </span>
+                    <input
+                      id="input-transfer-ref"
+                      type="text"
+                      maxlength="120"
+                      class="input"
+                      placeholder="Ej: María López / Op. 4829104"
+                    />
+                  </label>
+                </div>
+
+                <p class="flex items-start gap-2 text-xs text-muted pt-1">
+                  <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
+                  <span>
+                    Al enviar tu comprobante, tus números quedan <strong>reservados a tu nombre</strong> mientras la administración del club verifica la acreditación y aprueba tu orden.
+                  </span>
+                </p>
+              </div>
+            )
+          }
+
+          <!-- PANEL MERCADO PAGO (visible si está activado desde /admin) -->
+          {
+            mpEnabled && (
+              <div id="panel-mercadopago" class={`mt-4 space-y-4 ${defaultMethod === "mercadopago" ? "" : "hidden"}`}>
+                <div class="flex items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft/50 p-4">
+                  <div class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-white text-brand shadow-soft border border-navy/[0.06]">
+                    <Wallet class="h-5 w-5" />
+                  </div>
+                  <span class="flex-1 min-w-0">
+                    <span class="block font-bold text-navy text-sm sm:text-base">Mercado Pago</span>
+                    <span class="block text-xs sm:text-sm text-muted">
+                      Dinero en cuenta, tarjetas de crédito/débito y efectivo
+                    </span>
+                  </span>
+                  <span class="rounded-lg bg-[#009ee3] px-2.5 py-1 text-xs font-bold text-white flex-none">MP</span>
+                </div>
+
+                <p class="flex items-start gap-2 text-xs text-muted">
+                  <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
+                  <span>Procesamiento cifrado con certificado SSL y aprobación automática inmediata.</span>
+                </p>
+              </div>
+            )
+          }
         </fieldset>
       </div>
     </div>
@@ -206,7 +486,9 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
           </div>
         </dl>
         <button type="submit" id="pay-btn" class="btn-primary mt-6 w-full">
-          <span id="pay-label">Pagar con Mercado Pago</span>
+          <span id="pay-label">
+            {defaultMethod === "transferencia" ? "Enviar Comprobante y Reservar" : "Pagar con Mercado Pago"}
+          </span>
           <ArrowRight class="h-4 w-4" />
         </button>
         <p class="mt-3 text-center text-xs text-muted">
@@ -216,7 +498,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     </aside>
   </form>
 
-  <!-- Modal Flotante Obligatorio de Términos y Condiciones (Bottom Sheet en mobile) -->
+  <!-- Modal Flotante Obligatorio de Términos y Condiciones -->
   <div
     id="terms-modal"
     class="fixed inset-0 z-50 flex hidden items-end sm:items-center justify-center bg-navy/60 p-0 sm:p-4 backdrop-blur-sm transition-all duration-300"
@@ -229,7 +511,6 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     >
       <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/15 sm:hidden"></div>
 
-      <!-- Modal Header -->
       <div class="border-b border-navy/[0.08] pb-4">
         <div class="flex items-center gap-2 text-brand">
           <FileText class="h-4 w-4" />
@@ -239,11 +520,10 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
           Términos y Condiciones del Sorteo
         </h2>
         <p class="mt-1 text-xs text-muted">
-          Deslizá hasta el final del documento para habilitar el botón de aceptación y continuar al pago.
+          Deslizá hasta el final del documento para habilitar el botón de aceptación y continuar.
         </p>
       </div>
 
-      <!-- Scrollable Terms Container -->
       <div
         id="terms-scroll-container"
         tabindex="0"
@@ -254,7 +534,6 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         </div>
       </div>
 
-      <!-- Scroll Requirement Status Banner -->
       <div
         id="terms-scroll-banner"
         class="mb-4 flex items-center justify-center gap-2 rounded-xl bg-amber-50 border border-amber-200/80 p-3 text-xs font-semibold text-amber-800 transition-colors"
@@ -262,13 +541,8 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         <span>Desplazate hasta el final para leer todos los términos.</span>
       </div>
 
-      <!-- Action Buttons -->
       <div class="flex flex-col-reverse justify-end gap-2.5 pt-1 sm:flex-row">
-        <button
-          type="button"
-          id="btn-cancel-terms"
-          class="btn-secondary w-full sm:w-auto text-sm"
-        >
+        <button type="button" id="btn-cancel-terms" class="btn-secondary w-full sm:w-auto text-sm">
           Cancelar
         </button>
         <button
@@ -277,7 +551,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
           disabled
           class="btn-primary w-full sm:w-auto text-sm opacity-50 cursor-not-allowed transition-all duration-200"
         >
-          Aceptar Términos y Proceder al Pago
+          Aceptar Términos y Confirmar
         </button>
       </div>
     </div>
@@ -293,6 +567,54 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 <script>
   import { readCart, writeCart, formatARS } from "@/lib/cart"
 
+  function compressImageToJpegBase64(file: File, maxWidth = 1400, quality = 0.78): Promise<{ base64: string; sizeBytes: number; dataUrl: string }> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen."))
+      reader.onload = () => {
+        const img = new Image()
+        img.onerror = () => reject(new Error("El archivo no es una imagen válida."))
+        img.onload = () => {
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1
+          const width = Math.round(img.width * scale)
+          const height = Math.round(img.height * scale)
+
+          const canvas = document.createElement("canvas")
+          canvas.width = width
+          canvas.height = height
+          const ctx = canvas.getContext("2d")
+          if (!ctx) {
+            reject(new Error("Error al procesar imagen."))
+            return
+          }
+          ctx.fillStyle = "#ffffff"
+          ctx.fillRect(0, 0, width, height)
+          ctx.drawImage(img, 0, 0, width, height)
+
+          const dataUrl = canvas.toDataURL("image/jpeg", quality)
+          const base64 = dataUrl.split(",")[1] || ""
+          const sizeBytes = Math.round((base64.length * 3) / 4)
+          resolve({ base64, sizeBytes, dataUrl })
+        }
+        img.src = String(reader.result || "")
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  function readFileAsBase64(file: File): Promise<{ base64: string; sizeBytes: number }> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onerror = () => reject(new Error("No se pudo leer el archivo PDF."))
+      reader.onload = () => {
+        const result = String(reader.result || "")
+        const base64 = result.split(",")[1] || ""
+        resolve({ base64, sizeBytes: file.size })
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
   function init() {
     const cart = readCart()
     const form = document.getElementById("checkout-form") as HTMLFormElement | null
@@ -307,6 +629,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     const qty = document.getElementById("c-qty")
     const sub = document.getElementById("c-sub")
     const total = document.getElementById("c-total")
+    const transferAmountEl = document.getElementById("transfer-exact-amount")
     const numbersWrapper = document.getElementById("c-numbers-wrapper")
     const numbersList = document.getElementById("c-numbers-list")
     const errorBanner = document.getElementById("checkout-error-banner")
@@ -328,6 +651,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
     if (qty) qty.textContent = String(cart.tickets)
     if (sub) sub.textContent = formatARS(cart.amount)
     if (total) total.textContent = formatARS(cart.amount)
+    if (transferAmountEl) transferAmountEl.textContent = formatARS(cart.amount)
 
     if (Array.isArray(cart.selectedNumbers) && cart.selectedNumbers.length > 0 && numbersWrapper && numbersList) {
       numbersWrapper.classList.remove("hidden")
@@ -338,6 +662,149 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         )
         .join("")
     }
+
+    // Copiar Alias / CBU
+    document.querySelectorAll<HTMLButtonElement>(".btn-copy-bank").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.dataset.copyTarget
+        const text = targetId ? document.getElementById(targetId)?.textContent?.trim() || "" : ""
+        if (!text) return
+        try {
+          await navigator.clipboard.writeText(text)
+          const labelSpan = btn.querySelector("span")
+          const prev = labelSpan?.textContent || "Copiar"
+          if (labelSpan) labelSpan.textContent = "¡Copiado!"
+          setTimeout(() => {
+            if (labelSpan) labelSpan.textContent = prev
+          }, 1800)
+        } catch {
+          alert(`Copiá manualmente: ${text}`)
+        }
+      })
+    })
+
+    // Selector de método de pago (si ambos están habilitados)
+    const methodInput = document.getElementById("selected-payment-method") as HTMLInputElement | null
+    const panelTransfer = document.getElementById("panel-transferencia")
+    const panelMP = document.getElementById("panel-mercadopago")
+    const payLabel = document.getElementById("pay-label")
+
+    const updatePaymentMethodUI = (method: string) => {
+      if (methodInput) methodInput.value = method
+      if (method === "transferencia") {
+        panelTransfer?.classList.remove("hidden")
+        panelMP?.classList.add("hidden")
+        if (payLabel) payLabel.textContent = "Enviar Comprobante y Reservar"
+      } else {
+        panelTransfer?.classList.add("hidden")
+        panelMP?.classList.remove("hidden")
+        if (payLabel) payLabel.textContent = "Pagar con Mercado Pago"
+      }
+
+      document.querySelectorAll<HTMLButtonElement>(".payment-choice-btn").forEach((b) => {
+        if (b.dataset.methodChoice === method) {
+          b.className =
+            "payment-choice-btn flex items-center gap-3 rounded-xl border-2 border-brand bg-brand-soft/60 p-3.5 text-left transition"
+        } else {
+          b.className =
+            "payment-choice-btn flex items-center gap-3 rounded-xl border border-navy/15 bg-white p-3.5 text-left transition hover:border-navy/30"
+        }
+      })
+    }
+
+    document.querySelectorAll<HTMLButtonElement>(".payment-choice-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.dataset.methodChoice
+        if (chosen) updatePaymentMethodUI(chosen)
+      })
+    })
+
+    // Manejo de carga y compresión de comprobante
+    const receiptFileInput = document.getElementById("input-receipt-file") as HTMLInputElement | null
+    const receiptDropzone = document.getElementById("receipt-dropzone")
+    const receiptPreviewBox = document.getElementById("receipt-preview-box")
+    const receiptFileNameEl = document.getElementById("receipt-file-name")
+    const receiptFileMetaEl = document.getElementById("receipt-file-meta")
+    const receiptImgPreview = document.getElementById("receipt-image-preview") as HTMLImageElement | null
+    const btnRemoveReceipt = document.getElementById("btn-remove-receipt")
+    const errReceipt = document.getElementById("err-receipt")
+    const inputTransferRef = document.getElementById("input-transfer-ref") as HTMLInputElement | null
+
+    let preparedReceipt: { mimeType: string; fileName: string; fileData: string } | null = null
+
+    const clearReceipt = () => {
+      preparedReceipt = null
+      if (receiptFileInput) receiptFileInput.value = ""
+      receiptPreviewBox?.classList.add("hidden")
+      receiptDropzone?.classList.remove("hidden")
+      if (receiptImgPreview) {
+        receiptImgPreview.src = ""
+        receiptImgPreview.classList.add("hidden")
+      }
+    }
+
+    btnRemoveReceipt?.addEventListener("click", clearReceipt)
+
+    receiptFileInput?.addEventListener("change", async () => {
+      errReceipt?.classList.add("hidden")
+      hideCheckoutError()
+
+      const file = receiptFileInput.files?.[0]
+      if (!file) return
+
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+      const isImage = file.type.startsWith("image/")
+
+      if (!isPdf && !isImage) {
+        showCheckoutError("Formato no soportado. Subí una imagen (JPG, PNG, WEBP) o un archivo PDF.")
+        clearReceipt()
+        return
+      }
+
+      try {
+        if (isPdf) {
+          if (file.size > 2.5 * 1024 * 1024) {
+            showCheckoutError("El archivo PDF supera los 2.5 MB permitidos. Podés subir una captura de pantalla del comprobante.")
+            clearReceipt()
+            return
+          }
+          const { base64, sizeBytes } = await readFileAsBase64(file)
+          preparedReceipt = {
+            mimeType: "application/pdf",
+            fileName: file.name,
+            fileData: base64,
+          }
+          if (receiptFileNameEl) receiptFileNameEl.textContent = file.name
+          if (receiptFileMetaEl) receiptFileMetaEl.textContent = `PDF adjunto (${Math.max(1, Math.round(sizeBytes / 1024))} KB)`
+          receiptImgPreview?.classList.add("hidden")
+        } else {
+          const { base64, sizeBytes, dataUrl } = await compressImageToJpegBase64(file)
+          if (sizeBytes > 2.4 * 1024 * 1024) {
+            showCheckoutError("La imagen sigue siendo demasiado grande. Probá con una captura de pantalla.")
+            clearReceipt()
+            return
+          }
+          const cleanName = file.name.replace(/\.[^.]+$/, "") + ".jpg"
+          preparedReceipt = {
+            mimeType: "image/jpeg",
+            fileName: cleanName,
+            fileData: base64,
+          }
+          if (receiptFileNameEl) receiptFileNameEl.textContent = cleanName
+          if (receiptFileMetaEl) receiptFileMetaEl.textContent = `Imagen optimizada (${Math.max(1, Math.round(sizeBytes / 1024))} KB)`
+          if (receiptImgPreview) {
+            receiptImgPreview.src = dataUrl
+            receiptImgPreview.classList.remove("hidden")
+          }
+        }
+
+        receiptDropzone?.classList.add("hidden")
+        receiptPreviewBox?.classList.remove("hidden")
+      } catch (err: any) {
+        showCheckoutError(err?.message || "No se pudo procesar el comprobante. Intentá con otro archivo.")
+        clearReceipt()
+      }
+    })
 
     // Sync live reservation timer bar on checkout
     const sessionId = localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id")
@@ -467,7 +934,7 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
 
       let isValid = true
       const allInputs = [inputName, inputDni, inputEmail, inputPhone]
-      const allErrors = [errName, errDni, errEmail, errPhone]
+      const allErrors = [errName, errDni, errEmail, errPhone, errReceipt]
 
       allInputs.forEach((i) => {
         i?.classList.remove("!border-brand", "!ring-brand/20")
@@ -509,6 +976,15 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         isValid = false
       }
 
+      const chosenMethod = methodInput?.value || form.dataset.defaultMethod || "transferencia"
+      if (chosenMethod === "transferencia" && !preparedReceipt) {
+        errReceipt?.classList.remove("hidden")
+        if (isValid) {
+          receiptDropzone?.scrollIntoView({ behavior: "smooth", block: "center" })
+        }
+        isValid = false
+      }
+
       if (!isValid) {
         const firstError = document.querySelector('[aria-invalid="true"]') as HTMLElement
         firstError?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -516,11 +992,10 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
         return
       }
 
-      const fd = new FormData(form)
       pendingBuyerData = {
         name: nameVal,
         email: emailVal,
-        method: String(fd.get("pay") ?? ""),
+        method: chosenMethod,
         dni: dniVal,
         phone: phoneVal,
       }
@@ -543,20 +1018,34 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
       const label = document.getElementById("pay-label")
 
       if (btn) btn.disabled = true
-      if (label) label.textContent = "Procesando orden de reserva..."
+      if (label) {
+        label.textContent =
+          buyerData.method === "transferencia"
+            ? "Subiendo comprobante y reservando..."
+            : "Procesando orden de reserva..."
+      }
       if (btn) btn.classList.add("opacity-70")
 
       try {
+        const payload: any = {
+          tickets: cart.tickets,
+          selectedNumbers: (cart as any).selectedNumbers,
+          sessionId: localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id") || undefined,
+          buyer: buyerData,
+          paymentMethod: buyerData.method,
+        }
+
+        if (buyerData.method === "transferencia" && preparedReceipt) {
+          payload.receipt = {
+            ...preparedReceipt,
+            transferReference: inputTransferRef?.value.trim() || undefined,
+          }
+        }
+
         const checkoutRes = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            tickets: cart.tickets,
-            selectedNumbers: (cart as any).selectedNumbers,
-            sessionId: localStorage.getItem("huazihul_session_id") || localStorage.getItem("valdivia_session_id") || undefined,
-            buyer: buyerData,
-            paymentMethod: buyerData.method,
-          }),
+          body: JSON.stringify(payload),
         })
 
         const checkoutData = await checkoutRes.json()
@@ -575,6 +1064,11 @@ import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
           orderId: checkoutData.orderId,
           ticketsList: checkoutData.tickets,
         })
+
+        if (checkoutData.redirectUrl) {
+          window.location.href = checkoutData.redirectUrl
+          return
+        }
 
         if (checkoutData.initPoint) {
           if (label)

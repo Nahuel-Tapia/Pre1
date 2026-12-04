@@ -74,8 +74,9 @@ if (resolvedOrderId) {
       const row = orderRes.rows[0]
       const dbStatus = String(row.status || "")
 
-      if (dbStatus === "pending") {
-        return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(resolvedOrderId)}`)
+      if (dbStatus === "pending" || dbStatus === "pending_review") {
+        const methodSuffix = dbStatus === "pending_review" ? "&method=transferencia" : ""
+        return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(resolvedOrderId)}${methodSuffix}`)
       }
       if (dbStatus === "rejected" || dbStatus === "expired" || dbStatus === "refunded") {
         const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""

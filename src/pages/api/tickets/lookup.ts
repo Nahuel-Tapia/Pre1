@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ request }) => {
       )
     }
 
-    // 1. Buscar órdenes aprobadas asociadas al DNI o Email
+    // 1. Buscar órdenes aprobadas o en verificación de transferencia asociadas al DNI o Email
     const ordersRes = await db.execute({
       sql: `SELECT 
               id, 
@@ -29,9 +29,10 @@ export const GET: APIRoute = async ({ request }) => {
               ticket_count as ticketCount, 
               total_amount as totalAmount, 
               status, 
+              payment_method as paymentMethod,
               created_at as createdAt 
             FROM orders 
-            WHERE (buyer_dni = ? OR buyer_email = ?) AND status = 'approved'
+            WHERE (buyer_dni = ? OR LOWER(buyer_email) = LOWER(?)) AND status IN ('approved', 'pending_review')
             ORDER BY created_at DESC`,
       args: [query, query],
     })

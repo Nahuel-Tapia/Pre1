@@ -1,11 +1,17 @@
 import type { APIRoute } from "astro"
-import { raffle } from "@/data/raffle"
-import { db, initDB } from "@/lib/db"
-import { createOrderWithTicketsAtomic, rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
+import { initDB } from "@/lib/db"
+import {
+  createOrderWithTicketsAtomic,
+  createTransferOrderWithReceiptAtomic,
+  rejectOrderAndReleaseTickets,
+} from "@/lib/services/tickets"
 import { createMPPreference } from "@/lib/services/mercadopago"
-import { getTicketPrice, getDrawDate } from "@/lib/services/settings"
+import { getTicketPrice, getDrawDate, getBankTransferConfig } from "@/lib/services/settings"
 
 export const prerender = false
+
+const ALLOWED_RECEIPT_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"])
+const MAX_RECEIPT_BASE64_LENGTH = 3_600_000 // ~2.6 MB binarios
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -22,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const body = await request.json()
-    const { tickets, selectedNumbers, sessionId, buyer } = body
+    const { tickets, selectedNumbers, sessionId, buyer, paymentMethod, receipt } = body
 
     const count = Number(tickets)
     if (!count || count < 1 || count > 5) {
@@ -67,10 +73,96 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
+    const bankConfig = await getBankTransferConfig()
+    const method = String(paymentMethod || buyer?.method || "transferencia").toLowerCase()
     const ticketUnitPrice = await getTicketPrice()
     const expectedAmount = count * ticketUnitPrice
-    const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`
     const requestTarget = Array.isArray(selectedNumbers) && selectedNumbers.length > 0 ? selectedNumbers : count
+
+    // =========================================================================
+    // FLUJO 1: TRANSFERENCIA BANCARIA POR ALIAS + COMPROBANTE ADJUNTO
+    // =========================================================================
+    if (method === "transferencia") {
+      if (!bankConfig.enabled) {
+        return new Response(
+          JSON.stringify({ error: "El pago por transferencia bancaria se encuentra deshabilitado temporalmente." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
+      const rawMime = String(receipt?.mimeType || "").toLowerCase().trim()
+      const normalizedMime = rawMime === "image/jpg" ? "image/jpeg" : rawMime
+      const rawData = String(receipt?.fileData || "").trim()
+      const fileName = String(receipt?.fileName || "comprobante").trim().slice(0, 120)
+      const transferRef = String(receipt?.transferReference || "").trim().slice(0, 120)
+
+      if (!rawData || !ALLOWED_RECEIPT_MIMES.has(rawMime)) {
+        return new Response(
+          JSON.stringify({ error: "Debés adjuntar un comprobante de transferencia válido (JPG, PNG, WEBP o PDF)." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
+      // Quitar prefijo data:...;base64, si viene incluido
+      const base64Clean = rawData.includes(",") ? rawData.split(",").pop()!.trim() : rawData
+      if (!base64Clean || base64Clean.length > MAX_RECEIPT_BASE64_LENGTH) {
+        return new Response(
+          JSON.stringify({ error: "El comprobante supera el tamaño máximo permitido (2.5 MB). Intentá subir una captura más liviana." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
+      const orderId = `ORD-TR-${Math.floor(100000 + Math.random() * 900000)}`
+      const reservation = await createTransferOrderWithReceiptAtomic({
+        orderId,
+        buyerName: nameStr,
+        buyerEmail: emailStr,
+        buyerDni: dniStr,
+        buyerPhone: phoneStr,
+        ticketCount: count,
+        totalAmount: expectedAmount,
+        requestTarget,
+        sessionId,
+        receipt: {
+          mimeType: normalizedMime,
+          fileName,
+          fileData: base64Clean,
+          transferReference: transferRef || undefined,
+        },
+      })
+
+      if (!reservation.success) {
+        return new Response(
+          JSON.stringify({ error: reservation.error || "No se pudieron reservar los números." }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          orderId,
+          tickets: reservation.numbers,
+          amount: expectedAmount,
+          paymentMethod: "transferencia",
+          status: "pending_review",
+          redirectUrl: `/pago-pendiente?orderId=${encodeURIComponent(orderId)}&method=transferencia`,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
+    // =========================================================================
+    // FLUJO 2: MERCADO PAGO CHECKOUT PRO (cuando está habilitado desde /admin)
+    // =========================================================================
+    if (!bankConfig.mercadoPagoEnabled) {
+      return new Response(
+        JSON.stringify({ error: "El pago online con Mercado Pago no está habilitado actualmente. Utilizá Transferencia Bancaria." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
+    const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`
 
     // Creación atómica de orden + reserva de tickets en la misma transacción en DB
     const reservation = await createOrderWithTicketsAtomic({
@@ -130,6 +222,7 @@ export const POST: APIRoute = async ({ request }) => {
         orderId,
         tickets: reservation.numbers,
         amount: expectedAmount,
+        paymentMethod: "mercadopago",
         initPoint: mpRes.initPoint,
         isDemo: mpRes.isDemo,
         reservedUntil: reservation.reservedUntil,

@@ -64,6 +64,34 @@ export const GET: APIRoute = async ({ request }) => {
       status: String(r.status),
     }))
 
+    // 3. Verificar si existe comprobante adjunto (sin transferir el base64 pesado aquí)
+    let receiptMeta: {
+      hasReceipt: boolean
+      mimeType: string
+      fileName: string
+      transferReference: string | null
+      uploadedAt: number
+    } | null = null
+
+    try {
+      const receiptRes = await db.execute({
+        sql: "SELECT mime_type as mimeType, file_name as fileName, transfer_reference as transferReference, uploaded_at as uploadedAt FROM payment_receipts WHERE order_id = ? LIMIT 1",
+        args: [orderId],
+      })
+      if (receiptRes.rows.length > 0) {
+        const r = receiptRes.rows[0]
+        receiptMeta = {
+          hasReceipt: true,
+          mimeType: String(r.mimeType),
+          fileName: String(r.fileName),
+          transferReference: r.transferReference ? String(r.transferReference) : null,
+          uploadedAt: Number(r.uploadedAt || 0),
+        }
+      }
+    } catch {
+      // ignore if table not present yet
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -82,6 +110,7 @@ export const GET: APIRoute = async ({ request }) => {
           createdAt: Number(order.createdAt),
         },
         tickets,
+        receiptMeta,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     )

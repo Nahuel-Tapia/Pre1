@@ -1,6 +1,6 @@
 ---
 import Layout from "@/layouts/Layout.astro"
-import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckCircle, Mail, Eye, X, Send, RotateCcw, Calendar } from "lucide-astro"
+import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckCircle, Mail, Eye, X, Send, RotateCcw, Calendar, Landmark } from "lucide-astro"
 ---
 
 <Layout title="Panel de Administración | Club Huazihul">
@@ -17,6 +17,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           <span>+ Cobro Efectivo (POS)</span>
         </button>
 
+        <button id="btn-edit-bank" class="hidden btn-secondary text-xs py-2 px-3 bg-amber-500/20 border-amber-400/40 text-white hover:bg-amber-600">
+          <Landmark class="h-4 w-4 text-amber-300" />
+          Datos Bancarios
+        </button>
         <button id="btn-edit-count" class="hidden btn-secondary text-xs py-2 px-3 bg-brand/20 border-brand/30 text-white hover:bg-brand">
           <Ticket class="h-4 w-4 text-brand-light" />
           Total Boletos
@@ -91,6 +95,9 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         <span>Estado de Integraciones y Pagos</span>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
+        <span id="status-badge-transfer" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/80">
+          🏦 Transferencia: Cargando...
+        </span>
         <span id="status-badge-payments" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/80">
           💳 Mercado Pago: Cargando...
         </span>
@@ -101,6 +108,30 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           ✉️ Emails: Cargando...
         </span>
       </div>
+    </div>
+
+    <!-- Alerta de Transferencias Pendientes de Revisión -->
+    <div id="pending-review-banner" class="hidden rounded-2xl border-2 border-amber-400/60 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-soft">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
+          <Landmark class="h-5 w-5" />
+        </span>
+        <div>
+          <h2 class="font-display text-sm sm:text-base font-800 text-amber-950">
+            Tenés <span id="pending-review-banner-count">0</span> transferencia(s) esperando verificación
+          </h2>
+          <p class="text-xs text-amber-800/90">
+            Revisá el comprobante adjunto en cada ficha para aprobar los números o rechazar y liberarlos.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="btn-jump-pending-review"
+        class="btn-primary text-xs py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white shrink-0"
+      >
+        🔎 Ver Transferencias por Aprobar
+      </button>
     </div>
 
     <!-- Tarjetas de Métricas Financieras y Arqueo de Caja -->
@@ -132,19 +163,22 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         <p class="mt-1 text-xs text-emerald-800/70"><span id="m-cash-orders" class="font-bold">0</span> ventas en mostrador</p>
       </div>
 
-      <!-- 3. Recaudación Digital (Mercado Pago) -->
+      <!-- 3. Recaudación Digital (Transferencias + Mercado Pago) -->
       <div class="card p-5 border-l-4 border-l-sky-500 bg-gradient-to-br from-white via-sky-50/20 to-white">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-xs font-800 uppercase tracking-wider text-sky-800">Online (Mercado Pago)</span>
-            <span class="block text-[10px] text-sky-600 font-600">Pasarela y cobros web</span>
+            <span class="text-xs font-800 uppercase tracking-wider text-sky-800">Digital (Transferencia / MP)</span>
+            <span class="block text-[10px] text-sky-600 font-600">Transferencias aprobadas y cobros web</span>
           </div>
           <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
             <ShieldCheck class="h-5 w-5" />
           </span>
         </div>
         <p class="mt-3 font-display text-2xl font-800 text-sky-800" id="m-digital-revenue">$0</p>
-        <p class="mt-1 text-xs text-sky-800/70"><span id="m-digital-orders" class="font-bold">0</span> compras online</p>
+        <p class="mt-1 text-xs text-sky-800/70">
+          <span id="m-digital-orders" class="font-bold">0</span> compras digitales
+          (<span id="m-transfer-orders" class="font-bold">0</span> transf. · <span id="m-mp-orders" class="font-bold">0</span> MP)
+        </p>
       </div>
     </div>
 
@@ -272,6 +306,13 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         </button>
         <button
           type="button"
+          data-filter-status="pending_review"
+          class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200"
+        >
+          🔎 Por Verificar (<span id="count-filter-review">0</span>)
+        </button>
+        <button
+          type="button"
           data-filter-status="approved"
           class="order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
         >
@@ -309,6 +350,13 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           class="order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
         >
           Todos los Medios
+        </button>
+        <button
+          type="button"
+          data-filter-method="transferencia"
+          class="order-method-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-amber-50 hover:text-amber-800"
+        >
+          🏦 Transferencia
         </button>
         <button
           type="button"
@@ -394,6 +442,34 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         </div>
         <div id="modal-status-badge">
           <!-- Badge dinámico -->
+        </div>
+      </div>
+
+      <!-- Visor de Comprobante de Transferencia Adjunto -->
+      <div id="modal-receipt-section" class="hidden rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="block text-[11px] font-800 uppercase tracking-wider text-amber-900">
+              📎 Comprobante de Transferencia Adjunto
+            </span>
+            <span id="modal-receipt-meta" class="block text-xs text-amber-800/80 mt-0.5">Cargando comprobante...</span>
+          </div>
+          <a
+            id="modal-receipt-open-btn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden rounded-lg bg-navy px-3 py-1.5 text-xs font-700 text-white hover:bg-brand transition"
+          >
+            Abrir / Descargar
+          </a>
+        </div>
+        <div id="modal-receipt-ref-row" class="hidden rounded-lg bg-white/90 border border-amber-200/80 px-3 py-2 text-xs text-navy">
+          <span class="font-600 text-navy/60">Referencia declarada:</span>
+          <strong id="modal-receipt-ref-value" class="ml-1 font-700 text-navy"></strong>
+        </div>
+        <div id="modal-receipt-viewer" class="rounded-xl overflow-hidden border border-navy/10 bg-white flex items-center justify-center min-h-[140px]">
+          <span class="text-xs text-navy/50 py-6">Cargando archivo...</span>
         </div>
       </div>
 
@@ -804,6 +880,104 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       </form>
     </div>
   </div>
+
+  <!-- Modal para Configurar Datos Bancarios y Medios de Pago -->
+  <div id="bank-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-navy/10 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+            <Landmark class="h-5 w-5" />
+          </span>
+          <div>
+            <h3 class="font-display text-base font-800 text-navy">Datos Bancarios y Medios de Pago</h3>
+            <p class="text-xs text-navy/60">Alias, CBU y pasarelas visibles en /checkout</p>
+          </div>
+        </div>
+        <button type="button" id="bank-modal-close-btn" class="rounded-lg p-1.5 text-navy/40 hover:bg-cloud hover:text-navy">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <form id="form-update-bank" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cloud/80 border border-navy/10 p-3.5">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="input-bank-enabled" class="h-4 w-4 accent-brand rounded" checked />
+            <span class="text-xs font-700 text-navy">🏦 Habilitar Transferencia</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="input-mp-enabled" class="h-4 w-4 accent-brand rounded" />
+            <span class="text-xs font-700 text-navy">💳 Habilitar Mercado Pago</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Alias Oficial *</label>
+            <input
+              type="text"
+              id="input-bank-alias"
+              class="h-11 w-full rounded-xl border border-navy/15 px-3 text-sm font-700 text-navy focus:border-brand focus:outline-none"
+              placeholder="Ej: CLUB.HUAZIHUL.SORTEO"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">CBU / CVU <span class="font-normal text-navy/40">(opcional)</span></label>
+            <input
+              type="text"
+              id="input-bank-cbu"
+              class="h-11 w-full rounded-xl border border-navy/15 px-3 font-mono text-xs font-700 text-navy focus:border-brand focus:outline-none"
+              placeholder="22 dígitos del CBU o CVU"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Titular de la Cuenta</label>
+            <input
+              type="text"
+              id="input-bank-holder"
+              class="h-11 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+              placeholder="Huazihul San Juan Rugby Club"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Banco / Billetera</label>
+            <input
+              type="text"
+              id="input-bank-name"
+              class="h-11 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+              placeholder="Ej: Banco San Juan / Banco Nación"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">CUIT <span class="font-normal text-navy/40">(opcional)</span></label>
+            <input
+              type="text"
+              id="input-bank-cuit"
+              class="h-11 w-full rounded-xl border border-navy/15 px-3 text-xs font-600 text-navy focus:border-brand focus:outline-none"
+              placeholder="Ej: 30-12345678-9"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-700 text-navy/70 uppercase mb-1">Instrucciones para el comprador</label>
+            <textarea
+              id="input-bank-instructions"
+              rows="2"
+              class="w-full rounded-xl border border-navy/15 p-3 text-xs text-navy focus:border-brand focus:outline-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="bank-modal-cancel-btn" class="btn-secondary text-xs py-2.5 px-4">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-save-bank" class="btn-primary text-xs py-2.5 px-4">
+            Guardar Datos Bancarios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 </Layout>
 
 <script>
@@ -833,6 +1007,14 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const countModal = document.getElementById("count-modal")
     const countModalCloseBtn = document.getElementById("count-modal-close-btn")
     const countModalCancelBtn = document.getElementById("count-modal-cancel-btn")
+
+    const editBankBtn = document.getElementById("btn-edit-bank")
+    const bankModal = document.getElementById("bank-modal")
+    const bankModalCloseBtn = document.getElementById("bank-modal-close-btn")
+    const bankModalCancelBtn = document.getElementById("bank-modal-cancel-btn")
+    const pendingReviewBanner = document.getElementById("pending-review-banner")
+    const btnJumpPendingReview = document.getElementById("btn-jump-pending-review")
+    let activeReceiptBlobUrl: string | null = null
 
     // Terminal POS Efectivo
     const btnCashSale = document.getElementById("btn-cash-sale")
@@ -868,8 +1050,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     let currentSelectedOrderId: string | null = null
 
     let allOrders: any[] = []
-    let currentStatusFilter: "all" | "approved" | "pending" | "expired" | "refunded" = "all"
-    let currentMethodFilter: "all" | "efectivo" | "mercadopago" = "all"
+    let currentStatusFilter: "all" | "pending_review" | "approved" | "pending" | "expired" | "refunded" = "all"
+    let currentMethodFilter: "all" | "transferencia" | "efectivo" | "mercadopago" = "all"
 
     function formatOrderDate(ts: number): string {
       if (!ts) return "--"
@@ -899,11 +1081,14 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       logoutBtn?.classList.add("hidden")
       exportBtn?.classList.add("hidden")
       btnCashSale?.classList.add("hidden")
+      editBankBtn?.classList.add("hidden")
       editPriceBtn?.classList.add("hidden")
       editDateBtn?.classList.add("hidden")
       editCountBtn?.classList.add("hidden")
       orderModal?.classList.add("hidden")
       orderModal?.classList.remove("flex")
+      bankModal?.classList.add("hidden")
+      bankModal?.classList.remove("flex")
       priceModal?.classList.add("hidden")
       priceModal?.classList.remove("flex")
       dateModal?.classList.add("hidden")
@@ -980,12 +1165,15 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       // Actualizar contadores de pestañas de estado
       const countAllEl = document.getElementById("count-filter-all")
+      const countReviewEl = document.getElementById("count-filter-review")
       const countAppEl = document.getElementById("count-filter-approved")
       const countPendEl = document.getElementById("count-filter-pending")
       const countExpEl = document.getElementById("count-filter-expired")
       const countRefEl = document.getElementById("count-filter-refunded")
 
+      const reviewCount = allOrders.filter((o) => o.status === "pending_review").length
       if (countAllEl) countAllEl.textContent = String(allOrders.length)
+      if (countReviewEl) countReviewEl.textContent = String(reviewCount)
       if (countAppEl) countAppEl.textContent = String(allOrders.filter((o) => o.status === "approved").length)
       if (countPendEl) countPendEl.textContent = String(allOrders.filter((o) => o.status === "pending").length)
       if (countExpEl) countExpEl.textContent = String(allOrders.filter((o) => o.status === "expired" || o.status === "rejected").length)
@@ -993,14 +1181,16 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       const filtered = allOrders.filter((o) => {
         // 1. Filtro de estado
+        if (currentStatusFilter === "pending_review" && o.status !== "pending_review") return false
         if (currentStatusFilter === "approved" && o.status !== "approved") return false
         if (currentStatusFilter === "pending" && o.status !== "pending") return false
         if (currentStatusFilter === "expired" && o.status !== "expired" && o.status !== "rejected") return false
         if (currentStatusFilter === "refunded" && o.status !== "refunded") return false
 
         // 2. Filtro de método de pago
+        if (currentMethodFilter === "transferencia" && o.paymentMethod !== "transferencia") return false
         if (currentMethodFilter === "efectivo" && o.paymentMethod !== "efectivo") return false
-        if (currentMethodFilter === "mercadopago" && o.paymentMethod === "efectivo") return false
+        if (currentMethodFilter === "mercadopago" && (o.paymentMethod === "efectivo" || o.paymentMethod === "transferencia")) return false
 
         // 3. Filtro de búsqueda por texto (ID, Nombre, Email, DNI, Teléfono o Número de Boleto)
         if (!q) return true
@@ -1088,8 +1278,13 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       if (ownerOrder) {
         const isPaid = ownerOrder.status === "approved"
-        const isCash = ownerOrder.paymentMethod === "efectivo"
-        const methodText = isCash ? "💵 Efectivo en Local" : "💳 Mercado Pago"
+        const isReview = ownerOrder.status === "pending_review"
+        const methodText =
+          ownerOrder.paymentMethod === "efectivo"
+            ? "💵 Efectivo en Local"
+            : ownerOrder.paymentMethod === "transferencia"
+            ? "🏦 Transferencia Bancaria"
+            : "💳 Mercado Pago"
 
         quickLookupResult.innerHTML = `
           <div class="rounded-2xl ${
@@ -1106,7 +1301,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                     <span class="rounded-full px-2.5 py-0.5 text-[11px] font-800 ${
                       isPaid ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
                     }">
-                      ${isPaid ? "✅ VENDIDO / CONFIRMADO" : "⏳ RESERVADO (PAGO PENDIENTE)"}
+                      ${isPaid ? "✅ VENDIDO / CONFIRMADO" : isReview ? "🔎 TRANSFERENCIA POR VERIFICAR" : "⏳ RESERVADO (PAGO PENDIENTE)"}
                     </span>
                     <span class="text-xs font-700 text-brand">Orden #${ownerOrder.id}</span>
                     <span class="text-xs text-navy/50">• ${formatOrderDate(ownerOrder.createdAt)}</span>
@@ -1177,29 +1372,38 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       applyFiltersAndRender()
     })
 
+    function setStatusFilterUI(filterVal: "all" | "pending_review" | "approved" | "pending" | "expired" | "refunded") {
+      currentStatusFilter = filterVal
+      document.querySelectorAll<HTMLButtonElement>(".order-filter-btn").forEach((b) => {
+        if (b.dataset.filterStatus === currentStatusFilter) {
+          b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
+        } else if (b.dataset.filterStatus === "pending_review") {
+          b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200"
+        } else {
+          b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
+        }
+      })
+      applyFiltersAndRender()
+    }
+
+    btnJumpPendingReview?.addEventListener("click", () => {
+      setStatusFilterUI("pending_review")
+      document.getElementById("orders-table-body")?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
+
     // Filtros por Estado
     document.querySelectorAll<HTMLButtonElement>(".order-filter-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const filterVal = btn.dataset.filterStatus as "all" | "approved" | "pending" | "expired" | "refunded"
+        const filterVal = btn.dataset.filterStatus as "all" | "pending_review" | "approved" | "pending" | "expired" | "refunded"
         if (!filterVal) return
-        currentStatusFilter = filterVal
-
-        document.querySelectorAll<HTMLButtonElement>(".order-filter-btn").forEach((b) => {
-          if (b.dataset.filterStatus === currentStatusFilter) {
-            b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-navy text-white shadow-sm"
-          } else {
-            b.className = "order-filter-btn rounded-xl px-3 py-1.5 text-xs font-700 transition bg-cloud text-navy/70 hover:bg-navy/10"
-          }
-        })
-
-        applyFiltersAndRender()
+        setStatusFilterUI(filterVal)
       })
     })
 
     // Filtros por Método de Pago
     document.querySelectorAll<HTMLButtonElement>(".order-method-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const methodVal = btn.dataset.filterMethod as "all" | "efectivo" | "mercadopago"
+        const methodVal = btn.dataset.filterMethod as "all" | "transferencia" | "efectivo" | "mercadopago"
         if (!methodVal) return
         currentMethodFilter = methodVal
 
@@ -1291,6 +1495,20 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
     countModalCloseBtn?.addEventListener("click", closeCountModal)
     countModalCancelBtn?.addEventListener("click", closeCountModal)
+
+    editBankBtn?.addEventListener("click", async () => {
+      await loadSettings()
+      bankModal?.classList.remove("hidden")
+      bankModal?.classList.add("flex")
+    })
+
+    const closeBankModal = () => {
+      bankModal?.classList.add("hidden")
+      bankModal?.classList.remove("flex")
+    }
+
+    bankModalCloseBtn?.addEventListener("click", closeBankModal)
+    bankModalCancelBtn?.addEventListener("click", closeBankModal)
 
     // ==========================================
     // LÓGICA TERMINAL DE COBRO EN EFECTIVO (POS)
@@ -1600,6 +1818,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       loginSec?.classList.add("hidden")
       dashSec?.classList.remove("hidden")
       btnCashSale?.classList.remove("hidden")
+      editBankBtn?.classList.remove("hidden")
       editPriceBtn?.classList.remove("hidden")
       editDateBtn?.classList.remove("hidden")
       editCountBtn?.classList.remove("hidden")
@@ -1632,6 +1851,21 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           if (mDigRev) mDigRev.textContent = formatARS(m.digitalRevenue || 0)
           const mDigOrd = document.getElementById("m-digital-orders")
           if (mDigOrd) mDigOrd.textContent = String(m.digitalOrders || 0)
+          const mTrOrd = document.getElementById("m-transfer-orders")
+          if (mTrOrd) mTrOrd.textContent = String(m.transferOrders || 0)
+          const mMpOrd = document.getElementById("m-mp-orders")
+          if (mMpOrd) mMpOrd.textContent = String(m.mpOrders || 0)
+
+          const pendingReviewCount = Number(m.pendingReviewCount || 0)
+          const bannerCountEl = document.getElementById("pending-review-banner-count")
+          if (bannerCountEl) bannerCountEl.textContent = String(pendingReviewCount)
+          if (pendingReviewBanner) {
+            if (pendingReviewCount > 0) {
+              pendingReviewBanner.classList.remove("hidden")
+            } else {
+              pendingReviewBanner.classList.add("hidden")
+            }
+          }
 
           document.getElementById("m-paid")!.textContent = String(m.paidTickets)
           document.getElementById("m-reserved")!.textContent = String(m.reservedTickets)
@@ -1640,12 +1874,26 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           if (mTotal) mTotal.textContent = String(m.totalTickets)
 
           if (data.integrations) {
+            const transferBadge = document.getElementById("status-badge-transfer")
             const payBadge = document.getElementById("status-badge-payments")
             const dbBadge = document.getElementById("status-badge-db")
             const emailBadge = document.getElementById("status-badge-email")
 
+            if (transferBadge) {
+              if (data.integrations.transferEnabled) {
+                transferBadge.textContent = `🏦 Transferencia: Activa (${data.integrations.bankAlias || "Sin Alias"})`
+                transferBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
+              } else {
+                transferBadge.textContent = "🏦 Transferencia: Pausada"
+                transferBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/60"
+              }
+            }
+
             if (payBadge) {
-              if (data.integrations.payments === "production") {
+              if (!data.integrations.mercadoPagoEnabled) {
+                payBadge.textContent = "💳 Mercado Pago: Pausado en Checkout"
+                payBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-700 text-white/65"
+              } else if (data.integrations.payments === "production") {
                 payBadge.textContent = "💳 Mercado Pago: Producción Activa"
                 payBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 font-700 text-emerald-300"
               } else if (data.integrations.payments === "sandbox") {
@@ -1716,6 +1964,26 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           if (data.totalTickets) {
             const inputCount = document.getElementById("input-ticket-count") as HTMLInputElement | null
             if (inputCount) inputCount.value = String(data.totalTickets)
+          }
+          if (data.bankTransfer) {
+            const bt = data.bankTransfer
+            const cbBank = document.getElementById("input-bank-enabled") as HTMLInputElement | null
+            const cbMp = document.getElementById("input-mp-enabled") as HTMLInputElement | null
+            const inAlias = document.getElementById("input-bank-alias") as HTMLInputElement | null
+            const inCbu = document.getElementById("input-bank-cbu") as HTMLInputElement | null
+            const inHolder = document.getElementById("input-bank-holder") as HTMLInputElement | null
+            const inBankName = document.getElementById("input-bank-name") as HTMLInputElement | null
+            const inCuit = document.getElementById("input-bank-cuit") as HTMLInputElement | null
+            const inInst = document.getElementById("input-bank-instructions") as HTMLTextAreaElement | null
+
+            if (cbBank) cbBank.checked = Boolean(bt.enabled)
+            if (cbMp) cbMp.checked = Boolean(bt.mercadoPagoEnabled)
+            if (inAlias) inAlias.value = bt.alias || ""
+            if (inCbu) inCbu.value = bt.cbu || ""
+            if (inHolder) inHolder.value = bt.accountHolder || ""
+            if (inBankName) inBankName.value = bt.bankName || ""
+            if (inCuit) inCuit.value = bt.cuit || ""
+            if (inInst) inInst.value = bt.instructions || ""
           }
         }
       } catch (err) {
@@ -1827,11 +2095,52 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       }
     })
 
+    const bankForm = document.getElementById("form-update-bank") as HTMLFormElement | null
+    bankForm?.addEventListener("submit", async (e) => {
+      e.preventDefault()
+      const currentToken = getAdminToken()
+      const payload = {
+        bankTransfer: {
+          enabled: Boolean((document.getElementById("input-bank-enabled") as HTMLInputElement | null)?.checked),
+          mercadoPagoEnabled: Boolean((document.getElementById("input-mp-enabled") as HTMLInputElement | null)?.checked),
+          alias: (document.getElementById("input-bank-alias") as HTMLInputElement | null)?.value.trim() || "",
+          cbu: (document.getElementById("input-bank-cbu") as HTMLInputElement | null)?.value.trim() || "",
+          accountHolder: (document.getElementById("input-bank-holder") as HTMLInputElement | null)?.value.trim() || "",
+          bankName: (document.getElementById("input-bank-name") as HTMLInputElement | null)?.value.trim() || "",
+          cuit: (document.getElementById("input-bank-cuit") as HTMLInputElement | null)?.value.trim() || "",
+          instructions: (document.getElementById("input-bank-instructions") as HTMLTextAreaElement | null)?.value.trim() || "",
+        },
+      }
+
+      try {
+        const res = await fetch("/api/admin/settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${currentToken}`,
+          },
+          body: JSON.stringify(payload),
+        })
+        const data = await res.json()
+        if (data.success) {
+          alert("✨ Datos bancarios y medios de pago guardados correctamente.")
+          closeBankModal()
+          showDashboard()
+        } else {
+          alert(`❌ ${data.error || "No se pudieron guardar los datos bancarios."}`)
+        }
+      } catch {
+        alert("Error de conexión al guardar los datos bancarios.")
+      }
+    })
+
     function renderStatusBadge(status: string, padClass = "px-2.5 py-1"): string {
       const styleMap: Record<string, { cls: string; label: string }> = {
         approved: { cls: "bg-green-100 text-green-700", label: "APROBADA" },
+        pending_review: { cls: "bg-amber-100 text-amber-900 border border-amber-300", label: "🔎 POR VERIFICAR" },
         pending: { cls: "bg-amber-100 text-amber-700", label: "PENDIENTE" },
         expired: { cls: "bg-slate-100 text-slate-600 border border-slate-200", label: "EXPIRADA (10m)" },
+        rejected: { cls: "bg-red-100 text-red-700 border border-red-200", label: "RECHAZADA" },
         refunded: { cls: "bg-rose-100 text-rose-700 border border-rose-200", label: "DEVUELTA" },
       }
       const cfg = styleMap[status] || { cls: "bg-red-100 text-red-700", label: status.toUpperCase() }
@@ -1868,12 +2177,17 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
               : `<span class="text-xs text-navy/40 italic">${o.ticketCount} boleto${o.ticketCount === 1 ? "" : "s"} (sin asignar / liberados)</span>`
 
           const isCash = o.paymentMethod === "efectivo"
+          const isTransfer = o.paymentMethod === "transferencia"
           const methodBadge = isCash
             ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">💵 Efectivo Local</span>`
+            : isTransfer
+            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">🏦 Transferencia${o.hasReceipt ? " · 📎" : ""}</span>`
             : `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">💳 Mercado Pago</span>`
 
+          const rowBg = o.status === "pending_review" ? "bg-amber-50/50 hover:bg-amber-50" : "hover:bg-cloud/70"
+
           return `
-        <tr class="hover:bg-cloud/70 cursor-pointer group transition">
+        <tr class="${rowBg} cursor-pointer group transition">
           <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
             <span class="block font-700 text-brand">${o.id}</span>
             <span class="block text-[11px] text-navy/50">${formatOrderDate(o.createdAt)}</span>
@@ -1929,6 +2243,22 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       const refundPanel = document.getElementById("modal-refund-panel")
       refundPanel?.classList.add("hidden")
 
+      // Resetear visor de comprobante anterior y revocar Blob URL previa
+      if (activeReceiptBlobUrl) {
+        URL.revokeObjectURL(activeReceiptBlobUrl)
+        activeReceiptBlobUrl = null
+      }
+      const receiptSection = document.getElementById("modal-receipt-section")
+      const receiptMetaEl = document.getElementById("modal-receipt-meta")
+      const receiptOpenBtn = document.getElementById("modal-receipt-open-btn") as HTMLAnchorElement | null
+      const receiptRefRow = document.getElementById("modal-receipt-ref-row")
+      const receiptRefVal = document.getElementById("modal-receipt-ref-value")
+      const receiptViewer = document.getElementById("modal-receipt-viewer")
+      receiptSection?.classList.add("hidden")
+      receiptOpenBtn?.classList.add("hidden")
+      receiptRefRow?.classList.add("hidden")
+      if (receiptViewer) receiptViewer.innerHTML = `<span class="text-xs text-navy/50 py-6">Cargando archivo...</span>`
+
       try {
         const res = await fetch(`/api/admin/order-details?orderId=${orderId}`, {
           headers: { Authorization: `Bearer ${currentToken}` },
@@ -1951,8 +2281,67 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         const badgeContainer = document.getElementById("modal-status-badge")!
         badgeContainer.innerHTML = renderStatusBadge(o.status, "px-3 py-1")
 
+        // Cargar visor de comprobante adjunto si existe
+        if (data.receiptMeta && data.receiptMeta.hasReceipt && receiptSection && receiptViewer) {
+          receiptSection.classList.remove("hidden")
+          if (receiptMetaEl) {
+            receiptMetaEl.textContent = `${data.receiptMeta.fileName} · Subido el ${formatOrderDate(data.receiptMeta.uploadedAt)}`
+          }
+          if (data.receiptMeta.transferReference && receiptRefRow && receiptRefVal) {
+            receiptRefVal.textContent = data.receiptMeta.transferReference
+            receiptRefRow.classList.remove("hidden")
+          }
+
+          fetch(`/api/admin/receipt?orderId=${encodeURIComponent(orderId)}`, {
+            headers: { Authorization: `Bearer ${currentToken}` },
+          })
+            .then((r) => r.json())
+            .then((rData) => {
+              if (!rData.success || !rData.receipt?.fileData) {
+                receiptViewer.innerHTML = `<span class="text-xs text-rose-600 py-4">No se pudo cargar el archivo adjunto.</span>`
+                return
+              }
+              const { mimeType, fileName, fileData } = rData.receipt
+              const binaryStr = atob(fileData)
+              const bytes = new Uint8Array(binaryStr.length)
+              for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i)
+              const blob = new Blob([bytes], { type: mimeType })
+              activeReceiptBlobUrl = URL.createObjectURL(blob)
+
+              if (receiptOpenBtn) {
+                receiptOpenBtn.href = activeReceiptBlobUrl
+                receiptOpenBtn.download = fileName || `comprobante-${orderId}`
+                receiptOpenBtn.classList.remove("hidden")
+              }
+
+              if (mimeType === "application/pdf") {
+                receiptViewer.innerHTML = `
+                  <iframe
+                    src="${activeReceiptBlobUrl}"
+                    title="Comprobante PDF"
+                    class="w-full h-80 border-0"
+                  ></iframe>
+                `
+              } else {
+                receiptViewer.innerHTML = `
+                  <a href="${activeReceiptBlobUrl}" target="_blank" rel="noopener noreferrer" class="block w-full p-2 text-center">
+                    <img
+                      src="${activeReceiptBlobUrl}"
+                      alt="Comprobante de transferencia"
+                      class="max-h-80 w-auto mx-auto rounded-lg object-contain"
+                    />
+                    <span class="block mt-1.5 text-[11px] font-semibold text-navy/60">Tocá la imagen para verla en pantalla completa</span>
+                  </a>
+                `
+              }
+            })
+            .catch(() => {
+              receiptViewer.innerHTML = `<span class="text-xs text-rose-600 py-4">Error de red cargando el comprobante.</span>`
+            })
+        }
+
         if (resendEmailBtn) {
-          if (o.status === "refunded") {
+          if (o.status === "refunded" || o.status === "rejected") {
             resendEmailBtn.classList.add("hidden")
           } else {
             resendEmailBtn.classList.remove("hidden")
@@ -2068,18 +2457,70 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             }
           })
         } else if (approveContainer && o.status !== "approved" && o.status !== "refunded") {
+          const canReject = o.status === "pending_review" || o.status === "pending"
+          const approveLabel = o.paymentMethod === "transferencia" ? "✅ Aprobar Transferencia" : "✅ Aprobar Orden Manualmente"
           approveContainer.innerHTML = `
-            <button
-              type="button"
-              id="modal-manual-approve-btn"
-              class="btn-primary text-xs py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white transition font-700"
-            >
-              ✅ Aprobar Orden Manualmente
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              ${
+                canReject
+                  ? `<button
+                      type="button"
+                      id="modal-reject-order-btn"
+                      class="btn-secondary text-xs py-2.5 px-3.5 bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white transition font-700"
+                    >
+                      ❌ Rechazar y Liberar
+                    </button>`
+                  : ""
+              }
+              <button
+                type="button"
+                id="modal-manual-approve-btn"
+                class="btn-primary text-xs py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white transition font-700"
+              >
+                ${approveLabel}
+              </button>
+            </div>
           `
+
+          const rejectOrderBtn = document.getElementById("modal-reject-order-btn")
+          rejectOrderBtn?.addEventListener("click", async () => {
+            const reason = prompt(
+              `¿Confirmás RECHAZAR la orden #${o.id} de ${o.buyerName} y liberar sus números a la grilla?\n\nPodés escribir un motivo breve (opcional):`,
+              "Transferencia no acreditada / comprobante inválido"
+            )
+            if (reason === null) return
+
+            rejectOrderBtn.setAttribute("disabled", "true")
+            rejectOrderBtn.textContent = "Rechazando..."
+            try {
+              const rejRes = await fetch("/api/admin/reject-order", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${currentToken}`,
+                },
+                body: JSON.stringify({ orderId: o.id, reason }),
+              })
+              const rejData = await rejRes.json()
+              if (rejData.success) {
+                alert(`✅ ${rejData.message}`)
+                openOrderDetailModal(o.id)
+                showDashboard()
+              } else {
+                alert(`❌ ${rejData.error || "No se pudo rechazar la orden."}`)
+                rejectOrderBtn.removeAttribute("disabled")
+                rejectOrderBtn.textContent = "❌ Rechazar y Liberar"
+              }
+            } catch {
+              alert("Error de conexión al rechazar la orden.")
+              rejectOrderBtn.removeAttribute("disabled")
+              rejectOrderBtn.textContent = "❌ Rechazar y Liberar"
+            }
+          })
+
           const manualApproveBtn = document.getElementById("modal-manual-approve-btn")
           manualApproveBtn?.addEventListener("click", async () => {
-            if (!confirm(`¿Confirmás aprobar manualmente la orden #${o.id} de ${o.buyerName}? Se marcarán sus boletos como pagados y se enviará el comprobante por email.`)) {
+            if (!confirm(`¿Confirmás aprobar la orden #${o.id} de ${o.buyerName} por ${formatARS(o.totalAmount)}? Se marcarán sus boletos como pagados definitivamente y se enviará el comprobante por email.`)) {
               return
             }
             manualApproveBtn.setAttribute("disabled", "true")
@@ -2101,12 +2542,12 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
               } else {
                 alert(`❌ ${appData.error || "No se pudo aprobar la orden."}`)
                 manualApproveBtn.removeAttribute("disabled")
-                manualApproveBtn.textContent = "✅ Aprobar Orden Manualmente"
+                manualApproveBtn.textContent = approveLabel
               }
             } catch {
               alert("Error de conexión al aprobar la orden.")
               manualApproveBtn.removeAttribute("disabled")
-              manualApproveBtn.textContent = "✅ Aprobar Orden Manualmente"
+              manualApproveBtn.textContent = approveLabel
             }
           })
         }

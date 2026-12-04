@@ -1,6 +1,15 @@
 import type { APIRoute } from "astro"
 import { verifyAdminRequest } from "@/lib/services/auth"
-import { getTicketPrice, setTicketPrice, getDrawDate, setDrawDate, getTicketCount, setTicketCount } from "@/lib/services/settings"
+import {
+  getTicketPrice,
+  setTicketPrice,
+  getDrawDate,
+  setDrawDate,
+  getTicketCount,
+  setTicketCount,
+  getBankTransferConfig,
+  setBankTransferConfig,
+} from "@/lib/services/settings"
 
 export const prerender = false
 
@@ -13,11 +22,14 @@ export const GET: APIRoute = async ({ request }) => {
       )
     }
 
-    const price = await getTicketPrice()
-    const drawDate = await getDrawDate()
-    const totalTickets = await getTicketCount()
+    const [price, drawDate, totalTickets, bankTransfer] = await Promise.all([
+      getTicketPrice(),
+      getDrawDate(),
+      getTicketCount(),
+      getBankTransferConfig(),
+    ])
     return new Response(
-      JSON.stringify({ success: true, ticketPrice: price, drawDate, totalTickets }),
+      JSON.stringify({ success: true, ticketPrice: price, drawDate, totalTickets, bankTransfer }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     )
   } catch (error) {
@@ -39,7 +51,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const body = await request.json()
-    const { ticketPrice, drawDate, totalTickets } = body
+    const { ticketPrice, drawDate, totalTickets, bankTransfer } = body
 
     if (ticketPrice !== undefined) {
       const priceNum = Number(ticketPrice)
@@ -79,9 +91,38 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
-    const updatedPrice = await getTicketPrice()
-    const updatedDate = await getDrawDate()
-    const updatedCount = await getTicketCount()
+    if (bankTransfer && typeof bankTransfer === "object") {
+      if (bankTransfer.enabled === false && bankTransfer.mercadoPagoEnabled === false) {
+        return new Response(
+          JSON.stringify({ error: "Debés dejar habilitado al menos un medio de pago (Transferencia o Mercado Pago)." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+      if (bankTransfer.enabled !== false && typeof bankTransfer.alias === "string" && !bankTransfer.alias.trim() && !String(bankTransfer.cbu || "").trim()) {
+        return new Response(
+          JSON.stringify({ error: "Ingresá al menos un Alias o CBU/CVU para recibir transferencias." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+      await setBankTransferConfig({
+        enabled: typeof bankTransfer.enabled === "boolean" ? bankTransfer.enabled : undefined,
+        mercadoPagoEnabled:
+          typeof bankTransfer.mercadoPagoEnabled === "boolean" ? bankTransfer.mercadoPagoEnabled : undefined,
+        alias: typeof bankTransfer.alias === "string" ? bankTransfer.alias : undefined,
+        cbu: typeof bankTransfer.cbu === "string" ? bankTransfer.cbu : undefined,
+        accountHolder: typeof bankTransfer.accountHolder === "string" ? bankTransfer.accountHolder : undefined,
+        bankName: typeof bankTransfer.bankName === "string" ? bankTransfer.bankName : undefined,
+        cuit: typeof bankTransfer.cuit === "string" ? bankTransfer.cuit : undefined,
+        instructions: typeof bankTransfer.instructions === "string" ? bankTransfer.instructions : undefined,
+      })
+    }
+
+    const [updatedPrice, updatedDate, updatedCount, updatedBank] = await Promise.all([
+      getTicketPrice(),
+      getDrawDate(),
+      getTicketCount(),
+      getBankTransferConfig(),
+    ])
 
     return new Response(
       JSON.stringify({
@@ -90,6 +131,7 @@ export const POST: APIRoute = async ({ request }) => {
         ticketPrice: updatedPrice,
         drawDate: updatedDate,
         totalTickets: updatedCount,
+        bankTransfer: updatedBank,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     )

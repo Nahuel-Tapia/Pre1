@@ -33,13 +33,13 @@ export async function cleanupExpiredReservations(force = false) {
   })
 
   // 2. Liberar los números en la tabla tickets cuyo tiempo de reserva se venció,
-  // pero NUNCA liberar un boleto si su orden asociada ya figura como 'approved'.
+  // pero NUNCA liberar un boleto si su orden asociada ya figura como 'approved' o 'pending_review' (transferencia con comprobante).
   await db.execute({
     sql: `UPDATE tickets 
           SET status = 'available', order_id = NULL, session_id = NULL, reserved_until = NULL 
           WHERE status = 'reserved' 
             AND (reserved_until < ? OR reserved_until IS NULL)
-            AND (order_id IS NULL OR order_id NOT IN (SELECT id FROM orders WHERE status = 'approved'))`,
+            AND (order_id IS NULL OR order_id NOT IN (SELECT id FROM orders WHERE status IN ('approved', 'pending_review')))`,
     args: [now],
   })
 }
@@ -494,7 +494,7 @@ export async function rejectOrderAndReleaseTickets(
     "write"
   )
 
-  if (currentStatus === "pending" && !options?.silent) {
+  if ((currentStatus === "pending" || currentStatus === "pending_review") && !options?.silent) {
     await sendPaymentRejectedEmail({
       buyerName: String(orderData.buyer_name),
       buyerEmail: String(orderData.buyer_email),
@@ -712,4 +712,110 @@ export async function refundOrderAndReleaseTickets(
     releasedNumbers: toRelease,
     orderStatus: isFullRefund ? "refunded" : "approved",
   }
+}
+
+/**
+ * Creación atómica de una orden por Transferencia Bancaria con comprobante adjunto.
+ * Queda en estado 'pending_review' (en verificación por el administrador) y sus números
+ * permanecen protegidos contra la limpieza automática de 10 minutos hasta que el admin apruebe o rechace.
+ */
+export async function createTransferOrderWithReceiptAtomic(params: {
+  orderId: string
+  buyerName: string
+  buyerEmail: string
+  buyerDni: string
+  buyerPhone: string
+  ticketCount: number
+  totalAmount: number
+  requestTarget: string[] | number
+  sessionId?: string
+  receipt: {
+    mimeType: string
+    fileName: string
+    fileData: string
+    transferReference?: string
+  }
+}): Promise<{ success: boolean; numbers: string[]; error?: string }> {
+  await initDB()
+  await cleanupExpiredReservations()
+
+  const now = Date.now()
+  const reviewReservedUntil = now + 72 * 60 * 60 * 1000 // 72h (además protegido mientras status = 'pending_review')
+  let targetNumbers: string[] = []
+
+  if (Array.isArray(params.requestTarget)) {
+    targetNumbers = params.requestTarget
+  } else {
+    const res = await db.execute({
+      sql: "SELECT number FROM tickets WHERE status = 'available' ORDER BY RANDOM() LIMIT ?",
+      args: [params.requestTarget],
+    })
+
+    if (res.rows.length < params.requestTarget) {
+      return { success: false, numbers: [], error: "No hay suficientes números disponibles." }
+    }
+
+    targetNumbers = res.rows.map((r) => String(r.number))
+  }
+
+  const placeholders = targetNumbers.map(() => "?").join(",")
+  const sqlCheck = params.sessionId
+    ? `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR session_id = ? OR reserved_until < ?)`
+    : `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR reserved_until < ?)`
+  const argsCheck = params.sessionId ? [...targetNumbers, params.sessionId, now] : [...targetNumbers, now]
+
+  const checkRes = await db.execute({
+    sql: sqlCheck,
+    args: argsCheck,
+  })
+
+  if (checkRes.rows.length !== targetNumbers.length) {
+    return {
+      success: false,
+      numbers: [],
+      error: "Uno o más de los números seleccionados ya fueron reservados por otro comprador.",
+    }
+  }
+
+  const selectedNumbersStr = targetNumbers.join(",")
+  const transferRef = params.receipt.transferReference?.trim() || null
+
+  const statements = [
+    {
+      sql: `INSERT INTO orders (id, buyer_name, buyer_email, buyer_dni, buyer_phone, ticket_count, total_amount, status, payment_method, mp_payment_id, selected_numbers, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_review', 'transferencia', ?, ?, ?)`,
+      args: [
+        params.orderId,
+        params.buyerName,
+        params.buyerEmail,
+        params.buyerDni,
+        params.buyerPhone,
+        params.ticketCount,
+        params.totalAmount,
+        transferRef || "TRANSFERENCIA-COMPROBANTE",
+        selectedNumbersStr,
+        now,
+      ],
+    },
+    {
+      sql: `INSERT INTO payment_receipts (order_id, mime_type, file_name, file_data, transfer_reference, uploaded_at)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [
+        params.orderId,
+        params.receipt.mimeType,
+        params.receipt.fileName,
+        params.receipt.fileData,
+        transferRef,
+        now,
+      ],
+    },
+    ...targetNumbers.map((num) => ({
+      sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ?",
+      args: [params.orderId, reviewReservedUntil, now, num],
+    })),
+  ]
+
+  await db.batch(statements, "write")
+
+  return { success: true, numbers: targetNumbers }
 }
