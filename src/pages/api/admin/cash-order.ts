@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro"
-import { verifyAdminRequest } from "@/lib/services/auth"
+import { verifyAdminRequest, extractAdminIdentity } from "@/lib/services/auth"
 import { getTicketPrice } from "@/lib/services/settings"
-import { createCashOrderAtomic, getDBTickets } from "@/lib/services/tickets"
+import { createCashOrderAtomic } from "@/lib/services/tickets"
+import { logAdminAudit } from "@/lib/services/security"
 import { db, initDB } from "@/lib/db"
 
 export const prerender = false
@@ -134,6 +135,15 @@ export const POST: APIRoute = async ({ request }) => {
       `¡Muchos éxitos! 🍀`
 
     const whatsappUrl = `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(message)}`
+
+    const actor = extractAdminIdentity(request)?.email || "admin"
+    await logAdminAudit({
+      action: "CASH_ORDER_CREATED",
+      actor,
+      targetId: result.orderId,
+      details: `${buyerName.trim()} | DNI ${buyerDni.trim()} | ${result.numbers.length} boleto(s) | $${totalAmount}`,
+      request,
+    })
 
     return new Response(
       JSON.stringify({

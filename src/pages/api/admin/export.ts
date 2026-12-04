@@ -31,7 +31,14 @@ export const GET: APIRoute = async ({ request }) => {
       ORDER BY t.number ASC
     `)
 
-    const csvEscape = (val: unknown) => `"${String(val ?? "").replaceAll('"', '""')}"`
+    const csvEscape = (val: unknown) => {
+      let str = String(val ?? "")
+      // Protección anti CSV Formula Injection en Excel/LibreOffice (=, +, -, @, tab, CR)
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`
+      }
+      return `"${str.replaceAll('"', '""')}"`
+    }
     let csvContent = "\uFEFFNumero_Boleto,Orden_ID,Nombre_Comprador,DNI,Email,Telefono,Metodo_Pago,Fecha_Compra\n"
 
     res.rows.forEach((r) => {

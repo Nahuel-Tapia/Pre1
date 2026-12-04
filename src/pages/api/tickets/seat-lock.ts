@@ -1,11 +1,27 @@
 import type { APIRoute } from "astro"
 import { toggleSeatLock } from "@/lib/services/tickets"
 import { getTicketCount, getDrawDate } from "@/lib/services/settings"
+import { checkRateLimit, getClientIp } from "@/lib/services/security"
 
 export const prerender = false
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    const clientIp = getClientIp(request)
+    const rate = await checkRateLimit("seat_lock", clientIp, 45, 60 * 1000)
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({ error: "Demasiadas solicitudes seguidas. Esperá unos segundos antes de elegir otro número." }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(rate.retryAfterSec),
+          },
+        }
+      )
+    }
+
     const [rawDrawDate, totalTickets, body] = await Promise.all([
       getDrawDate(),
       getTicketCount(),

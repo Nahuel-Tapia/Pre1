@@ -1,11 +1,27 @@
 import type { APIRoute } from "astro"
 import { db, initDB } from "@/lib/db"
 import { cleanupExpiredReservations } from "@/lib/services/tickets"
+import { checkRateLimit, getClientIp, maskEmail } from "@/lib/services/security"
 
 export const prerender = false
 
 export const GET: APIRoute = async ({ request }) => {
   try {
+    const clientIp = getClientIp(request)
+    const rate = await checkRateLimit("ticket_lookup", clientIp, 20, 60 * 1000)
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({ error: "Demasiadas consultas seguidas. Esperá un minuto e intentá nuevamente." }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(rate.retryAfterSec),
+          },
+        }
+      )
+    }
+
     await initDB()
     await cleanupExpiredReservations()
 
@@ -58,7 +74,7 @@ export const GET: APIRoute = async ({ request }) => {
       orders.push({
         id: orderId,
         buyerName: String(row.buyerName),
-        buyerEmail: String(row.buyerEmail),
+        buyerEmail: maskEmail(String(row.buyerEmail)),
         buyerDni: String(row.buyerDni),
         ticketCount: Number(row.ticketCount),
         totalAmount: Number(row.totalAmount),

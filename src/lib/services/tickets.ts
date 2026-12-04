@@ -1,5 +1,6 @@
 import { db, initDB } from "@/lib/db"
 import { sendOrderConfirmationEmail, sendPaymentRejectedEmail } from "@/lib/services/email"
+import { generateSecureOrderId } from "@/lib/services/security"
 
 export interface TicketDBItem {
   number: string
@@ -605,9 +606,8 @@ export async function createCashOrderAtomic(params: {
     targetNumbers = res.rows.map((r) => String(r.number))
   }
 
-  // 2. Generar ID único de orden en efectivo
-  const randSuffix = Math.floor(100000 + Math.random() * 900000)
-  const orderId = `ORD-EF-${randSuffix}`
+  // 2. Generar ID único criptográfico de orden en efectivo
+  const orderId = generateSecureOrderId("ORD-EF")
   const finalEmail = params.buyerEmail?.trim() || "sin-correo@clubhuazihul.com"
   const selectedNumbersStr = targetNumbers.join(",")
 

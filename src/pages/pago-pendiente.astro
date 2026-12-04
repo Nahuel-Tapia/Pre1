@@ -4,6 +4,7 @@ import { Clock, Home, Ticket, CheckCircle2, ShieldCheck } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { db, initDB } from "@/lib/db"
+import { maskEmail } from "@/lib/services/security"
 import { formatCurrency } from "@/data/raffle"
 
 export const prerender = false
@@ -78,7 +79,7 @@ if (resolvedOrderId) {
       pendingOrder = {
         id: String(row.id),
         buyerName: String(row.buyer_name || "-"),
-        buyerEmail: String(row.buyer_email || "-"),
+        buyerEmail: maskEmail(String(row.buyer_email || "-")),
         totalAmount: Number(row.total_amount || 0),
         paymentMethod: String(row.payment_method || ""),
         status: dbStatus,

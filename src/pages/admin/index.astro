@@ -110,6 +110,13 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       </div>
     </div>
 
+    <!-- Alerta de Seguridad si sigue la contraseña por defecto -->
+    <div id="security-warning-banner" class="hidden rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+      <span>
+        <strong>⚠️ Alerta de seguridad:</strong> <span id="security-warning-text">Configurá ADMIN_PASSWORD y ADMIN_JWT_SECRET en Vercel antes de difundir el sorteo.</span>
+      </span>
+    </div>
+
     <!-- Alerta de Transferencias Pendientes de Revisión -->
     <div id="pending-review-banner" class="hidden rounded-2xl border-2 border-amber-400/60 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-soft">
       <div class="flex items-start sm:items-center gap-3">
@@ -1079,7 +1086,13 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     }
 
     function getAdminToken(): string | null {
-      return sessionStorage.getItem("huazihul_admin_token") || localStorage.getItem("huazihul_admin_token")
+      // Mantenemos compatibilidad si existía token previo, pero la autenticación principal corre vía cookie HttpOnly
+      return sessionStorage.getItem("huazihul_admin_token") || null
+    }
+
+    function buildAdminHeaders(extra: Record<string, string> = {}): Record<string, string> {
+      const tok = getAdminToken()
+      return tok ? { ...extra, Authorization: `Bearer ${tok}` } : { ...extra }
     }
 
     function handleSessionExpired() {
@@ -1108,7 +1121,16 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       cashModal?.classList.remove("flex")
     }
 
-    handleSessionExpired()
+    // Verificar si ya existe una cookie HttpOnly válida al abrir /admin
+    fetch("/api/admin/metrics", { credentials: "same-origin" })
+      .then((res) => {
+        if (res.ok) {
+          showDashboard()
+        } else {
+          handleSessionExpired()
+        }
+      })
+      .catch(() => handleSessionExpired())
 
     form?.addEventListener("submit", async (e) => {
       e.preventDefault()
@@ -1118,12 +1140,15 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/login", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password }),
         })
         const data = await res.json()
-        if (data.success && data.token) {
-          sessionStorage.setItem("huazihul_admin_token", data.token)
+        if (data.success) {
+          // No guardar el token en localStorage/sessionStorage: la cookie HttpOnly + SameSite=Strict autentica todas las llamadas
+          sessionStorage.removeItem("huazihul_admin_token")
+          localStorage.removeItem("huazihul_admin_token")
           showDashboard()
         } else {
           alert(data.error || "Credenciales incorrectas")
@@ -1133,7 +1158,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       }
     })
 
-    logoutBtn?.addEventListener("click", () => {
+    logoutBtn?.addEventListener("click", async () => {
+      try {
+        await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" })
+      } catch { /* ignore */ }
       handleSessionExpired()
     })
 
@@ -1142,10 +1170,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     })
 
     exportBtn?.addEventListener("click", async () => {
-      const currentToken = getAdminToken()
       try {
         const res = await fetch("/api/admin/export", {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          credentials: "same-origin",
+          headers: buildAdminHeaders(),
         })
         if (res.status === 401 || res.status === 403) {
           alert("🔒 Sesión expirada. Por favor volvé a ingresar.")
@@ -1312,14 +1340,14 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                     }">
                       ${isPaid ? "✅ VENDIDO / CONFIRMADO" : isReview ? "🔎 TRANSFERENCIA POR VERIFICAR" : "⏳ RESERVADO (PAGO PENDIENTE)"}
                     </span>
-                    <span class="text-xs font-700 text-brand">Orden #${ownerOrder.id}</span>
+                    <span class="text-xs font-700 text-brand">Orden #${escapeHtml(ownerOrder.id)}</span>
                     <span class="text-xs text-navy/50">• ${formatOrderDate(ownerOrder.createdAt)}</span>
                   </div>
-                  <h3 class="mt-1.5 font-display text-lg font-800 text-navy">${ownerOrder.buyerName}</h3>
+                  <h3 class="mt-1.5 font-display text-lg font-800 text-navy">${escapeHtml(ownerOrder.buyerName)}</h3>
                   <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-navy/80">
-                    <span><strong>DNI:</strong> ${ownerOrder.buyerDni || "--"}</span>
-                    <span><strong>Tel / WhatsApp:</strong> ${ownerOrder.buyerPhone || "--"}</span>
-                    <span><strong>Email:</strong> ${ownerOrder.buyerEmail || "--"}</span>
+                    <span><strong>DNI:</strong> ${escapeHtml(ownerOrder.buyerDni || "--")}</span>
+                    <span><strong>Tel / WhatsApp:</strong> ${escapeHtml(ownerOrder.buyerPhone || "--")}</span>
+                    <span><strong>Email:</strong> ${escapeHtml(ownerOrder.buyerEmail || "--")}</span>
                     <span><strong>Medio:</strong> ${methodText}</span>
                   </div>
                 </div>
@@ -1435,17 +1463,14 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
     resendEmailBtn?.addEventListener("click", async () => {
       if (!currentSelectedOrderId) return
-      const currentToken = getAdminToken()
       resendEmailBtn.setAttribute("disabled", "true")
       resendEmailBtn.textContent = "Enviando correo..."
 
       try {
         const res = await fetch("/api/admin/resend-email", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ orderId: currentSelectedOrderId }),
         })
         const data = await res.json()
@@ -1620,11 +1645,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     }
 
     async function openCashModal() {
-      const currentToken = getAdminToken()
-      if (!currentToken) {
-        handleSessionExpired()
-        return
-      }
 
       // Resetear vista
       cashStepForm?.classList.remove("hidden")
@@ -1648,7 +1668,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       // Cargar inventario y precio desde el servidor
       try {
         const res = await fetch("/api/admin/cash-order", {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          credentials: "same-origin",
+          headers: buildAdminHeaders(),
         })
         const data = await res.json()
         if (data.success) {
@@ -1716,11 +1737,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     // Envío del Formulario de Cobro en Efectivo
     formCashSale?.addEventListener("submit", async (e) => {
       e.preventDefault()
-      const currentToken = getAdminToken()
-      if (!currentToken) {
-        handleSessionExpired()
-        return
-      }
 
       const buyerName = (document.getElementById("cash-buyer-name") as HTMLInputElement)?.value.trim()
       const buyerDni = (document.getElementById("cash-buyer-dni") as HTMLInputElement)?.value.trim()
@@ -1759,10 +1775,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/cash-order", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             buyerName,
             buyerDni,
@@ -1818,11 +1832,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     })
 
     async function showDashboard() {
-      const currentToken = getAdminToken()
-      if (!currentToken) {
-        handleSessionExpired()
-        return
-      }
 
       loginSec?.classList.add("hidden")
       dashSec?.classList.remove("hidden")
@@ -1838,7 +1847,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       try {
         const res = await fetch("/api/admin/metrics", {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          credentials: "same-origin",
+          headers: buildAdminHeaders(),
         })
         if (res.status === 401 || res.status === 403) {
           alert("🔒 Tu sesión ha expirado. Por favor ingresá nuevamente.")
@@ -1938,6 +1948,22 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             }
           }
 
+          if (data.security) {
+            const secBanner = document.getElementById("security-warning-banner")
+            const secText = document.getElementById("security-warning-text")
+            const warnings: string[] = []
+            if (data.security.usingDefaultAdminPassword) warnings.push("ADMIN_PASSWORD sigue en valor por defecto")
+            if (data.security.usingDefaultJwtSecret) warnings.push("ADMIN_JWT_SECRET no está definido")
+            if (secBanner && secText) {
+              if (warnings.length > 0) {
+                secText.textContent = `${warnings.join(" y ")}. Cargalos en Vercel → Environment Variables antes de abrir el sorteo al público.`
+                secBanner.classList.remove("hidden")
+              } else {
+                secBanner.classList.add("hidden")
+              }
+            }
+          }
+
           allOrders = data.recentOrders || []
           applyFiltersAndRender()
           renderQuickTicketLookup()
@@ -1948,10 +1974,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     }
 
     async function loadSettings() {
-      const currentToken = getAdminToken()
       try {
         const res = await fetch("/api/admin/settings", {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          credentials: "same-origin",
+          headers: buildAdminHeaders(),
         })
         const data = await res.json()
         if (data.success) {
@@ -2003,7 +2029,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const priceForm = document.getElementById("form-update-price") as HTMLFormElement | null
     priceForm?.addEventListener("submit", async (e) => {
       e.preventDefault()
-      const currentToken = getAdminToken()
       const priceInput = document.getElementById("input-ticket-price") as HTMLInputElement | null
       const newPrice = Number(priceInput?.value)
 
@@ -2015,10 +2040,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/settings", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ ticketPrice: newPrice }),
         })
         const data = await res.json()
@@ -2037,7 +2060,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const dateForm = document.getElementById("form-update-date") as HTMLFormElement | null
     dateForm?.addEventListener("submit", async (e) => {
       e.preventDefault()
-      const currentToken = getAdminToken()
       const dateInput = document.getElementById("input-draw-date") as HTMLInputElement | null
       const rawVal = dateInput?.value
 
@@ -2051,10 +2073,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/settings", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ drawDate: isoDate }),
         })
         const data = await res.json()
@@ -2073,7 +2093,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const countForm = document.getElementById("form-update-count") as HTMLFormElement | null
     countForm?.addEventListener("submit", async (e) => {
       e.preventDefault()
-      const currentToken = getAdminToken()
       const countInput = document.getElementById("input-ticket-count") as HTMLInputElement | null
       const newCount = Number(countInput?.value)
 
@@ -2085,10 +2104,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/settings", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ totalTickets: newCount }),
         })
         const data = await res.json()
@@ -2107,7 +2124,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     const bankForm = document.getElementById("form-update-bank") as HTMLFormElement | null
     bankForm?.addEventListener("submit", async (e) => {
       e.preventDefault()
-      const currentToken = getAdminToken()
       const payload = {
         bankTransfer: {
           enabled: Boolean((document.getElementById("input-bank-enabled") as HTMLInputElement | null)?.checked),
@@ -2124,10 +2140,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       try {
         const res = await fetch("/api/admin/settings", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
+          credentials: "same-origin",
+            headers: buildAdminHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload),
         })
         const data = await res.json()
@@ -2240,7 +2254,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     }
 
     async function openOrderDetailModal(orderId: string) {
-      const currentToken = getAdminToken()
       currentSelectedOrderId = orderId
       orderModal?.classList.remove("hidden")
       orderModal?.classList.add("flex")
@@ -2270,7 +2283,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       try {
         const res = await fetch(`/api/admin/order-details?orderId=${orderId}`, {
-          headers: { Authorization: `Bearer ${currentToken}` },
+          credentials: "same-origin",
+          headers: buildAdminHeaders(),
         })
         const data = await res.json()
 
@@ -2302,7 +2316,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           }
 
           fetch(`/api/admin/receipt?orderId=${encodeURIComponent(orderId)}`, {
-            headers: { Authorization: `Bearer ${currentToken}` },
+            credentials: "same-origin",
+          headers: buildAdminHeaders(),
           })
             .then((r) => r.json())
             .then((rData) => {
@@ -2327,6 +2342,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                 receiptViewer.innerHTML = `
                   <iframe
                     src="${activeReceiptBlobUrl}"
+                    sandbox=""
                     title="Comprobante PDF"
                     class="w-full h-80 border-0"
                   ></iframe>
@@ -2439,10 +2455,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             try {
               const refRes = await fetch("/api/admin/refund-order", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${currentToken}`,
-                },
+                credentials: "same-origin",
+                  headers: buildAdminHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({
                   orderId: o.id,
                   ticketNumbers: orderTickets.length > 0 ? selected : undefined,
@@ -2504,10 +2518,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             try {
               const rejRes = await fetch("/api/admin/reject-order", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${currentToken}`,
-                },
+                credentials: "same-origin",
+                  headers: buildAdminHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({ orderId: o.id, reason }),
               })
               const rejData = await rejRes.json()
@@ -2537,10 +2549,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             try {
               const appRes = await fetch("/api/admin/approve-order", {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${currentToken}`,
-                },
+                credentials: "same-origin",
+                  headers: buildAdminHeaders({ "Content-Type": "application/json" }),
                 body: JSON.stringify({ orderId: o.id }),
               })
               const appData = await appRes.json()

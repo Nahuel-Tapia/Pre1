@@ -131,11 +131,26 @@ export async function initDB() {
           uploaded_at INTEGER NOT NULL,
           FOREIGN KEY (order_id) REFERENCES orders(id)
         );`,
+        `CREATE TABLE IF NOT EXISTS rate_limits (
+          key TEXT PRIMARY KEY,
+          count INTEGER NOT NULL,
+          reset_at INTEGER NOT NULL
+        );`,
+        `CREATE TABLE IF NOT EXISTS admin_audit_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          action TEXT NOT NULL,
+          actor TEXT,
+          target_id TEXT,
+          details TEXT,
+          ip TEXT,
+          created_at INTEGER NOT NULL
+        );`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_session_status ON tickets(session_id, status);`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_order ON tickets(order_id);`,
         `CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);`,
         `CREATE INDEX IF NOT EXISTS idx_orders_buyer_dni ON orders(buyer_dni);`,
+        `CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_log(created_at);`,
       ],
       "write"
     )

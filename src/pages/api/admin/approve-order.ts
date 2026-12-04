@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
 import { approveOrderAndTickets } from "@/lib/services/tickets"
-import { verifyAdminRequest } from "@/lib/services/auth"
+import { verifyAdminRequest, extractAdminIdentity } from "@/lib/services/auth"
+import { logAdminAudit } from "@/lib/services/security"
 
 export const prerender = false
 
@@ -30,6 +31,15 @@ export const POST: APIRoute = async ({ request }) => {
         { status: 404, headers: { "Content-Type": "application/json" } }
       )
     }
+
+    const actor = extractAdminIdentity(request)?.email || "admin"
+    await logAdminAudit({
+      action: "ORDER_APPROVED",
+      actor,
+      targetId: String(orderId),
+      details: "Aprobación manual desde panel admin",
+      request,
+    })
 
     return new Response(
       JSON.stringify({

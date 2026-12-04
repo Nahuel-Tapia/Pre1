@@ -5,6 +5,7 @@ import { verifyAdminRequest } from "@/lib/services/auth"
 import { getPaymentGatewayMode } from "@/lib/services/mercadopago"
 import { getEmailProviderStatus } from "@/lib/services/email"
 import { getBankTransferConfig } from "@/lib/services/settings"
+import { getSecurityStatus } from "@/lib/services/security"
 
 export const prerender = false
 
@@ -109,6 +110,7 @@ export const GET: APIRoute = async ({ request }) => {
     const emailProvider = getEmailProviderStatus()
     const tursoConnected = hasTursoConfigured()
     const bankConfig = await getBankTransferConfig()
+    const security = getSecurityStatus()
 
     return new Response(
       JSON.stringify({
@@ -138,9 +140,10 @@ export const GET: APIRoute = async ({ request }) => {
           mercadoPagoEnabled: bankConfig.mercadoPagoEnabled,
           bankAlias: bankConfig.alias,
         },
+        security,
         recentOrders: ordersWithTickets,
       }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
     )
   } catch (error) {
     console.error("Error en admin metrics:", error)

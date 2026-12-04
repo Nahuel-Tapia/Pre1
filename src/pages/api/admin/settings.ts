@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro"
-import { verifyAdminRequest } from "@/lib/services/auth"
+import { verifyAdminRequest, extractAdminIdentity } from "@/lib/services/auth"
+import { logAdminAudit } from "@/lib/services/security"
 import {
   getTicketPrice,
   setTicketPrice,
@@ -98,7 +99,12 @@ export const POST: APIRoute = async ({ request }) => {
           { status: 400, headers: { "Content-Type": "application/json" } }
         )
       }
-      if (bankTransfer.enabled !== false && typeof bankTransfer.alias === "string" && !bankTransfer.alias.trim() && !String(bankTransfer.cbu || "").trim()) {
+      if (
+        bankTransfer.enabled !== false &&
+        typeof bankTransfer.alias === "string" &&
+        !bankTransfer.alias.trim() &&
+        !String(bankTransfer.cbu || "").trim()
+      ) {
         return new Response(
           JSON.stringify({ error: "Ingresá al menos un Alias o CBU/CVU para recibir transferencias." }),
           { status: 400, headers: { "Content-Type": "application/json" } }
@@ -123,6 +129,14 @@ export const POST: APIRoute = async ({ request }) => {
       getTicketCount(),
       getBankTransferConfig(),
     ])
+
+    const actor = extractAdminIdentity(request)?.email || "admin"
+    await logAdminAudit({
+      action: "SETTINGS_UPDATED",
+      actor,
+      details: `Campos: ${Object.keys(body || {}).join(", ")} | Precio: ${updatedPrice} | Alias: ${updatedBank.alias} | MP: ${updatedBank.mercadoPagoEnabled}`,
+      request,
+    })
 
     return new Response(
       JSON.stringify({

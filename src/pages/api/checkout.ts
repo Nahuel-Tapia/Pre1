@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro"
-import { initDB } from "@/lib/db"
+import { db, initDB } from "@/lib/db"
 import {
   createOrderWithTicketsAtomic,
   createTransferOrderWithReceiptAtomic,
@@ -7,15 +7,37 @@ import {
 } from "@/lib/services/tickets"
 import { createMPPreference } from "@/lib/services/mercadopago"
 import { getTicketPrice, getDrawDate, getBankTransferConfig } from "@/lib/services/settings"
+import {
+  checkRateLimit,
+  generateSecureOrderId,
+  getClientIp,
+  validateReceiptBinary,
+} from "@/lib/services/security"
 
 export const prerender = false
 
-const ALLOWED_RECEIPT_MIMES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"])
 const MAX_RECEIPT_BASE64_LENGTH = 3_600_000 // ~2.6 MB binarios
 
 export const POST: APIRoute = async ({ request }) => {
   try {
     await initDB()
+
+    const clientIp = getClientIp(request)
+    const rate = await checkRateLimit("checkout_submit", clientIp, 10, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({
+          error: `Demasiados intentos de compra seguidos. Esperá ${Math.ceil(rate.retryAfterSec / 60)} minuto(s) e intentá nuevamente.`,
+        }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": String(rate.retryAfterSec),
+          },
+        }
+      )
+    }
 
     // Verificar si el contador del sorteo ya finalizó
     const rawDrawDate = await getDrawDate()
@@ -107,20 +129,37 @@ export const POST: APIRoute = async ({ request }) => {
         )
       }
 
+      // Protección anti-spam de inventario: máximo 3 transferencias simultáneas sin aprobar por mismo DNI
+      const pendingByDniRes = await db.execute({
+        sql: "SELECT COUNT(*) as cnt FROM orders WHERE buyer_dni = ? AND status = 'pending_review'",
+        args: [dniStr],
+      })
+      if (Number(pendingByDniRes.rows[0]?.cnt || 0) >= 3) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "Ya tenés 3 transferencias pendientes de verificación con este DNI. Esperá a que la administración las apruebe antes de cargar otra.",
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
       const rawMime = String(receipt?.mimeType || "").toLowerCase().trim()
-      const normalizedMime = rawMime === "image/jpg" ? "image/jpeg" : rawMime
       const rawData = String(receipt?.fileData || "").trim()
-      const fileName = String(receipt?.fileName || "comprobante").trim().slice(0, 120)
+      const fileName = String(receipt?.fileName || "comprobante")
+        .replace(/[^\w.\-\s]/g, "_")
+        .trim()
+        .slice(0, 120)
       const transferRef = String(receipt?.transferReference || "").trim().slice(0, 120)
 
-      if (!rawData || !ALLOWED_RECEIPT_MIMES.has(rawMime)) {
+      if (!rawData || !rawMime) {
         return new Response(
           JSON.stringify({ error: "Debés adjuntar un comprobante de transferencia válido (JPG, PNG, WEBP o PDF)." }),
           { status: 400, headers: { "Content-Type": "application/json" } }
         )
       }
 
-      // Quitar prefijo data:...;base64, si viene incluido y validar Base64 real
+      // Quitar prefijo data:...;base64, si viene incluido y validar Base64 + Magic Bytes reales
       const base64Clean = (rawData.includes(",") ? rawData.split(",").pop()! : rawData).replace(/\s+/g, "")
       if (!base64Clean || base64Clean.length < 32 || base64Clean.length > MAX_RECEIPT_BASE64_LENGTH || !/^[A-Za-z0-9+/=]+$/.test(base64Clean)) {
         return new Response(
@@ -129,7 +168,15 @@ export const POST: APIRoute = async ({ request }) => {
         )
       }
 
-      const orderId = `ORD-TR-${Math.floor(100000 + Math.random() * 900000)}`
+      const binaryCheck = validateReceiptBinary(base64Clean, rawMime)
+      if (!binaryCheck.valid || !binaryCheck.normalizedMime) {
+        return new Response(
+          JSON.stringify({ error: binaryCheck.error || "El archivo adjunto no es un comprobante válido (JPG, PNG, WEBP o PDF)." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+
+      const orderId = generateSecureOrderId("ORD-TR")
       const reservation = await createTransferOrderWithReceiptAtomic({
         orderId,
         buyerName: nameStr,
@@ -141,8 +188,8 @@ export const POST: APIRoute = async ({ request }) => {
         requestTarget,
         sessionId,
         receipt: {
-          mimeType: normalizedMime,
-          fileName,
+          mimeType: binaryCheck.normalizedMime,
+          fileName: fileName || "comprobante",
           fileData: base64Clean,
           transferReference: transferRef || undefined,
         },
@@ -179,7 +226,7 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    const orderId = `ORD-${Math.floor(100000 + Math.random() * 900000)}`
+    const orderId = generateSecureOrderId("ORD")
 
     // Creación atómica de orden + reserva de tickets en la misma transacción en DB
     const reservation = await createOrderWithTicketsAtomic({

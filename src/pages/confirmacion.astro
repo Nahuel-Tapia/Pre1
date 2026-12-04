@@ -5,6 +5,7 @@ import { CheckCircle2, Mail, Home, Ticket, Printer, Share2 } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { getDrawDate, formatDrawDateDisplay } from "@/lib/services/settings"
+import { maskEmail } from "@/lib/services/security"
 import { db, initDB } from "@/lib/db"
 
 export const prerender = false
@@ -96,7 +97,7 @@ if (resolvedOrderId) {
         serverOrder = {
           id: String(row.id),
           buyerName: String(row.buyer_name || "-"),
-          buyerEmail: String(row.buyer_email || "-"),
+          buyerEmail: maskEmail(String(row.buyer_email || "-")),
           paymentMethod: String(row.payment_method || ""),
           tickets,
         }

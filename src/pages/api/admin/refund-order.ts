@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro"
-import { verifyAdminRequest } from "@/lib/services/auth"
+import { verifyAdminRequest, extractAdminIdentity } from "@/lib/services/auth"
 import { refundOrderAndReleaseTickets } from "@/lib/services/tickets"
+import { logAdminAudit } from "@/lib/services/security"
 
 export const prerender = false
 
@@ -46,6 +47,15 @@ export const POST: APIRoute = async ({ request }) => {
       res.orderStatus === "refunded"
         ? `Orden #${orderId} marcada como DEVUELTA y ${countReleased} número(s) (${numbersLabel}) puestos nuevamente en vigencia.`
         : `Se liberaron ${countReleased} número(s) (${numbersLabel}) de la orden #${orderId} y quedaron nuevamente en vigencia.`
+
+    const actor = extractAdminIdentity(request)?.email || "admin"
+    await logAdminAudit({
+      action: res.orderStatus === "refunded" ? "ORDER_REFUNDED_FULL" : "ORDER_REFUNDED_PARTIAL",
+      actor,
+      targetId: orderId,
+      details: `Liberados: ${numbersLabel || "sin números"}`,
+      request,
+    })
 
     return new Response(
       JSON.stringify({
