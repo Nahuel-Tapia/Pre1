@@ -49,8 +49,8 @@ async function syncDefaultAdmin() {
   })
 }
 
-const tursoUrl = getEnv("TURSO_DATABASE_URL")
-const authToken = getEnv("TURSO_AUTH_TOKEN")
+const tursoUrl = getEnv("TURSO_DATABASE_URL")?.trim()
+const authToken = getEnv("TURSO_AUTH_TOKEN")?.trim()
 const isVercel = Boolean(getEnv("VERCEL") || process.env?.VERCEL)
 
 let localDbFile = path.resolve(process.cwd(), "data", "sorteo.db")
@@ -104,6 +104,8 @@ export async function initDB() {
           total_amount REAL NOT NULL,
           status TEXT NOT NULL,
           payment_method TEXT NOT NULL,
+          mp_payment_id TEXT,
+          selected_numbers TEXT,
           created_at INTEGER NOT NULL
         );`,
         `CREATE TABLE IF NOT EXISTS tickets (
@@ -124,6 +126,7 @@ export async function initDB() {
         `CREATE INDEX IF NOT EXISTS idx_tickets_session_status ON tickets(session_id, status);`,
         `CREATE INDEX IF NOT EXISTS idx_tickets_order ON tickets(order_id);`,
         `CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);`,
+        `CREATE INDEX IF NOT EXISTS idx_orders_buyer_dni ON orders(buyer_dni);`,
       ],
       "write"
     )
@@ -153,7 +156,7 @@ export async function initDB() {
         for (let j = start; j <= end; j++) {
           const numStr = String(j).padStart(4, "0")
           batchStatements.push({
-            sql: "INSERT INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
+            sql: "INSERT OR IGNORE INTO tickets (number, status, order_id, reserved_until, updated_at) VALUES (?, 'available', NULL, NULL, ?)",
             args: [numStr, now],
           })
         }
