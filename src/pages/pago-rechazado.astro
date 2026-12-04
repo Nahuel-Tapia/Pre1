@@ -4,12 +4,30 @@ import { XCircle, Clock, Home, RefreshCw } from "lucide-astro"
 import { getMercadoPagoPaymentStatus, getAccessToken } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
 import { rejectOrderAndReleaseTickets } from "@/lib/services/tickets"
+import { db, initDB } from "@/lib/db"
 
 export const prerender = false
 
-const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
-const orderId = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
-const reason = Astro.url.searchParams.get("reason")
+function sanitizeParam(raw: string | null): string | null {
+  if (!raw) return null
+  const val = raw.trim()
+  if (!val || val.toLowerCase() === "null" || val.toLowerCase() === "undefined") return null
+  return val
+}
+
+function sanitizePaymentId(raw: string | null): string | null {
+  const val = sanitizeParam(raw)
+  if (!val) return null
+  return /^(\d+|SIM-[A-Z0-9-]+)$/i.test(val) ? val : null
+}
+
+const paymentId =
+  sanitizePaymentId(Astro.url.searchParams.get("payment_id")) ||
+  sanitizePaymentId(Astro.url.searchParams.get("collection_id"))
+const orderId =
+  sanitizeParam(Astro.url.searchParams.get("external_reference")) ||
+  sanitizeParam(Astro.url.searchParams.get("orderId"))
+const reason = sanitizeParam(Astro.url.searchParams.get("reason"))
 const isExpired = reason === "expired"
 
 const token = getAccessToken()
@@ -21,15 +39,36 @@ if (paymentId && token) {
     if (result === "approved" && (payment.orderId || orderId)) {
       return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(payment.orderId || orderId || "")}`)
     }
+    if (result === "pending" && (payment.orderId || orderId)) {
+      return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(payment.orderId || orderId || "")}&payment_id=${encodeURIComponent(paymentId)}`)
+    }
   } catch (error) {
     console.error("Error sincronizando retorno rechazado de Mercado Pago:", error)
   }
-} else if (!token && orderId) {
-  // En modo demo sin MP configurado, liberar la reserva al caer en pago-rechazado
+} else if (orderId) {
+  // Si el comprador volvió / canceló en Checkout Pro sin generar payment_id (o en modo demo),
+  // verificar estado real en DB antes de liberar la reserva pendiente de Mercado Pago.
   try {
-    await rejectOrderAndReleaseTickets(orderId, paymentId || undefined)
+    await initDB()
+    const orderRes = await db.execute({
+      sql: "SELECT status, payment_method FROM orders WHERE id = ? LIMIT 1",
+      args: [orderId],
+    })
+    if (orderRes.rows.length > 0) {
+      const dbStatus = String(orderRes.rows[0].status || "")
+      const dbMethod = String(orderRes.rows[0].payment_method || "")
+      if (dbStatus === "approved") {
+        return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(orderId)}`)
+      }
+      if (dbStatus === "pending_review") {
+        return Astro.redirect(`/pago-pendiente?orderId=${encodeURIComponent(orderId)}&method=transferencia`)
+      }
+      if (dbStatus === "pending" && dbMethod !== "transferencia") {
+        await rejectOrderAndReleaseTickets(orderId, token ? "MP-CANCELLED" : "DEMO-CANCELLED", { silent: true })
+      }
+    }
   } catch (error) {
-    console.error("Error al liberar reserva en pago-rechazado (demo):", error)
+    console.error("Error al verificar/liberar reserva en pago-rechazado:", error)
   }
 }
 ---

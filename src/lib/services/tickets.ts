@@ -117,54 +117,61 @@ export async function getDBTickets(search = "", filter: "all" | "available" = "a
 export async function toggleSeatLock(
   number: string,
   sessionId: string
-): Promise<{ success: boolean; action?: "locked" | "unlocked"; reservedUntil?: number; error?: string }> {
+): Promise<{
+  success: boolean
+  action?: "locked" | "unlocked"
+  reservedUntil?: number
+  code?: "OCCUPIED" | "MAX_LIMIT" | "NOT_FOUND"
+  error?: string
+}> {
   await initDB()
-  await cleanupExpiredReservations()
+  await cleanupExpiredReservations(true)
 
   const now = Date.now()
   const reservedUntil = now + RESERVATION_MINUTES * 60 * 1000
 
   // 1. Consultar estado del boleto
   const check = await db.execute({
-    sql: "SELECT status, session_id, reserved_until FROM tickets WHERE number = ?",
+    sql: "SELECT status, session_id, order_id, reserved_until FROM tickets WHERE number = ?",
     args: [number],
   })
 
   if (check.rows.length === 0) {
-    return { success: false, error: "El número especificado no existe." }
+    return { success: false, code: "NOT_FOUND", error: "El número especificado no existe." }
   }
 
   const row = check.rows[0]
   const currentStatus = String(row.status)
   const currentSession = row.session_id ? String(row.session_id) : null
+  const currentOrderId = row.order_id ? String(row.order_id) : null
 
   // 2. Si ya está comprado, no se puede modificar
   if (currentStatus === "paid") {
-    return { success: false, error: "Este boleto ya fue comprado." }
+    return { success: false, code: "OCCUPIED", error: "Este boleto ya fue comprado." }
   }
 
-  // 3. Si la sesión actual ya lo tiene reservado -> Desbloquear (toggle off)
-  if (currentStatus === "reserved" && currentSession === sessionId) {
+  // 3. Si la sesión actual ya lo tiene reservado (sin orden creada) -> Desbloquear (toggle off)
+  if (currentStatus === "reserved" && currentSession === sessionId && !currentOrderId) {
     await db.execute({
-      sql: "UPDATE tickets SET status = 'available', session_id = NULL, order_id = NULL, reserved_until = NULL, updated_at = ? WHERE number = ?",
-      args: [now, number],
+      sql: "UPDATE tickets SET status = 'available', session_id = NULL, order_id = NULL, reserved_until = NULL, updated_at = ? WHERE number = ? AND session_id = ? AND order_id IS NULL",
+      args: [now, number, sessionId],
     })
     return { success: true, action: "unlocked" }
   }
 
-  // 4. Si está reservado por otra sesión activa -> Error de colisión en tiempo real
-  if (currentStatus === "reserved" && currentSession !== sessionId) {
-    return { success: false, error: "Este boleto acaba de ser reservado por otro comprador." }
+  // 4. Si está reservado por otra sesión activa u orden -> Error de colisión en tiempo real
+  if (currentStatus === "reserved") {
+    return { success: false, code: "OCCUPIED", error: "Este boleto acaba de ser reservado por otro comprador." }
   }
 
   // 5. Si está disponible -> Verificar límite máximo de 5 boletos por reserva/sesión
   const countRes = await db.execute({
-    sql: "SELECT COUNT(*) as count FROM tickets WHERE session_id = ? AND status = 'reserved'",
+    sql: "SELECT COUNT(*) as count FROM tickets WHERE session_id = ? AND status = 'reserved' AND order_id IS NULL",
     args: [sessionId],
   })
   const currentCount = Number(countRes.rows[0]?.count || 0)
   if (currentCount >= 5) {
-    return { success: false, error: "Solo podés reservar un máximo de 5 números por compra." }
+    return { success: false, code: "MAX_LIMIT", error: "Solo podés reservar un máximo de 5 números por compra." }
   }
 
   const lockRes = await db.execute({
@@ -173,7 +180,7 @@ export async function toggleSeatLock(
   })
 
   if (lockRes.rowsAffected === 0) {
-    return { success: false, error: "No se pudo reservar el número. Intenta con otro." }
+    return { success: false, code: "OCCUPIED", error: "No se pudo reservar el número. Intentá con otro." }
   }
 
   return { success: true, action: "locked", reservedUntil }
@@ -192,7 +199,7 @@ export async function createOrderWithTicketsAtomic(params: {
   sessionId?: string
 }): Promise<{ success: boolean; numbers: string[]; reservedUntil?: number; error?: string }> {
   await initDB()
-  await cleanupExpiredReservations()
+  await cleanupExpiredReservations(true)
 
   const now = Date.now()
   const reservedUntil = now + RESERVATION_MINUTES * 60 * 1000
@@ -460,29 +467,45 @@ export async function approveOrderAndTickets(
     }
   }
 
-  // 4. Actualizar estado final de la orden a 'approved' y guardar números definitivos
+  // 4. Actualizar estado final de la orden a 'approved' y guardar números definitivos de forma atómica
   paidTicketsRes = await db.execute({
     sql: "SELECT number FROM tickets WHERE order_id = ? AND status = 'paid' ORDER BY CAST(number AS INTEGER) ASC",
     args: [orderId],
   })
   const tickets = paidTicketsRes.rows.map((r) => String(r.number))
+  const finalNumbersCsv = tickets.join(",") || null
 
-  await db.execute({
-    sql: "UPDATE orders SET status = 'approved', mp_payment_id = COALESCE(?, mp_payment_id, 'MP-DIRECT'), selected_numbers = COALESCE(selected_numbers, ?) WHERE id = ?",
-    args: [mpPaymentId || null, tickets.join(",") || null, orderId],
-  })
+  let transitionedToApproved = false
+  if (currentStatus !== "approved") {
+    const updateRes = await db.execute({
+      sql: `UPDATE orders
+            SET status = 'approved',
+                mp_payment_id = COALESCE(?, mp_payment_id, 'MP-DIRECT'),
+                selected_numbers = COALESCE(?, selected_numbers)
+            WHERE id = ? AND status NOT IN ('approved', 'refunded')`,
+      args: [mpPaymentId || null, finalNumbersCsv, orderId],
+    })
+    transitionedToApproved = (updateRes.rowsAffected ?? 0) === 1
+  } else if (finalNumbersCsv) {
+    await db.execute({
+      sql: "UPDATE orders SET selected_numbers = ? WHERE id = ?",
+      args: [finalNumbersCsv, orderId],
+    })
+  }
 
   if (tickets.length < expectedCount) {
     console.error(`🚨 ALERTA: Orden #${orderId} pagada pero solo se pudieron asignar ${tickets.length} de ${expectedCount} boletos.`)
   }
 
-  // Enviar email de confirmación solo cuando la orden pasa a 'approved' por primera vez
-  if (currentStatus !== "approved") {
+  // Enviar email de confirmación únicamente al caller que ganó la transición atómica a 'approved'
+  // (evita correos duplicados si Webhook MP y /confirmacion llegan en el mismo milisegundo)
+  if (transitionedToApproved) {
     await sendOrderConfirmationEmail({
       orderId,
       buyerName: String(orderData.buyer_name),
       buyerEmail: String(orderData.buyer_email),
       tickets,
+      ticketCount: tickets.length || expectedCount,
       totalAmount: Number(orderData.total_amount),
     })
   }
@@ -500,7 +523,7 @@ export async function rejectOrderAndReleaseTickets(
   const now = Date.now()
 
   const orderCheck = await db.execute({
-    sql: "SELECT buyer_name, buyer_email, status FROM orders WHERE id = ?",
+    sql: "SELECT buyer_name, buyer_email, ticket_count, total_amount, status FROM orders WHERE id = ?",
     args: [orderId],
   })
 
@@ -515,10 +538,10 @@ export async function rejectOrderAndReleaseTickets(
     return false
   }
 
-  await db.batch(
+  const batchResults = await db.batch(
     [
       {
-        sql: "UPDATE orders SET status = 'rejected', mp_payment_id = ? WHERE id = ? AND status NOT IN ('approved', 'refunded')",
+        sql: "UPDATE orders SET status = 'rejected', mp_payment_id = ? WHERE id = ? AND status NOT IN ('approved', 'refunded', 'rejected')",
         args: [mpPaymentId || "MP-REJECTED", orderId],
       },
       {
@@ -529,13 +552,16 @@ export async function rejectOrderAndReleaseTickets(
     "write"
   )
 
-  if ((currentStatus === "pending" || currentStatus === "pending_review") && !options?.silent) {
+  const transitionedToRejected = (batchResults[0]?.rowsAffected ?? 0) === 1
+
+  if (transitionedToRejected && (currentStatus === "pending" || currentStatus === "pending_review") && !options?.silent) {
     await sendPaymentRejectedEmail({
       buyerName: String(orderData.buyer_name),
       buyerEmail: String(orderData.buyer_email),
       orderId,
       tickets: [],
-      totalAmount: 0,
+      ticketCount: Number(orderData.ticket_count || 0),
+      totalAmount: Number(orderData.total_amount || 0),
     })
   }
 
@@ -562,14 +588,14 @@ export async function createCashOrderAtomic(params: {
   error?: string
 }> {
   await initDB()
-  await cleanupExpiredReservations()
+  await cleanupExpiredReservations(true)
 
   const now = Date.now()
   let targetNumbers: string[] = []
 
   // 1. Asignación manual o aleatoria
   if (params.selectedNumbers && params.selectedNumbers.length > 0) {
-    targetNumbers = params.selectedNumbers
+    targetNumbers = Array.from(new Set(params.selectedNumbers.map((n) => String(n).trim()).filter(Boolean)))
 
     const placeholders = targetNumbers.map(() => "?").join(",")
     const checkRes = await db.execute({
@@ -634,7 +660,29 @@ export async function createCashOrderAtomic(params: {
     })),
   ]
 
-  await db.batch(statements, "write")
+  const batchResults = await db.batch(statements, "write")
+  const ticketUpdateResults = batchResults.slice(1)
+  const allClaimed = ticketUpdateResults.every((r) => (r.rowsAffected ?? 0) === 1)
+
+  if (!allClaimed) {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE tickets SET status = 'available', order_id = NULL, session_id = NULL, reserved_until = NULL, updated_at = ? WHERE order_id = ?",
+          args: [Date.now(), orderId],
+        },
+        {
+          sql: "DELETE FROM orders WHERE id = ?",
+          args: [orderId],
+        },
+      ],
+      "write"
+    )
+    return {
+      success: false,
+      error: "Uno o más de los números elegidos acaban de ser tomados por otro comprador. Refrescá la lista e intentá nuevamente.",
+    }
+  }
 
   // 4. Si el cliente tiene email real, enviar comprobante por correo
   if (params.buyerEmail && params.buyerEmail.includes("@") && !params.buyerEmail.includes("sin-correo")) {
@@ -691,6 +739,13 @@ export async function refundOrderAndReleaseTickets(
     return { success: false, error: "Esta orden ya fue marcada como devuelta anteriormente." }
   }
 
+  if (currentStatus !== "approved") {
+    return {
+      success: false,
+      error: "Solo se puede registrar una devolución sobre órdenes APROBADAS. Para órdenes pendientes utilizá 'Rechazar y Liberar'.",
+    }
+  }
+
   const ticketsRes = await db.execute({
     sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
     args: [orderId],
@@ -728,14 +783,16 @@ export async function refundOrderAndReleaseTickets(
       args: [orderId],
     })
   } else {
-    const remainingCount = allOrderNumbers.length - toRelease.length
+    const releasedSet = new Set(toRelease)
+    const remainingNumbers = allOrderNumbers.filter((n) => !releasedSet.has(n))
+    const remainingCount = remainingNumbers.length
     const prevCount = Number(order.ticket_count) || allOrderNumbers.length
     const prevTotal = Number(order.total_amount) || 0
     const newTotal = prevCount > 0 ? Math.max(0, Math.round((prevTotal / prevCount) * remainingCount)) : 0
 
     statements.push({
-      sql: "UPDATE orders SET ticket_count = ?, total_amount = ? WHERE id = ?",
-      args: [remainingCount, newTotal, orderId],
+      sql: "UPDATE orders SET ticket_count = ?, total_amount = ?, selected_numbers = ? WHERE id = ?",
+      args: [remainingCount, newTotal, remainingNumbers.join(","), orderId],
     })
   }
 
@@ -771,7 +828,7 @@ export async function createTransferOrderWithReceiptAtomic(params: {
   }
 }): Promise<{ success: boolean; numbers: string[]; error?: string }> {
   await initDB()
-  await cleanupExpiredReservations()
+  await cleanupExpiredReservations(true)
 
   const now = Date.now()
   const reviewReservedUntil = now + 72 * 60 * 60 * 1000 // 72h (además protegido mientras status = 'pending_review')

@@ -58,6 +58,7 @@ export interface EmailOrderDetails {
   buyerName: string
   buyerEmail: string
   tickets: string[]
+  ticketCount?: number
   totalAmount: number
 }
 
@@ -171,35 +172,41 @@ function buildOrderSummary(details: EmailOrderDetails, drawDateLabel: string): s
   const ticketsBadges = details.tickets
     .map(
       (number) =>
-        `<span style="display:inline-block;background-color:#FEF2F2;color:#111113;border:1px solid #DC1A0F;font-weight:800;font-family:Arial,sans-serif;padding:6px 12px;margin:4px;border-radius:6px;font-size:14px;letter-spacing:1px;">#${escapeHtml(number)}</span>`
+        `<span style="display:inline-block;background-color:#F9ECEC;color:#1E2532;border:1px solid #AE3B3B;font-weight:800;font-family:Arial,sans-serif;padding:6px 12px;margin:4px;border-radius:6px;font-size:14px;letter-spacing:1px;">#${escapeHtml(number)}</span>`
     )
     .join(" ")
 
+  const count = details.tickets.length > 0 ? details.tickets.length : details.ticketCount || 0
+
   return `
-    <div style="background-color:#F7F7F8;border-radius:12px;padding:20px;margin:24px 0;border:1px solid #E4E4E7;">
+    <div style="background-color:#F7F6F2;border-radius:12px;padding:20px;margin:24px 0;border:1px solid #E4E4E7;">
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <tr>
           <td style="padding:6px 0;color:#52525B;">Nro. de orden:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">#${escapeHtml(details.orderId)}</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">#${escapeHtml(details.orderId)}</td>
         </tr>
         <tr>
           <td style="padding:6px 0;color:#52525B;">Cantidad de bonos:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">${details.tickets.length}</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">${count}</td>
         </tr>
         <tr>
           <td style="padding:6px 0;color:#52525B;">Total colaborado:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:800;color:#DC1A0F;">${formatAmount(details.totalAmount)}</td>
+          <td style="padding:6px 0;text-align:right;font-weight:800;color:#AE3B3B;">${formatAmount(details.totalAmount)}</td>
         </tr>
         <tr>
           <td style="padding:6px 0;color:#52525B;">Fecha del sorteo:</td>
-          <td style="padding:6px 0;text-align:right;font-weight:700;color:#111113;">${escapeHtml(drawDateLabel)}</td>
+          <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">${escapeHtml(drawDateLabel)}</td>
         </tr>
       </table>
     </div>
-    <div style="text-align:center;margin:32px 0;">
-      <h3 style="color:#111113;font-size:16px;margin-bottom:12px;">Tus números asignados del sorteo solidario</h3>
-      <div>${ticketsBadges}</div>
-    </div>
+    ${
+      details.tickets.length > 0
+        ? `<div style="text-align:center;margin:32px 0;">
+            <h3 style="color:#1E2532;font-size:16px;margin-bottom:12px;">Tus números asignados del sorteo solidario</h3>
+            <div>${ticketsBadges}</div>
+          </div>`
+        : ""
+    }
   `
 }
 
@@ -212,11 +219,11 @@ function buildBaseEmail(title: string, body: string): string {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>${escapeHtml(title)}</title>
     </head>
-    <body style="font-family:Arial,sans-serif;background-color:#F7F7F8;margin:0;padding:20px;color:#111113;">
+    <body style="font-family:Arial,sans-serif;background-color:#F7F6F2;margin:0;padding:20px;color:#1E2532;">
       <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E4E4E7;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-        <div style="background-color:#111113;border-bottom:4px solid #DC1A0F;color:#ffffff;padding:24px;text-align:center;">
+        <div style="background-color:#1E2532;border-bottom:4px solid #AE3B3B;color:#ffffff;padding:24px;text-align:center;">
           <h1 style="margin:0;font-size:22px;font-weight:800;letter-spacing:0.5px;">CLUB HUAZIHUL</h1>
-          <p style="margin:4px 0 0;color:#FCA5A5;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Cacique desde 1927 · Reconstrucción por Inundaciones</p>
+          <p style="margin:4px 0 0;color:#F3C6C6;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Cacique desde 1927 · Reconstrucción por Inundaciones</p>
           <p style="margin:8px 0 0;color:#E4E4E7;font-size:14px;">${escapeHtml(title)}</p>
         </div>
         <div style="padding:32px;">
@@ -232,10 +239,10 @@ function buildTicketEmailHTML(details: EmailOrderDetails, drawDateLabel: string)
   return buildBaseEmail(
     "Comprobante oficial de participación solidaria",
     `
-      <h2 style="color:#111113;font-size:20px;margin-top:0;">¡Gracias por ayudar al Cacique, ${escapeHtml(details.buyerName)}!</h2>
+      <h2 style="color:#1E2532;font-size:20px;margin-top:0;">¡Gracias por ayudar al Cacique, ${escapeHtml(details.buyerName)}!</h2>
       <p style="font-size:15px;line-height:1.5;color:#3F3F46;">
         Tu pago fue procesado exitosamente. Con tu bono contribución estás ayudando a reconstruir las canchas e instalaciones del <strong>Club Huazihul</strong> afectadas por las inundaciones y ya participás oficialmente del
-        <strong>${escapeHtml(raffle.title)}</strong> por el <strong>${escapeHtml(raffle.prizeName)} ${raffle.prizeYear}</strong>.
+        <strong>${escapeHtml(raffle.title)}</strong> por el <strong>1º Premio (${escapeHtml(raffle.prizeName)} ${raffle.prizeYear} 0km)</strong> y el <strong>2º y 3º Premio (2 Motos Eléctricas BIKE MOTO)</strong>.
       </p>
       ${buildOrderSummary(details, drawDateLabel)}
       <p style="font-size:13px;color:#71717A;text-align:center;margin-top:32px;border-top:1px solid #E4E4E7;padding-top:16px;">
@@ -246,15 +253,43 @@ function buildTicketEmailHTML(details: EmailOrderDetails, drawDateLabel: string)
 }
 
 function buildPaymentRejectedEmailHTML(details: EmailOrderDetails, drawDateLabel: string): string {
+  const count = details.ticketCount || details.tickets.length
+  const rows: string[] = [
+    `<tr>
+      <td style="padding:6px 0;color:#52525B;">Nro. de orden:</td>
+      <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">#${escapeHtml(details.orderId)}</td>
+    </tr>`,
+  ]
+  if (count > 0) {
+    rows.push(`<tr>
+      <td style="padding:6px 0;color:#52525B;">Bonos solicitados:</td>
+      <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">${count}</td>
+    </tr>`)
+  }
+  if (details.totalAmount > 0) {
+    rows.push(`<tr>
+      <td style="padding:6px 0;color:#52525B;">Monto de la orden:</td>
+      <td style="padding:6px 0;text-align:right;font-weight:800;color:#AE3B3B;">${formatAmount(details.totalAmount)}</td>
+    </tr>`)
+  }
+  rows.push(`<tr>
+    <td style="padding:6px 0;color:#52525B;">Fecha del sorteo:</td>
+    <td style="padding:6px 0;text-align:right;font-weight:700;color:#1E2532;">${escapeHtml(drawDateLabel)}</td>
+  </tr>`)
+
   return buildBaseEmail(
-    "Pago rechazado",
+    "Pago no confirmado",
     `
-      <h2 style="color:#111113;font-size:20px;margin-top:0;">Hola, ${escapeHtml(details.buyerName)}</h2>
+      <h2 style="color:#1E2532;font-size:20px;margin-top:0;">Hola, ${escapeHtml(details.buyerName)}</h2>
       <p style="font-size:15px;line-height:1.5;color:#3F3F46;">
         No pudimos confirmar el pago de la orden <strong>#${escapeHtml(details.orderId)}</strong>.
         Los números reservados volvieron a estar disponibles para otros colaboradores.
       </p>
-      ${buildOrderSummary(details, drawDateLabel)}
+      <div style="background-color:#F7F6F2;border-radius:12px;padding:20px;margin:24px 0;border:1px solid #E4E4E7;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          ${rows.join("")}
+        </table>
+      </div>
       <p style="font-size:13px;color:#71717A;text-align:center;margin-top:32px;border-top:1px solid #E4E4E7;padding-top:16px;">
         Si querés colaborar y participar, podés volver a elegir tus números e intentar el pago nuevamente.
       </p>

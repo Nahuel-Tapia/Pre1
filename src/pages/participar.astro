@@ -4,15 +4,22 @@ export const prerender = false
 import Layout from "@/layouts/Layout.astro"
 import { raffle, formatCurrency, isEarlyBirdActive } from "@/data/raffle"
 import { getDBTickets } from "@/lib/services/tickets"
-import { getTicketPrice, getTicketCount, getDrawDate } from "@/lib/services/settings"
+import { getTicketPrice, getTicketCount, getDrawDate, getBankTransferConfig } from "@/lib/services/settings"
 import { ArrowRight, Search, Clock, Ticket, Shuffle, Filter } from "lucide-astro"
 
 // Paralelizar todas las lecturas SSR para mínimo TTFB
-const [ticketUnitPrice, totalTicketsCount, rawDrawDate] = await Promise.all([
+const [ticketUnitPrice, totalTicketsCount, rawDrawDate, bankConfig] = await Promise.all([
   getTicketPrice(),
   getTicketCount(),
   getDrawDate(),
+  getBankTransferConfig(),
 ])
+const paymentSummaryLabel =
+  bankConfig.enabled && bankConfig.mercadoPagoEnabled
+    ? "Transferencia, Mercado Pago o secretaría"
+    : bankConfig.mercadoPagoEnabled
+    ? "Mercado Pago o secretaría"
+    : "Transferencia oficial o secretaría"
 const initialTickets = await getDBTickets("", "all", totalTicketsCount)
 const allNumbers = initialTickets.map((t) => t.number)
 const earlyBird = isEarlyBirdActive()
@@ -322,8 +329,8 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
         </button>
         <p class="mt-3 text-center text-xs text-muted">
           {earlyBird
-            ? `Valor vigente hasta el ${raffle.earlyBirdDeadlineDisplay} · Transferencia oficial o secretaría`
-            : "Transferencia bancaria oficial · Comprobante digital"}
+            ? `Valor vigente hasta el ${raffle.earlyBirdDeadlineDisplay} · ${paymentSummaryLabel}`
+            : `${paymentSummaryLabel} · Comprobante digital`}
         </p>
       </div>
 
@@ -515,7 +522,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
           gridRangeTitle.textContent = `Resultados para "${searchVal}" (${numbersToShow.length})`
         }
         if (gridRangeSubtitle) {
-          gridRangeSubtitle.textContent = "Buscando en los 2.000 números habilitados."
+          gridRangeSubtitle.textContent = `Buscando en los ${allNumbers.length.toLocaleString("es-AR")} números habilitados.`
         }
         rangeTabsBar?.classList.add("opacity-50")
         numbersToShow = numbersToShow.slice(0, 200)
@@ -653,7 +660,7 @@ for (let start = 0; start < allNumbers.length; start += BLOCK_SIZE) {
           } else {
             delete liveStatuses[num]
           }
-          if (res.status === 409) {
+          if (res.status === 409 && data.code !== "MAX_LIMIT") {
             // Occupied by another buyer -> mark occupied immediately
             liveStatuses[num] = { status: "occupied" }
           }

@@ -13,9 +13,26 @@ export const prerender = false
 const rawDrawDate = await getDrawDate()
 const drawDate = formatDrawDateDisplay(rawDrawDate)
 
+function sanitizeParam(raw: string | null): string | null {
+  if (!raw) return null
+  const val = raw.trim()
+  if (!val || val.toLowerCase() === "null" || val.toLowerCase() === "undefined") return null
+  return val
+}
+
+function sanitizePaymentId(raw: string | null): string | null {
+  const val = sanitizeParam(raw)
+  if (!val) return null
+  return /^(\d+|SIM-[A-Z0-9-]+)$/i.test(val) ? val : null
+}
+
 // Verificación estricta contra la API de Mercado Pago (jamás aprobar por query params sin validar pago real)
-const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
-const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
+const paymentId =
+  sanitizePaymentId(Astro.url.searchParams.get("payment_id")) ||
+  sanitizePaymentId(Astro.url.searchParams.get("collection_id"))
+const orderIdParam =
+  sanitizeParam(Astro.url.searchParams.get("external_reference")) ||
+  sanitizeParam(Astro.url.searchParams.get("orderId"))
 
 let resolvedOrderId = orderIdParam || ""
 const token = getAccessToken()
@@ -127,7 +144,7 @@ const shareText = encodeURIComponent(
 
 <Layout title="Compra confirmada | Club Huazihul">
   <!-- Sin compra -->
-  <div id="no-order" class:list={["container-app py-16 text-center", serverOrder ? "hidden" : "hidden"]}>
+  <div id="no-order" class:list={["container-app py-16 text-center", serverOrder ? "hidden" : ""]}>
     <div class="mx-auto max-w-md card p-8">
       <p class="font-display text-lg font-bold text-navy">No encontramos una compra reciente.</p>
       <a href="/participar" class="btn-primary mt-6 w-full sm:w-auto">Participar del sorteo</a>
@@ -137,7 +154,7 @@ const shareText = encodeURIComponent(
   <section
     id="confirmation-content"
     data-server-order={serverOrder ? serverOrder.id : ""}
-    class="container-app py-10 sm:py-16"
+    class:list={["container-app py-10 sm:py-16", serverOrder ? "" : "hidden"]}
   >
     <div class="mx-auto max-w-2xl space-y-6">
       <!-- Banner Aprobado -->

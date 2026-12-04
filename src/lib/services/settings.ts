@@ -1,5 +1,6 @@
 import { db, initDB } from "@/lib/db"
 import { raffle, getScheduledTicketPrice } from "@/data/raffle"
+import { getAccessToken } from "@/lib/services/mercadopago"
 
 const SETTINGS_TTL_MS = 30_000
 const settingsCache = new Map<string, { value: string | null; expiresAt: number }>()
@@ -158,9 +159,11 @@ export interface BankTransferConfig {
 }
 
 export async function getBankTransferConfig(): Promise<BankTransferConfig> {
+  // Si nunca se guardó explícitamente en DB, activar Mercado Pago automáticamente si hay token configurado
+  const defaultMpEnabled = getAccessToken() ? "true" : "false"
   const [enabled, mpEnabled, alias, cbu, accountHolder, bankName, cuit, instructions] = await Promise.all([
     getSetting("bank_transfer_enabled", "true"),
-    getSetting("mercadopago_checkout_enabled", "false"),
+    getSetting("mercadopago_checkout_enabled", defaultMpEnabled),
     getSetting("bank_alias", "tiendahuazi1927"),
     getSetting("bank_cbu", "0000003100072189221026"),
     getSetting("bank_holder", "Huazihul San Juan Rugby Club"),

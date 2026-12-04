@@ -28,8 +28,6 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
 ---
 
 <Layout title="Finalizar Compra | Club Huazihul">
-  {mpEnabled && <script src="https://sdk.mercadopago.com/js/v2" defer is:inline></script>}
-
   <section class="border-b border-navy/[0.08] bg-white py-8 sm:py-10">
     <div class="container-app">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -459,7 +457,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
                   <span class="flex-1 min-w-0">
                     <span class="block font-bold text-navy text-sm sm:text-base">Mercado Pago</span>
                     <span class="block text-xs sm:text-sm text-muted">
-                      Dinero en cuenta, tarjetas de crédito/débito y efectivo
+                      Dinero en cuenta, tarjetas de crédito y débito (acreditación instantánea)
                     </span>
                   </span>
                   <span class="rounded-lg bg-[#009ee3] px-2.5 py-1 text-xs font-bold text-white flex-none">MP</span>
@@ -469,6 +467,13 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
                   <ShieldCheck class="h-4 w-4 text-electric flex-none mt-0.5" />
                   <span>Procesamiento cifrado con certificado SSL y aprobación automática inmediata.</span>
                 </p>
+              </div>
+            )
+          }
+          {
+            !transferEnabled && !mpEnabled && (
+              <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs sm:text-sm text-amber-900">
+                Los medios de pago online están pausados temporalmente. Consultá por WhatsApp o en secretaría del club.
               </div>
             )
           }
@@ -508,7 +513,12 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
             <dd class="font-display text-2xl font-extrabold text-brand tabular-nums" id="c-total">-</dd>
           </div>
         </dl>
-        <button type="submit" id="pay-btn" class="btn-primary mt-6 w-full">
+        <button
+          type="submit"
+          id="pay-btn"
+          disabled={!transferEnabled && !mpEnabled}
+          class="btn-primary mt-6 w-full disabled:opacity-50 disabled:cursor-not-allowed"
+        >
           <span id="pay-label">
             {defaultMethod === "transferencia" ? "Enviar Comprobante y Reservar" : "Pagar con Mercado Pago"}
           </span>
@@ -639,8 +649,11 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
   }
 
   function init() {
-    const cart = readCart()
     const form = document.getElementById("checkout-form") as HTMLFormElement | null
+    if (form?.dataset.initialized === "true") return
+    if (form) form.dataset.initialized = "true"
+
+    const cart = readCart()
     const empty = document.getElementById("empty-state")
 
     if (!cart || cart.tickets < 1) {
@@ -858,7 +871,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
             countdownEl.textContent = `${mins}:${secs}`
             if (diff <= 0) {
               clearInterval(timerId)
-              showCheckoutError("El bloqueo temporal de 10 minutos venció. Si todavía están libres, podés enviar tu comprobante ahora o volver a la grilla para elegir otros números.")
+              showCheckoutError("El bloqueo temporal de 10 minutos venció. Si todavía están libres, podés finalizar tu compra ahora o volver a la grilla para elegir otros números.")
             }
           }
           tick()
@@ -888,7 +901,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
     let pendingBuyerData: any = null
 
     inputName?.addEventListener("input", () => {
-      inputName.value = inputName.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "").slice(0, 80)
+      inputName.value = inputName.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ'\-\s]/g, "").slice(0, 80)
       inputName.removeAttribute("aria-invalid")
       if (errName) errName.classList.add("hidden")
     })
@@ -969,7 +982,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
       allErrors.forEach((er) => er?.classList.add("hidden"))
 
       const nameVal = inputName.value.trim()
-      const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,80}$/
+      const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ'\-\s]{2,80}$/
       if (!nameRegex.test(nameVal)) {
         errName?.classList.remove("hidden")
         inputName?.classList.add("!border-brand", "!ring-brand/20")
@@ -986,7 +999,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
       }
 
       const emailVal = inputEmail.value.trim()
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}(\.[a-zA-Z]{2,})?$/
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/
       if (!emailRegex.test(emailVal)) {
         errEmail?.classList.remove("hidden")
         inputEmail?.classList.add("!border-brand", "!ring-brand/20")

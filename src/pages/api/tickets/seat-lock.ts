@@ -58,9 +58,10 @@ export const POST: APIRoute = async ({ request }) => {
     const res = await toggleSeatLock(numStr, sessStr)
 
     if (!res.success) {
+      const status = res.code === "MAX_LIMIT" ? 400 : 409
       return new Response(
-        JSON.stringify({ error: res.error }),
-        { status: 409, headers: { "Content-Type": "application/json" } }
+        JSON.stringify({ error: res.error, code: res.code }),
+        { status, headers: { "Content-Type": "application/json" } }
       )
     }
 

@@ -65,7 +65,7 @@ export const POST: APIRoute = async ({ request }) => {
     const emailStr = String(buyer?.email ?? "").trim()
     const phoneStr = String(buyer?.phone ?? "").replace(/\D/g, "")
 
-    const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,80}$/
+    const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ'\-\s]{2,80}$/
     if (!nameRegex.test(nameStr)) {
       return new Response(
         JSON.stringify({ error: "El nombre solo debe contener letras y un máximo de 80 caracteres." }),
@@ -96,7 +96,13 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const bankConfig = await getBankTransferConfig()
-    const method = String(paymentMethod || buyer?.method || "transferencia").toLowerCase()
+    const method = String(paymentMethod || buyer?.method || "transferencia").trim().toLowerCase()
+    if (method !== "transferencia" && method !== "mercadopago") {
+      return new Response(
+        JSON.stringify({ error: "Medio de pago no válido." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
     const ticketUnitPrice = await getTicketPrice()
     const expectedAmount = count * ticketUnitPrice
 
@@ -295,9 +301,8 @@ export const POST: APIRoute = async ({ request }) => {
     )
   } catch (error: any) {
     console.error("Error en POST /api/checkout:", error)
-    const errorMsg = String(error?.message || error || "Error interno al procesar la compra.")
     return new Response(
-      JSON.stringify({ error: errorMsg }),
+      JSON.stringify({ error: "Ocurrió un error interno al procesar la compra. Intentá nuevamente en unos segundos." }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     )
   }

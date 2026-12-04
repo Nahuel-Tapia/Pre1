@@ -45,7 +45,8 @@ export function getPaymentGatewayMode(): {
  */
 export function verifyMercadoPagoWebhookSignature(
   request: Request,
-  dataId?: string
+  queryDataId?: string,
+  fallbackDataId?: string
 ): { valid: boolean; skipped: boolean; reason?: string } {
   const secret = getWebhookSecret()
   if (!secret) {
@@ -73,23 +74,31 @@ export function verifyMercadoPagoWebhookSignature(
     return { valid: false, skipped: false, reason: "Formato inválido en x-signature" }
   }
 
-  const normalizedId = dataId ? dataId.toLowerCase() : ""
-  const manifestParts: string[] = []
-  if (normalizedId) manifestParts.push(`id:${normalizedId}`)
-  if (xRequestId) manifestParts.push(`request-id:${xRequestId}`)
-  manifestParts.push(`ts:${ts}`)
-  const manifest = `${manifestParts.join(";")};`
+  const checkManifest = (candidateId?: string): boolean => {
+    const normalizedId = candidateId ? candidateId.toLowerCase() : ""
+    const manifestParts: string[] = []
+    if (normalizedId) manifestParts.push(`id:${normalizedId}`)
+    if (xRequestId) manifestParts.push(`request-id:${xRequestId}`)
+    manifestParts.push(`ts:${ts}`)
+    const manifest = `${manifestParts.join(";")};`
+    const expectedHash = crypto.createHmac("sha256", secret).update(manifest).digest("hex")
 
-  const expectedHash = crypto.createHmac("sha256", secret).update(manifest).digest("hex")
-
-  try {
     const receivedBuf = Buffer.from(v1, "hex")
     const expectedBuf = Buffer.from(expectedHash, "hex")
-    if (receivedBuf.length !== expectedBuf.length) {
-      return { valid: false, skipped: false, reason: "Longitud de firma no coincide" }
+    if (receivedBuf.length !== expectedBuf.length) return false
+    return crypto.timingSafeEqual(receivedBuf, expectedBuf)
+  }
+
+  try {
+    // 1. Verificar con el manifest oficial (data.id proveniente estrictamente de la query string; se omite si no viene)
+    if (checkManifest(queryDataId)) {
+      return { valid: true, skipped: false }
     }
-    const valid = crypto.timingSafeEqual(receivedBuf, expectedBuf)
-    return { valid, skipped: false, reason: valid ? undefined : "Firma HMAC inválida" }
+    // 2. Fallback seguro por si MP envió el ID solo en el body
+    if (fallbackDataId && fallbackDataId !== queryDataId && checkManifest(fallbackDataId)) {
+      return { valid: true, skipped: false }
+    }
+    return { valid: false, skipped: false, reason: "Firma HMAC inválida" }
   } catch {
     return { valid: false, skipped: false, reason: "Error al decodificar firma" }
   }
@@ -141,6 +150,7 @@ export interface MercadoPagoPaymentStatus {
   status?: string
   transactionAmount?: number
   currencyId?: string
+  notFound?: boolean
 }
 
 /**
@@ -231,7 +241,7 @@ export async function createMPPreference(params: CreatePreferenceParams): Promis
   const effectiveBaseUrl = (isLocalhost && configuredSiteUrl ? configuredSiteUrl : baseUrl).replace(/\/+$/, "")
 
   if (!effectiveBaseUrl.includes("localhost") && !effectiveBaseUrl.includes("127.0.0.1")) {
-    preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago`
+    preferenceBody.notification_url = `${effectiveBaseUrl}/api/webhooks/mercadopago?source_news=webhooks`
   }
 
   preferenceBody.back_urls = {
@@ -288,8 +298,9 @@ export async function getMercadoPagoPaymentStatus(paymentId: string): Promise<Me
       transactionAmount: typeof res.transaction_amount === "number" ? res.transaction_amount : undefined,
       currencyId: res.currency_id ? String(res.currency_id) : undefined,
     }
-  } catch (error) {
+  } catch (error: any) {
+    const isNotFound = error?.status === 404 || error?.error === "not_found"
     console.error(`Error consultando pago #${paymentId} en Mercado Pago:`, error)
-    return { id: paymentId, status: undefined }
+    return { id: paymentId, status: undefined, notFound: isNotFound }
   }
 }

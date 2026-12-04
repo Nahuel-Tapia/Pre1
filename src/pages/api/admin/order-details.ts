@@ -55,7 +55,7 @@ export const GET: APIRoute = async ({ request }) => {
 
     // 2. Obtener lista de tickets asignados
     const ticketsRes = await db.execute({
-      sql: "SELECT number, status FROM tickets WHERE order_id = ? ORDER BY number ASC",
+      sql: "SELECT number, status FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
       args: [orderId],
     })
 

@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     // 2. Obtener la lista de números de la orden
     const ticketsRes = await db.execute({
-      sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY number ASC",
+      sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
       args: [orderId],
     })
 

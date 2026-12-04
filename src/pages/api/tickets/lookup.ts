@@ -35,6 +35,9 @@ export const GET: APIRoute = async ({ request }) => {
       )
     }
 
+    // Permitir buscar DNI aunque el usuario ingrese puntos, guiones o espacios (ej: 40.123.456)
+    const cleanDniQuery = !query.includes("@") && /^[\d.\-\s]+$/.test(query) ? query.replace(/\D/g, "") : query
+
     // 1. Buscar órdenes aprobadas o en verificación de transferencia asociadas al DNI o Email
     const ordersRes = await db.execute({
       sql: `SELECT 
@@ -46,11 +49,12 @@ export const GET: APIRoute = async ({ request }) => {
               total_amount as totalAmount, 
               status, 
               payment_method as paymentMethod,
+              selected_numbers as selectedNumbers,
               created_at as createdAt 
             FROM orders 
-            WHERE (buyer_dni = ? OR LOWER(buyer_email) = LOWER(?)) AND status IN ('approved', 'pending_review')
+            WHERE (buyer_dni = ? OR buyer_dni = ? OR LOWER(buyer_email) = LOWER(?)) AND status IN ('approved', 'pending_review')
             ORDER BY created_at DESC`,
-      args: [query, query],
+      args: [query, cleanDniQuery, query],
     })
 
     if (ordersRes.rows.length === 0) {
@@ -60,16 +64,32 @@ export const GET: APIRoute = async ({ request }) => {
       )
     }
 
+    const parseSelectedNumbers = (raw: unknown): string[] => {
+      if (!raw) return []
+      const str = String(raw).trim()
+      if (!str) return []
+      if (str.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(str)
+          if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean)
+        } catch { /* ignore */ }
+      }
+      return str.split(",").map((s) => s.trim()).filter(Boolean)
+    }
+
     // 2. Cargar los números de tickets para cada orden encontrada
     const orders = []
     for (const row of ordersRes.rows) {
       const orderId = String(row.id)
       const ticketsRes = await db.execute({
-        sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY number ASC",
+        sql: "SELECT number FROM tickets WHERE order_id = ? ORDER BY CAST(number AS INTEGER) ASC",
         args: [orderId],
       })
 
-      const tickets = ticketsRes.rows.map((t) => String(t.number))
+      let tickets = ticketsRes.rows.map((t) => String(t.number))
+      if (tickets.length === 0 && row.selectedNumbers) {
+        tickets = parseSelectedNumbers(row.selectedNumbers)
+      }
 
       orders.push({
         id: orderId,
@@ -79,6 +99,7 @@ export const GET: APIRoute = async ({ request }) => {
         ticketCount: Number(row.ticketCount),
         totalAmount: Number(row.totalAmount),
         status: String(row.status),
+        paymentMethod: String(row.paymentMethod || ""),
         createdAt: Number(row.createdAt),
         tickets,
       })

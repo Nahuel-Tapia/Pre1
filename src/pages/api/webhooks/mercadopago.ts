@@ -2,6 +2,7 @@ import type { APIRoute } from "astro"
 import {
   getMercadoPagoPaymentStatus,
   getAccessToken,
+  isSandboxMode,
   verifyMercadoPagoWebhookSignature,
 } from "@/lib/services/mercadopago"
 import { processMercadoPagoPaymentStatus } from "@/lib/services/payment-processing"
@@ -53,7 +54,7 @@ export const POST: APIRoute = async ({ request }) => {
     const targetPaymentId = queryDataId || getString(dataObj.id) || getString(body.id)
 
     // Verificar firma HMAC-SHA256 de Mercado Pago si MERCADOPAGO_WEBHOOK_SECRET está configurado
-    const signatureCheck = verifyMercadoPagoWebhookSignature(request, queryDataId || targetPaymentId)
+    const signatureCheck = verifyMercadoPagoWebhookSignature(request, queryDataId, targetPaymentId)
     if (!signatureCheck.valid) {
       console.warn(`🛡️ Webhook rechazado por firma inválida: ${signatureCheck.reason}`)
       return new Response(JSON.stringify({ error: "Firma de webhook inválida." }), {
@@ -73,6 +74,14 @@ export const POST: APIRoute = async ({ request }) => {
     // Jamás confiar en status/orderId del body entrante: consultar siempre la fuente autoritativa (API de Mercado Pago)
     const fetchedPayment = await getMercadoPagoPaymentStatus(targetPaymentId)
     if (!fetchedPayment.status || !fetchedPayment.orderId) {
+      // Responder 200 ante notificaciones simuladas desde el panel de Mercado Pago (live_mode: false y pago inexistente)
+      if (body.live_mode === false && (fetchedPayment.notFound || !isSandboxMode())) {
+        console.log(`📡 Webhook de prueba (live_mode=false, id=${targetPaymentId}) validado correctamente.`)
+        return new Response(
+          JSON.stringify({ received: true, ignored: true, reason: "test_notification" }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      }
       console.warn(`📡 No se pudo verificar el pago #${targetPaymentId} contra la API de Mercado Pago.`)
       return new Response(
         JSON.stringify({ error: "No se pudo consultar el pago en Mercado Pago." }),

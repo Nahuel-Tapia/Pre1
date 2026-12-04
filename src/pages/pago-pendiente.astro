@@ -9,9 +9,44 @@ import { formatCurrency } from "@/data/raffle"
 
 export const prerender = false
 
-const paymentId = Astro.url.searchParams.get("payment_id") || Astro.url.searchParams.get("collection_id")
-const orderIdParam = Astro.url.searchParams.get("external_reference") || Astro.url.searchParams.get("orderId")
-const methodParam = Astro.url.searchParams.get("method") || ""
+function sanitizeParam(raw: string | null): string | null {
+  if (!raw) return null
+  const val = raw.trim()
+  if (!val || val.toLowerCase() === "null" || val.toLowerCase() === "undefined") return null
+  return val
+}
+
+function sanitizePaymentId(raw: string | null): string | null {
+  const val = sanitizeParam(raw)
+  if (!val) return null
+  return /^(\d+|SIM-[A-Z0-9-]+)$/i.test(val) ? val : null
+}
+
+function parseSelectedNumbers(raw: unknown): string[] {
+  if (!raw) return []
+  const str = String(raw).trim()
+  if (!str) return []
+  if (str.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(str)
+      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean)
+    } catch {
+      // fallback a coma
+    }
+  }
+  return str
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+const paymentId =
+  sanitizePaymentId(Astro.url.searchParams.get("payment_id")) ||
+  sanitizePaymentId(Astro.url.searchParams.get("collection_id"))
+const orderIdParam =
+  sanitizeParam(Astro.url.searchParams.get("external_reference")) ||
+  sanitizeParam(Astro.url.searchParams.get("orderId"))
+const methodParam = sanitizeParam(Astro.url.searchParams.get("method")) || ""
 const token = getAccessToken()
 
 let resolvedOrderId = orderIdParam || ""
@@ -59,7 +94,7 @@ if (resolvedOrderId) {
       if (dbStatus === "approved") {
         return Astro.redirect(`/confirmacion?orderId=${encodeURIComponent(resolvedOrderId)}`)
       }
-      if (dbStatus === "rejected" || dbStatus === "expired") {
+      if (dbStatus === "rejected" || dbStatus === "expired" || dbStatus === "refunded") {
         const reasonParam = dbStatus === "expired" ? "&reason=expired" : ""
         return Astro.redirect(`/pago-rechazado?orderId=${encodeURIComponent(resolvedOrderId)}${reasonParam}`)
       }
@@ -70,10 +105,7 @@ if (resolvedOrderId) {
       })
       let tickets = ticketsRes.rows.map((r) => String(r.number))
       if (tickets.length === 0 && row.selected_numbers) {
-        tickets = String(row.selected_numbers)
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
+        tickets = parseSelectedNumbers(row.selected_numbers)
       }
 
       pendingOrder = {

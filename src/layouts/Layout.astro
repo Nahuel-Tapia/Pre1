@@ -21,9 +21,12 @@ const envSiteUrl =
   (import.meta as any).env?.SITE_URL ||
   (import.meta as any).env?.PUBLIC_SITE_URL ||
   ""
-const forwardedHost = Astro.request?.headers?.get("x-forwarded-host") || Astro.request?.headers?.get("host") || ""
+const canReadHeaders = !Astro.isPrerendered
+const forwardedHost = canReadHeaders
+  ? Astro.request?.headers?.get("x-forwarded-host") || Astro.request?.headers?.get("host") || ""
+  : ""
 const isForwardedLocal = !forwardedHost || forwardedHost.includes("localhost") || forwardedHost.includes("127.0.0.1")
-const forwardedProto = Astro.request?.headers?.get("x-forwarded-proto") || "https"
+const forwardedProto = canReadHeaders ? Astro.request?.headers?.get("x-forwarded-proto") || "https" : "https"
 const resolvedOrigin = (
   envSiteUrl.trim() ||
   (!isForwardedLocal ? `${forwardedProto}://${forwardedHost}` : "") ||

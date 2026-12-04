@@ -145,7 +145,8 @@ const navLinks = [
     const iconOpen = document.getElementById("icon-menu-open")
     const iconClose = document.getElementById("icon-menu-close")
 
-    if (!toggle || !drawer) return
+    if (!toggle || !drawer || toggle.dataset.initialized === "true") return
+    toggle.dataset.initialized = "true"
 
     const closeMenu = () => {
       drawer.classList.add("hidden")

@@ -28,7 +28,7 @@ export const GET: APIRoute = async ({ request }) => {
       FROM tickets t
       INNER JOIN orders o ON t.order_id = o.id
       WHERE t.status = 'paid' AND o.status = 'approved'
-      ORDER BY t.number ASC
+      ORDER BY CAST(t.number AS INTEGER) ASC
     `)
 
     const csvEscape = (val: unknown) => {

@@ -111,9 +111,12 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    // Armado de enlace de WhatsApp con formato argentino
+    // Armado de enlace de WhatsApp con formato argentino (soporta 0264..., 264..., 549...)
     const cleanDigits = buyerPhone.replace(/\D/g, "")
     let waPhone = cleanDigits
+    if (waPhone.startsWith("0") && waPhone.length >= 10) {
+      waPhone = waPhone.slice(1)
+    }
     if (waPhone.length === 10 && !waPhone.startsWith("54")) {
       waPhone = `549${waPhone}`
     } else if (waPhone.length === 11 && waPhone.startsWith("11")) {
@@ -138,7 +141,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const message =
       `¡Hola ${buyerName.trim()}! 👋\n\n` +
-      `Te confirmamos la compra presencial de tus números en Club Huazihul para el Sorteo del BYD Dolphin Mini 0km 🚗✨\n\n` +
+      `Te confirmamos la compra presencial de tus números en Club Huazihul para el Gran Sorteo Solidario (1º BYD Dolphin Mini 0km + 2º y 3º Motos Eléctricas) 🚗✨\n\n` +
       `📋 *Orden:* #${result.orderId}\n` +
       `🎟️ *Números asignados:* ${formattedNumbers}\n` +
       `💵 *Monto pagado en efectivo:* $${totalAmount.toLocaleString("es-AR")}\n\n` +

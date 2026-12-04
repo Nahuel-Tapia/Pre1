@@ -773,7 +773,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
               step="1" 
               required
               class="h-11 w-full rounded-xl border border-navy/15 pl-8 pr-3 text-base font-700 text-navy focus:border-brand focus:outline-none"
-              placeholder="20"
+              placeholder="150000"
             />
           </div>
           <p class="mt-2 text-xs text-navy/50 leading-relaxed">
@@ -866,7 +866,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             step="1"
             required
             class="h-11 w-full rounded-xl border border-navy/15 px-3 text-base font-700 text-navy focus:border-brand focus:outline-none"
-            placeholder="200"
+            placeholder="2000"
           />
           <p class="mt-2 text-xs text-navy/50 leading-relaxed">
             Al aumentar, la grilla generará automáticamente los nuevos boletos disponibles en tiempo real.
@@ -989,6 +989,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
   function initAdmin() {
     const loginSec = document.getElementById("login-section")
+    if (!loginSec || loginSec.dataset.initialized === "true") return
+    loginSec.dataset.initialized = "true"
     const dashSec = document.getElementById("dashboard-section")
     const form = document.getElementById("admin-login-form") as HTMLFormElement | null
     const logoutBtn = document.getElementById("btn-logout")
@@ -1065,6 +1067,22 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;")
+    }
+
+    function parseSelectedNumbers(raw: unknown): string[] {
+      if (!raw) return []
+      const str = String(raw).trim()
+      if (!str) return []
+      if (str.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(str)
+          if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean)
+        } catch { /* ignore */ }
+      }
+      return str
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
     }
 
     function formatOrderDate(ts: number): string {
@@ -1215,6 +1233,10 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           handleSessionExpired()
           return
         }
+        if (!res.ok) {
+          alert("❌ No se pudo generar el archivo CSV en este momento.")
+          return
+        }
         const blob = await res.blob()
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement("a")
@@ -1315,7 +1337,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       }
 
       quickLookupClear?.classList.remove("hidden")
-      const totalTickets = Number(document.getElementById("m-total-tickets")?.textContent || 300)
+      const totalTickets = Number(document.getElementById("m-total-tickets")?.textContent || 2000)
       const padLen = totalTickets > 999 ? 4 : 3
       const numVal = parseInt(rawVal, 10)
       const formattedNum = String(numVal).padStart(padLen, "0")
@@ -1341,9 +1363,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       const historyOrders = allOrders.filter((o) => {
         if (ownerOrder && o.id === ownerOrder.id) return false
         if (!o.selectedNumbers) return false
-        return String(o.selectedNumbers)
-          .split(",")
-          .some((s: string) => parseInt(s.trim(), 10) === numVal)
+        return parseSelectedNumbers(o.selectedNumbers).some((s: string) => parseInt(s, 10) === numVal)
       })
 
       quickLookupResult.classList.remove("hidden")
@@ -1408,7 +1428,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       } else {
         const historyHint =
           historyOrders.length > 0
-            ? `<p class="mt-1.5 text-xs text-navy/55">ℹ️ Historial previo: Fue seleccionado anteriormente en la orden <strong>#${historyOrders[0].id}</strong> (${historyOrders[0].buyerName} — estado: <strong>${historyOrders[0].status.toUpperCase()}</strong>), pero fue liberado.</p>`
+            ? `<p class="mt-1.5 text-xs text-navy/55">ℹ️ Historial previo: Fue seleccionado anteriormente en la orden <strong>#${escapeHtml(historyOrders[0].id)}</strong> (${escapeHtml(historyOrders[0].buyerName)} — estado: <strong>${escapeHtml(String(historyOrders[0].status || "").toUpperCase())}</strong>), pero fue liberado.</p>`
             : ""
 
         quickLookupResult.innerHTML = `
@@ -1606,7 +1626,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       const filtered = cashAvailableNumbers.filter((n) => !q || n.includes(q))
 
       if (filtered.length === 0) {
-        cashManualGrid.innerHTML = `<span class="text-xs text-navy/40 py-2">No se encontraron números disponibles${q ? ` con "${q}"` : ""}.</span>`
+        cashManualGrid.innerHTML = `<span class="text-xs text-navy/40 py-2">No se encontraron números disponibles${q ? ` con "${escapeHtml(q)}"` : ""}.</span>`
         return
       }
 
@@ -1708,7 +1728,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         })
         const data = await res.json()
         if (data.success) {
-          cashUnitTicketPrice = Number(data.unitPrice || 20)
+          cashUnitTicketPrice = Number(data.unitPrice || 150000)
           cashAvailableNumbers = data.availableNumbers || []
           updateCashSummary()
           renderManualGrid()
@@ -2201,23 +2221,18 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
       tbody.innerHTML = orders
         .map((o: any) => {
-          const origNums = o.selectedNumbers
-            ? String(o.selectedNumbers)
-                .split(",")
-                .map((s: string) => s.trim())
-                .filter(Boolean)
-            : []
+          const origNums = parseSelectedNumbers(o.selectedNumbers)
           const ticketsBadges =
             Array.isArray(o.tickets) && o.tickets.length > 0
               ? o.tickets
                   .map(
                     (num: string) =>
-                      `<span class="inline-block rounded-md bg-navy text-gold px-1.5 py-0.5 font-display text-[11px] font-800 mr-1 mb-1">#${num}</span>`
+                      `<span class="inline-block rounded-md bg-navy text-gold px-1.5 py-0.5 font-display text-[11px] font-800 mr-1 mb-1">#${escapeHtml(num)}</span>`
                   )
                   .join("")
               : origNums.length > 0
-              ? `<span class="text-xs text-navy/50 italic">Liberados (eligió: ${origNums.map((n: string) => "#" + n).join(", ")})</span>`
-              : `<span class="text-xs text-navy/40 italic">${o.ticketCount} boleto${o.ticketCount === 1 ? "" : "s"} (sin asignar / liberados)</span>`
+              ? `<span class="text-xs text-navy/50 italic">Liberados (eligió: ${origNums.map((n: string) => "#" + escapeHtml(n)).join(", ")})</span>`
+              : `<span class="text-xs text-navy/40 italic">${escapeHtml(o.ticketCount)} boleto${o.ticketCount === 1 ? "" : "s"} (sin asignar / liberados)</span>`
 
           const isCash = o.paymentMethod === "efectivo"
           const isTransfer = o.paymentMethod === "transferencia"
@@ -2302,7 +2317,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       if (receiptViewer) receiptViewer.innerHTML = `<span class="text-xs text-navy/50 py-6">Cargando archivo...</span>`
 
       try {
-        const res = await fetch(`/api/admin/order-details?orderId=${orderId}`, {
+        const res = await fetch(`/api/admin/order-details?orderId=${encodeURIComponent(orderId)}`, {
           credentials: "same-origin",
           headers: buildAdminHeaders(),
         })
@@ -2362,7 +2377,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                 receiptViewer.innerHTML = `
                   <iframe
                     src="${activeReceiptBlobUrl}"
-                    sandbox=""
                     title="Comprobante PDF"
                     class="w-full h-80 border-0"
                   ></iframe>
@@ -2406,8 +2420,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
           `
           const openRefundBtn = document.getElementById("modal-open-refund-btn")
           const refundListEl = document.getElementById("modal-refund-tickets-list")
-          const refundToggleAllBtn = document.getElementById("modal-refund-toggle-all")
-          const refundCancelBtn = document.getElementById("modal-refund-cancel-btn")
+          const refundToggleAllBtn = document.getElementById("modal-refund-toggle-all") as HTMLButtonElement | null
+          const refundCancelBtn = document.getElementById("modal-refund-cancel-btn") as HTMLButtonElement | null
           const refundConfirmBtn = document.getElementById("modal-refund-confirm-btn") as HTMLButtonElement | null
 
           openRefundBtn?.addEventListener("click", () => {
@@ -2423,8 +2437,8 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
                 .map(
                   (t: any) => `
                   <label class="inline-flex items-center gap-1.5 rounded-lg bg-white border border-rose-200 px-2.5 py-1 text-xs font-800 text-navy cursor-pointer select-none hover:border-rose-400">
-                    <input type="checkbox" class="refund-ticket-cb accent-rose-600 h-3.5 w-3.5" value="${t.number}" checked />
-                    <span>#${t.number}</span>
+                    <input type="checkbox" class="refund-ticket-cb accent-rose-600 h-3.5 w-3.5" value="${escapeHtml(t.number)}" checked />
+                    <span>#${escapeHtml(t.number)}</span>
                   </label>
                 `
                 )
@@ -2433,72 +2447,73 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
             refundPanel.classList.remove("hidden")
           })
 
-          refundToggleAllBtn?.addEventListener("click", () => {
-            const checkboxes = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb"))
-            const allChecked = checkboxes.every((cb) => cb.checked)
-            checkboxes.forEach((cb) => {
-              cb.checked = !allChecked
-            })
-            if (refundToggleAllBtn) {
+          // Usar .onclick en botones estáticos del modal para JAMÁS acumular listeners entre fichas abiertas
+          if (refundToggleAllBtn) {
+            refundToggleAllBtn.onclick = () => {
+              const checkboxes = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb"))
+              const allChecked = checkboxes.every((cb) => cb.checked)
+              checkboxes.forEach((cb) => {
+                cb.checked = !allChecked
+              })
               refundToggleAllBtn.textContent = allChecked ? "Marcar todos" : "Desmarcar todos"
             }
-          })
+          }
 
-          refundCancelBtn?.addEventListener("click", () => {
-            refundPanel?.classList.add("hidden")
-          })
-
-          refundConfirmBtn?.addEventListener("click", async () => {
-            const orderTickets: any[] = data.tickets || []
-            const selected = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb:checked")).map((cb) => cb.value)
-
-            if (orderTickets.length > 0 && selected.length === 0) {
-              alert("Seleccioná al menos un número para liberar.")
-              return
+          if (refundCancelBtn) {
+            refundCancelBtn.onclick = () => {
+              refundPanel?.classList.add("hidden")
             }
+          }
 
-            const isFull = selected.length === orderTickets.length
-            const confirmMsg =
-              orderTickets.length === 0
-                ? `¿Confirmás marcar la orden #${o.id} de ${o.buyerName} como DEVUELTA?`
-                : isFull
-                ? `¿Confirmás la devolución completa de la orden #${o.id} (${o.buyerName})?\n\nLos ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) volverán a estar DISPONIBLES en la web y la orden pasará a estado DEVUELTA.`
-                : `¿Confirmás liberar ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) de la orden #${o.id}?\n\nEsos números volverán a estar DISPONIBLES y el monto de la orden se ajustará proporcionalmente.`
+          if (refundConfirmBtn) {
+            refundConfirmBtn.onclick = async () => {
+              const orderTickets: any[] = data.tickets || []
+              const selected = Array.from(document.querySelectorAll<HTMLInputElement>(".refund-ticket-cb:checked")).map((cb) => cb.value)
 
-            if (!confirm(confirmMsg)) return
+              if (orderTickets.length > 0 && selected.length === 0) {
+                alert("Seleccioná al menos un número para liberar.")
+                return
+              }
 
-            if (refundConfirmBtn) {
+              const isFull = selected.length === orderTickets.length
+              const confirmMsg =
+                orderTickets.length === 0
+                  ? `¿Confirmás marcar la orden #${o.id} de ${o.buyerName} como DEVUELTA?`
+                  : isFull
+                  ? `¿Confirmás la devolución completa de la orden #${o.id} (${o.buyerName})?\n\nLos ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) volverán a estar DISPONIBLES en la web y la orden pasará a estado DEVUELTA.`
+                  : `¿Confirmás liberar ${selected.length} número(s) (${selected.map((n) => "#" + n).join(", ")}) de la orden #${o.id}?\n\nEsos números volverán a estar DISPONIBLES y el monto de la orden se ajustará proporcionalmente.`
+
+              if (!confirm(confirmMsg)) return
+
               refundConfirmBtn.disabled = true
               refundConfirmBtn.textContent = "Procesando..."
-            }
 
-            try {
-              const refRes = await fetch("/api/admin/refund-order", {
-                method: "POST",
-                credentials: "same-origin",
+              try {
+                const refRes = await fetch("/api/admin/refund-order", {
+                  method: "POST",
+                  credentials: "same-origin",
                   headers: buildAdminHeaders({ "Content-Type": "application/json" }),
-                body: JSON.stringify({
-                  orderId: o.id,
-                  ticketNumbers: orderTickets.length > 0 ? selected : undefined,
-                }),
-              })
-              const refData = await refRes.json()
-              if (refData.success) {
-                alert(`✅ ${refData.message}`)
-                openOrderDetailModal(o.id)
-                showDashboard()
-              } else {
-                alert(`❌ ${refData.error || "No se pudo procesar la devolución."}`)
-              }
-            } catch {
-              alert("Error de conexión al procesar la devolución.")
-            } finally {
-              if (refundConfirmBtn) {
+                  body: JSON.stringify({
+                    orderId: o.id,
+                    ticketNumbers: orderTickets.length > 0 ? selected : undefined,
+                  }),
+                })
+                const refData = await refRes.json()
+                if (refData.success) {
+                  alert(`✅ ${refData.message}`)
+                  openOrderDetailModal(o.id)
+                  showDashboard()
+                } else {
+                  alert(`❌ ${refData.error || "No se pudo procesar la devolución."}`)
+                }
+              } catch {
+                alert("Error de conexión al procesar la devolución.")
+              } finally {
                 refundConfirmBtn.disabled = false
                 refundConfirmBtn.textContent = "Confirmar y Poner en Vigencia"
               }
             }
-          })
+          }
         } else if (approveContainer && o.status !== "approved" && o.status !== "refunded") {
           const canReject = o.status === "pending_review" || o.status === "pending"
           const approveLabel = o.paymentMethod === "transferencia" ? "✅ Aprobar Transferencia" : "✅ Aprobar Orden Manualmente"
@@ -2594,19 +2609,18 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         // Grid de boletos
         const ticketsGrid = document.getElementById("modal-tickets-grid")!
         if (data.tickets.length === 0) {
-          const origHint = o.selectedNumbers
-            ? ` — Eligió originalmente: <strong>${String(o.selectedNumbers)
-                .split(",")
-                .map((n: string) => "#" + n.trim())
-                .join(", ")}</strong>`
-            : ""
+          const parsedOrig = parseSelectedNumbers(o.selectedNumbers)
+          const origHint =
+            parsedOrig.length > 0
+              ? ` — Eligió originalmente: <strong>${parsedOrig.map((n: string) => "#" + escapeHtml(n)).join(", ")}</strong>`
+              : ""
           ticketsGrid.innerHTML = `<span class="text-xs text-navy/40">Sin boletos asignados actualmente (liberados por devolución, expiración o rechazo)${origHint}</span>`
         } else {
           ticketsGrid.innerHTML = data.tickets
             .map(
               (t: any) => `
             <span class="rounded-lg bg-navy text-gold px-2.5 py-1 font-display text-xs font-800 shadow-sm border border-navy/20">
-              #${t.number}
+              #${escapeHtml(t.number)}
             </span>
           `
             )
