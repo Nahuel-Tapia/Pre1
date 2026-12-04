@@ -110,13 +110,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
       </div>
     </div>
 
-    <!-- Alerta de Seguridad si sigue la contraseña por defecto -->
-    <div id="security-warning-banner" class="hidden rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
-      <span>
-        <strong>⚠️ Alerta de seguridad:</strong> <span id="security-warning-text">Configurá ADMIN_PASSWORD y ADMIN_JWT_SECRET en Vercel antes de difundir el sorteo.</span>
-      </span>
-    </div>
-
     <!-- Alerta de Transferencias Pendientes de Revisión -->
     <div id="pending-review-banner" class="hidden rounded-2xl border-2 border-amber-400/60 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-soft">
       <div class="flex items-start sm:items-center gap-3">
@@ -1944,22 +1937,6 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
               } else {
                 emailBadge.textContent = "✉️ Emails: Modo Demo (sin SMTP/API)"
                 emailBadge.className = "inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 font-700 text-amber-300"
-              }
-            }
-          }
-
-          if (data.security) {
-            const secBanner = document.getElementById("security-warning-banner")
-            const secText = document.getElementById("security-warning-text")
-            const warnings: string[] = []
-            if (data.security.usingDefaultAdminPassword) warnings.push("ADMIN_PASSWORD sigue en valor por defecto")
-            if (data.security.usingDefaultJwtSecret) warnings.push("ADMIN_JWT_SECRET no está definido")
-            if (secBanner && secText) {
-              if (warnings.length > 0) {
-                secText.textContent = `${warnings.join(" y ")}. Cargalos en Vercel → Environment Variables antes de abrir el sorteo al público.`
-                secBanner.classList.remove("hidden")
-              } else {
-                secBanner.classList.add("hidden")
               }
             }
           }
