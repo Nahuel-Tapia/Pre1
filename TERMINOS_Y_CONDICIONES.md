@@ -49,9 +49,9 @@ Los premios no son canjeables por dinero ni por otro bien.
 
 ---
 
-### 5. Menores de edad
+### 5. Requisito de edad (Mayores de 18 años)
 
-Podrán participar personas menores de 18 años. En caso de resultar ganador un menor de edad, el vehículo o premio correspondiente será inscripto a nombre de sus padres, tutor legal o adulto responsable que legalmente pueda recibirlo.
+La participación en el sorteo es **exclusiva para personas mayores de 18 años**. Al adquirir uno o más bonos contribución, el participante declara bajo juramento ser mayor de edad y contar con plena capacidad legal para participar y, en caso de resultar ganador, recibir y registrar el premio correspondiente.
 
 ---
 
