@@ -53,6 +53,7 @@ export interface PressArticle {
 export const raffle = {
   brand: "Club Huazihul",
   fullClubName: "Huazihul San Juan Rugby Club",
+  siteUrl: "https://sorteohuazihul.vercel.app",
   motto: "Cacique desde 1927",
   instagramUrl: "https://www.instagram.com/clubhuazihul",
   instagramHandle: "@clubhuazihul",
@@ -79,7 +80,7 @@ export const raffle = {
   soldPercentage: 0,
   totalNumbers: 2000,
   heroImage: "/portada.webp",
-  ogImage: "/portada.png",
+  ogImage: "/og-portada.jpg",
   interiorImage: "/premio-interior.webp",
   interiorSideImage: "/premio-interior-lateral.webp",
   prizeSupplier: {

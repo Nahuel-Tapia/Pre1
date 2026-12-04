@@ -121,7 +121,19 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const formattedNumbers = result.numbers.join(", ")
-    const origin = new URL(request.url).origin
+    const envSiteUrl =
+      (typeof process !== "undefined" && (process.env.SITE_URL || process.env.PUBLIC_SITE_URL)) ||
+      (import.meta as any).env?.SITE_URL ||
+      (import.meta as any).env?.PUBLIC_SITE_URL ||
+      ""
+    const reqUrl = new URL(request.url)
+    const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host") || reqUrl.host
+    const isLocalHost = !forwardedHost || forwardedHost.includes("localhost") || forwardedHost.includes("127.0.0.1")
+    const proto = request.headers.get("x-forwarded-proto") || (isLocalHost ? "http" : "https")
+    const origin = (
+      envSiteUrl.trim() ||
+      (!isLocalHost ? `${proto}://${forwardedHost}` : "https://sorteohuazihul.vercel.app")
+    ).replace(/\/+$/, "")
     const misBoletosUrl = `${origin}/mis-boletos`
 
     const message =

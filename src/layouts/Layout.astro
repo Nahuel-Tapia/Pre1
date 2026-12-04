@@ -16,8 +16,23 @@ const {
   preloadHero = false,
 } = Astro.props
 
-const canonicalUrl = Astro.url.href
-const ogImageUrl = new URL(raffle.ogImage || raffle.heroImage, Astro.url.origin).href
+const envSiteUrl =
+  (typeof process !== "undefined" && (process.env.SITE_URL || process.env.PUBLIC_SITE_URL)) ||
+  (import.meta as any).env?.SITE_URL ||
+  (import.meta as any).env?.PUBLIC_SITE_URL ||
+  ""
+const forwardedHost = Astro.request?.headers?.get("x-forwarded-host") || Astro.request?.headers?.get("host") || ""
+const isForwardedLocal = !forwardedHost || forwardedHost.includes("localhost") || forwardedHost.includes("127.0.0.1")
+const forwardedProto = Astro.request?.headers?.get("x-forwarded-proto") || "https"
+const resolvedOrigin = (
+  envSiteUrl.trim() ||
+  (!isForwardedLocal ? `${forwardedProto}://${forwardedHost}` : "") ||
+  (Astro.site ? Astro.site.origin : "") ||
+  raffle.siteUrl
+).replace(/\/+$/, "")
+
+const canonicalUrl = new URL(Astro.url.pathname + Astro.url.search, resolvedOrigin).href
+const ogImageUrl = new URL(raffle.ogImage || raffle.heroImage, resolvedOrigin).href
 ---
 
 <!doctype html>
@@ -31,10 +46,14 @@ const ogImageUrl = new URL(raffle.ogImage || raffle.heroImage, Astro.url.origin)
 
     <!-- Open Graph / Meta Etiquetas Absolutas para WhatsApp y Redes -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={raffle.brand} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />

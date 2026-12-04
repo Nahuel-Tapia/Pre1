@@ -108,7 +108,18 @@ if (resolvedOrderId) {
   }
 }
 
-const shareUrl = Astro.url.origin
+const envSiteUrl =
+  (typeof process !== "undefined" && (process.env.SITE_URL || process.env.PUBLIC_SITE_URL)) ||
+  (import.meta as any).env?.SITE_URL ||
+  (import.meta as any).env?.PUBLIC_SITE_URL ||
+  ""
+const forwardedHost = Astro.request?.headers?.get("x-forwarded-host") || Astro.request?.headers?.get("host") || ""
+const isForwardedLocal = !forwardedHost || forwardedHost.includes("localhost") || forwardedHost.includes("127.0.0.1")
+const shareUrl = (
+  envSiteUrl.trim() ||
+  (!isForwardedLocal ? `https://${forwardedHost}` : "") ||
+  raffle.siteUrl
+).replace(/\/+$/, "")
 const shareText = encodeURIComponent(
   `Ya colaboré con el Sorteo Solidario del Club Huazihul para la reconstrucción tras las inundaciones. ¡Se sortea un BYD Dolphin Mini 0km y dos Motos Eléctricas! Sumate acá: ${shareUrl}`
 )
