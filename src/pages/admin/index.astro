@@ -1053,6 +1053,15 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
     let currentStatusFilter: "all" | "pending_review" | "approved" | "pending" | "expired" | "refunded" = "all"
     let currentMethodFilter: "all" | "transferencia" | "efectivo" | "mercadopago" = "all"
 
+    function escapeHtml(value: unknown): string {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;")
+    }
+
     function formatOrderDate(ts: number): string {
       if (!ts) return "--"
       try {
@@ -2188,17 +2197,17 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
 
           return `
         <tr class="${rowBg} cursor-pointer group transition">
-          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
-            <span class="block font-700 text-brand">${o.id}</span>
+          <td class="py-3 pr-3 btn-view-detail" data-order="${escapeHtml(o.id)}">
+            <span class="block font-700 text-brand">${escapeHtml(o.id)}</span>
             <span class="block text-[11px] text-navy/50">${formatOrderDate(o.createdAt)}</span>
           </td>
-          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
-            <span class="block font-600 text-navy">${o.buyerName}</span>
-            <span class="block text-xs text-navy/60 truncate max-w-[160px]">${o.buyerEmail}</span>
+          <td class="py-3 pr-3 btn-view-detail" data-order="${escapeHtml(o.id)}">
+            <span class="block font-600 text-navy">${escapeHtml(o.buyerName)}</span>
+            <span class="block text-xs text-navy/60 truncate max-w-[160px]">${escapeHtml(o.buyerEmail)}</span>
           </td>
-          <td class="py-3 pr-3 btn-view-detail" data-order="${o.id}">
-            <span class="block font-700 text-navy text-xs">DNI: ${o.buyerDni || "--"}</span>
-            <span class="block text-xs text-navy/60">Tel: ${o.buyerPhone || "--"}</span>
+          <td class="py-3 pr-3 btn-view-detail" data-order="${escapeHtml(o.id)}">
+            <span class="block font-700 text-navy text-xs">DNI: ${escapeHtml(o.buyerDni || "--")}</span>
+            <span class="block text-xs text-navy/60">Tel: ${escapeHtml(o.buyerPhone || "--")}</span>
           </td>
           <td class="py-3 pr-3 btn-view-detail max-w-[220px]" data-order="${o.id}">
             <div class="flex flex-wrap items-center">
@@ -2341,7 +2350,7 @@ import { ShieldCheck, DollarSign, Ticket, Lock, LogOut, Download, Search, CheckC
         }
 
         if (resendEmailBtn) {
-          if (o.status === "refunded" || o.status === "rejected") {
+          if (o.status !== "approved") {
             resendEmailBtn.classList.add("hidden")
           } else {
             resendEmailBtn.classList.remove("hidden")

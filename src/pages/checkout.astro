@@ -19,9 +19,9 @@ import {
   X,
 } from "lucide-astro"
 import { Content as TerminosContent } from "../../TERMINOS_Y_CONDICIONES.md"
-import { getBankTransferConfig } from "@/lib/services/settings"
+import { getBankTransferConfig, getTicketPrice } from "@/lib/services/settings"
 
-const bankConfig = await getBankTransferConfig()
+const [bankConfig, serverUnitPrice] = await Promise.all([getBankTransferConfig(), getTicketPrice()])
 const transferEnabled = bankConfig.enabled
 const mpEnabled = bankConfig.mercadoPagoEnabled
 const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
@@ -84,6 +84,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
   <form
     id="checkout-form"
     data-default-method={defaultMethod}
+    data-unit-price={serverUnitPrice}
     class="container-app grid gap-6 lg:gap-8 py-8 sm:py-12 lg:grid-cols-[1fr_360px]"
     novalidate
   >
@@ -670,10 +671,13 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
       errorBanner?.classList.remove("flex")
     }
 
+    const serverUnit = Number(form?.dataset.unitPrice || 0)
+    const liveTotal = serverUnit > 0 ? cart.tickets * serverUnit : cart.amount
+
     if (qty) qty.textContent = String(cart.tickets)
-    if (sub) sub.textContent = formatARS(cart.amount)
-    if (total) total.textContent = formatARS(cart.amount)
-    if (transferAmountEl) transferAmountEl.textContent = formatARS(cart.amount)
+    if (sub) sub.textContent = formatARS(liveTotal)
+    if (total) total.textContent = formatARS(liveTotal)
+    if (transferAmountEl) transferAmountEl.textContent = formatARS(liveTotal)
 
     if (Array.isArray(cart.selectedNumbers) && cart.selectedNumbers.length > 0 && numbersWrapper && numbersList) {
       numbersWrapper.classList.remove("hidden")
@@ -854,7 +858,7 @@ const defaultMethod = transferEnabled ? "transferencia" : "mercadopago"
             countdownEl.textContent = `${mins}:${secs}`
             if (diff <= 0) {
               clearInterval(timerId)
-              showCheckoutError("Tu tiempo de reserva de 10 minutos venció. Volvé a la grilla para elegir tus números nuevamente.")
+              showCheckoutError("El bloqueo temporal de 10 minutos venció. Si todavía están libres, podés enviar tu comprobante ahora o volver a la grilla para elegir otros números.")
             }
           }
           tick()

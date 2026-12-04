@@ -60,6 +60,7 @@ let serverOrder: {
   id: string
   buyerName: string
   buyerEmail: string
+  paymentMethod: string
   tickets: string[]
 } | null = null
 
@@ -67,7 +68,7 @@ if (resolvedOrderId) {
   try {
     await initDB()
     const orderRes = await db.execute({
-      sql: "SELECT id, buyer_name, buyer_email, status, selected_numbers FROM orders WHERE id = ? LIMIT 1",
+      sql: "SELECT id, buyer_name, buyer_email, status, payment_method, selected_numbers FROM orders WHERE id = ? LIMIT 1",
       args: [resolvedOrderId],
     })
     if (orderRes.rows.length > 0) {
@@ -96,6 +97,7 @@ if (resolvedOrderId) {
           id: String(row.id),
           buyerName: String(row.buyer_name || "-"),
           buyerEmail: String(row.buyer_email || "-"),
+          paymentMethod: String(row.payment_method || ""),
           tickets,
         }
       }
@@ -135,7 +137,13 @@ const shareText = encodeURIComponent(
           ¡Pago aprobado y números asignados!
         </h1>
         <p class="mt-2 text-sm text-muted leading-relaxed">
-          Tu colaboración fue procesada correctamente por Mercado Pago y tus números ya fueron registrados oficialmente.
+          {
+            serverOrder?.paymentMethod === "transferencia"
+              ? "Tu transferencia bancaria fue verificada y aprobada por la administración del Club Huazihul. Tus números ya están registrados oficialmente."
+              : serverOrder?.paymentMethod === "efectivo"
+              ? "Tu pago presencial en secretaría del club fue confirmado y tus números ya están registrados oficialmente."
+              : "Tu colaboración fue procesada correctamente y tus números ya fueron registrados oficialmente."
+          }
         </p>
       </div>
 

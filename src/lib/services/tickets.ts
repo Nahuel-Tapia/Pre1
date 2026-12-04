@@ -198,7 +198,11 @@ export async function createOrderWithTicketsAtomic(params: {
   let targetNumbers: string[] = []
 
   if (Array.isArray(params.requestTarget)) {
-    targetNumbers = params.requestTarget
+    const uniqueNums = Array.from(new Set(params.requestTarget.map((n) => String(n).trim()).filter(Boolean)))
+    if (uniqueNums.length !== params.ticketCount) {
+      return { success: false, numbers: [], error: "La cantidad de números seleccionados no coincide con el pedido." }
+    }
+    targetNumbers = uniqueNums
   } else {
     const res = await db.execute({
       sql: "SELECT number FROM tickets WHERE status = 'available' ORDER BY RANDOM() LIMIT ?",
@@ -212,12 +216,12 @@ export async function createOrderWithTicketsAtomic(params: {
     targetNumbers = res.rows.map((r) => String(r.number))
   }
 
-  // Verificar disponibilidad o propiedad de sesión
+  // Verificar disponibilidad estricta (jamás pisar tickets con order_id activo o pending_review)
   const placeholders = targetNumbers.map(() => "?").join(",")
   const sqlCheck = params.sessionId
-    ? `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR session_id = ? OR reserved_until < ?)`
-    : `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR reserved_until < ?)`
-  const argsCheck = params.sessionId ? [...targetNumbers, params.sessionId, now] : [...targetNumbers, now]
+    ? `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR (status = 'reserved' AND session_id = ? AND order_id IS NULL))`
+    : `SELECT number FROM tickets WHERE number IN (${placeholders}) AND status = 'available'`
+  const argsCheck = params.sessionId ? [...targetNumbers, params.sessionId] : [...targetNumbers]
 
   const checkRes = await db.execute({
     sql: sqlCheck,
@@ -232,7 +236,7 @@ export async function createOrderWithTicketsAtomic(params: {
     }
   }
 
-  // Transacción atómica: INSERT orden + UPDATE tickets vinculados
+  // Transacción atómica con guardia WHERE en cada UPDATE para evitar colisión concurrente
   const selectedNumbersStr = targetNumbers.join(",")
   const statements = [
     {
@@ -250,13 +254,43 @@ export async function createOrderWithTicketsAtomic(params: {
         now,
       ],
     },
-    ...targetNumbers.map((num) => ({
-      sql: "UPDATE tickets SET status = 'reserved', order_id = ?, reserved_until = ?, updated_at = ? WHERE number = ?",
-      args: [params.orderId, reservedUntil, now, num],
-    })),
+    ...targetNumbers.map((num) =>
+      params.sessionId
+        ? {
+            sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ? AND (status = 'available' OR (status = 'reserved' AND session_id = ? AND order_id IS NULL))",
+            args: [params.orderId, reservedUntil, now, num, params.sessionId],
+          }
+        : {
+            sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ? AND status = 'available'",
+            args: [params.orderId, reservedUntil, now, num],
+          }
+    ),
   ]
 
-  await db.batch(statements, "write")
+  const batchResults = await db.batch(statements, "write")
+  const ticketUpdateResults = batchResults.slice(1)
+  const allClaimed = ticketUpdateResults.every((r) => (r.rowsAffected ?? 0) === 1)
+
+  if (!allClaimed) {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE tickets SET status = 'available', order_id = NULL, session_id = NULL, reserved_until = NULL, updated_at = ? WHERE order_id = ? AND status != 'paid'",
+          args: [Date.now(), params.orderId],
+        },
+        {
+          sql: "DELETE FROM orders WHERE id = ? AND status = 'pending'",
+          args: [params.orderId],
+        },
+      ],
+      "write"
+    )
+    return {
+      success: false,
+      numbers: [],
+      error: "Uno o más de los números elegidos acaban de ser tomados por otro comprador. Elegí otros números.",
+    }
+  }
 
   return { success: true, numbers: targetNumbers, reservedUntil }
 }
@@ -392,8 +426,8 @@ export async function approveOrderAndTickets(
     for (const num of originalPreferred) {
       if (missingCount <= 0) break
       const claimOrig = await db.execute({
-        sql: "UPDATE tickets SET status = 'paid', order_id = ?, session_id = NULL, reserved_until = NULL, updated_at = ? WHERE number = ? AND (status = 'available' OR (status = 'reserved' AND (order_id = ? OR reserved_until < ?)))",
-        args: [orderId, now, num, orderId, now],
+        sql: "UPDATE tickets SET status = 'paid', order_id = ?, session_id = NULL, reserved_until = NULL, updated_at = ? WHERE number = ? AND (status = 'available' OR (status = 'reserved' AND order_id = ?))",
+        args: [orderId, now, num, orderId],
       })
       if (claimOrig.rowsAffected > 0) {
         missingCount--
@@ -744,7 +778,11 @@ export async function createTransferOrderWithReceiptAtomic(params: {
   let targetNumbers: string[] = []
 
   if (Array.isArray(params.requestTarget)) {
-    targetNumbers = params.requestTarget
+    const uniqueNums = Array.from(new Set(params.requestTarget.map((n) => String(n).trim()).filter(Boolean)))
+    if (uniqueNums.length !== params.ticketCount) {
+      return { success: false, numbers: [], error: "La cantidad de números seleccionados no coincide con el pedido." }
+    }
+    targetNumbers = uniqueNums
   } else {
     const res = await db.execute({
       sql: "SELECT number FROM tickets WHERE status = 'available' ORDER BY RANDOM() LIMIT ?",
@@ -758,11 +796,12 @@ export async function createTransferOrderWithReceiptAtomic(params: {
     targetNumbers = res.rows.map((r) => String(r.number))
   }
 
+  // Verificar disponibilidad estricta (jamás pisar números de otra orden o transferencia en revisión)
   const placeholders = targetNumbers.map(() => "?").join(",")
   const sqlCheck = params.sessionId
-    ? `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR session_id = ? OR reserved_until < ?)`
-    : `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR reserved_until < ?)`
-  const argsCheck = params.sessionId ? [...targetNumbers, params.sessionId, now] : [...targetNumbers, now]
+    ? `SELECT number FROM tickets WHERE number IN (${placeholders}) AND (status = 'available' OR (status = 'reserved' AND session_id = ? AND order_id IS NULL))`
+    : `SELECT number FROM tickets WHERE number IN (${placeholders}) AND status = 'available'`
+  const argsCheck = params.sessionId ? [...targetNumbers, params.sessionId] : [...targetNumbers]
 
   const checkRes = await db.execute({
     sql: sqlCheck,
@@ -809,13 +848,47 @@ export async function createTransferOrderWithReceiptAtomic(params: {
         now,
       ],
     },
-    ...targetNumbers.map((num) => ({
-      sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ?",
-      args: [params.orderId, reviewReservedUntil, now, num],
-    })),
+    ...targetNumbers.map((num) =>
+      params.sessionId
+        ? {
+            sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ? AND (status = 'available' OR (status = 'reserved' AND session_id = ? AND order_id IS NULL))",
+            args: [params.orderId, reviewReservedUntil, now, num, params.sessionId],
+          }
+        : {
+            sql: "UPDATE tickets SET status = 'reserved', order_id = ?, session_id = NULL, reserved_until = ?, updated_at = ? WHERE number = ? AND status = 'available'",
+            args: [params.orderId, reviewReservedUntil, now, num],
+          }
+    ),
   ]
 
-  await db.batch(statements, "write")
+  const batchResults = await db.batch(statements, "write")
+  const ticketUpdateResults = batchResults.slice(2)
+  const allClaimed = ticketUpdateResults.every((r) => (r.rowsAffected ?? 0) === 1)
+
+  if (!allClaimed) {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE tickets SET status = 'available', order_id = NULL, session_id = NULL, reserved_until = NULL, updated_at = ? WHERE order_id = ? AND status != 'paid'",
+          args: [Date.now(), params.orderId],
+        },
+        {
+          sql: "DELETE FROM payment_receipts WHERE order_id = ?",
+          args: [params.orderId],
+        },
+        {
+          sql: "DELETE FROM orders WHERE id = ? AND status = 'pending_review'",
+          args: [params.orderId],
+        },
+      ],
+      "write"
+    )
+    return {
+      success: false,
+      numbers: [],
+      error: "Uno o más de los números elegidos acaban de ser tomados por otro comprador. Elegí otros números.",
+    }
+  }
 
   return { success: true, numbers: targetNumbers }
 }

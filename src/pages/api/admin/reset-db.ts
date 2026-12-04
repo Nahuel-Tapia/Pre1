@@ -15,14 +15,16 @@ export const POST: APIRoute = async ({ request }) => {
 
     await initDB()
 
-    // Protección de producción: impedir el reseteo si existen boletos pagados u órdenes aprobadas
+    // Protección de producción: impedir el reseteo si existen boletos pagados o transferencias pendientes de revisión
     const paidCheck = await db.execute("SELECT COUNT(*) as paidCount FROM tickets WHERE status = 'paid'")
     const paidCount = Number(paidCheck.rows[0]?.paidCount || 0)
+    const reviewCheck = await db.execute("SELECT COUNT(*) as reviewCount FROM orders WHERE status = 'pending_review'")
+    const reviewCount = Number(reviewCheck.rows[0]?.reviewCount || 0)
 
-    if (paidCount > 0) {
+    if (paidCount > 0 || reviewCount > 0) {
       return new Response(
         JSON.stringify({
-          error: `Operación bloqueada por seguridad: existen ${paidCount} boletos vendidos en producción. No se permite resetear la base de datos con ventas activas.`,
+          error: `Operación bloqueada por seguridad: existen ${paidCount} boleto(s) vendidos y ${reviewCount} transferencia(s) en verificación. No se permite resetear la base de datos con operaciones activas.`,
         }),
         { status: 403, headers: { "Content-Type": "application/json" } }
       )
@@ -30,8 +32,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     console.log("🧹 Reseteando base de datos por solicitud admin...")
 
-    // 1. Desvincular boletos primero (para evitar violaciones de clave foránea / Foreign Key constraint)
+    // 1. Desvincular boletos y borrar comprobantes primero (para evitar violaciones de Foreign Key)
     await db.execute("UPDATE tickets SET status = 'available', order_id = NULL, session_id = NULL, reserved_until = NULL;")
+    await db.execute("DELETE FROM payment_receipts;")
     // 2. Eliminar órdenes
     await db.execute("DELETE FROM orders;")
 

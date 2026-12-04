@@ -24,9 +24,9 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
-    // 1. Obtener la orden de la base de datos
+    // 1. Obtener la orden de la base de datos y exigir que esté APROBADA
     const orderRes = await db.execute({
-      sql: "SELECT buyer_name, buyer_email, total_amount FROM orders WHERE id = ?",
+      sql: "SELECT buyer_name, buyer_email, total_amount, status FROM orders WHERE id = ?",
       args: [orderId],
     })
 
@@ -38,6 +38,12 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const orderData = orderRes.rows[0]
+    if (String(orderData.status) !== "approved") {
+      return new Response(
+        JSON.stringify({ error: "Solo se puede re-enviar el comprobante oficial en órdenes APROBADAS." }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
 
     // 2. Obtener la lista de números de la orden
     const ticketsRes = await db.execute({

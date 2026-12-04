@@ -77,7 +77,24 @@ export const POST: APIRoute = async ({ request }) => {
     const method = String(paymentMethod || buyer?.method || "transferencia").toLowerCase()
     const ticketUnitPrice = await getTicketPrice()
     const expectedAmount = count * ticketUnitPrice
-    const requestTarget = Array.isArray(selectedNumbers) && selectedNumbers.length > 0 ? selectedNumbers : count
+
+    let requestTarget: string[] | number = count
+    if (Array.isArray(selectedNumbers) && selectedNumbers.length > 0) {
+      const normalizedNums = Array.from(new Set(selectedNumbers.map((n: unknown) => String(n ?? "").trim()).filter(Boolean)))
+      if (normalizedNums.length !== count) {
+        return new Response(
+          JSON.stringify({ error: "La cantidad de números seleccionados no coincide con la cantidad solicitada." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+      if (normalizedNums.some((n) => !/^\d{3,4}$/.test(n))) {
+        return new Response(
+          JSON.stringify({ error: "Alguno de los números seleccionados tiene un formato inválido." }),
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        )
+      }
+      requestTarget = normalizedNums
+    }
 
     // =========================================================================
     // FLUJO 1: TRANSFERENCIA BANCARIA POR ALIAS + COMPROBANTE ADJUNTO
@@ -103,11 +120,11 @@ export const POST: APIRoute = async ({ request }) => {
         )
       }
 
-      // Quitar prefijo data:...;base64, si viene incluido
-      const base64Clean = rawData.includes(",") ? rawData.split(",").pop()!.trim() : rawData
-      if (!base64Clean || base64Clean.length > MAX_RECEIPT_BASE64_LENGTH) {
+      // Quitar prefijo data:...;base64, si viene incluido y validar Base64 real
+      const base64Clean = (rawData.includes(",") ? rawData.split(",").pop()! : rawData).replace(/\s+/g, "")
+      if (!base64Clean || base64Clean.length < 32 || base64Clean.length > MAX_RECEIPT_BASE64_LENGTH || !/^[A-Za-z0-9+/=]+$/.test(base64Clean)) {
         return new Response(
-          JSON.stringify({ error: "El comprobante supera el tamaño máximo permitido (2.5 MB). Intentá subir una captura más liviana." }),
+          JSON.stringify({ error: "El comprobante adjunto no es válido o supera el tamaño máximo permitido (2.5 MB)." }),
           { status: 400, headers: { "Content-Type": "application/json" } }
         )
       }
